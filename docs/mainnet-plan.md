@@ -26,14 +26,15 @@ invariant tests. Findings are fixed or explained in writing.
 
 ## 3. Selling shares in batches
 
-The demo sells to a mock market maker. A real counterparty would see each sale.
-The plan is to collect sales over an epoch and settle their **sum** in one trade.
+**Not built.** The demo sells to a mock market maker, where a real counterparty
+would see each sale. On mainnet, sales would be collected over an epoch and their
+sum settled in one trade.
 
-**Open conflict.** Settling a sum on a public market means decrypting it. That is a
-published pool number and breaks "no pool number is ever published or decrypted"
-and the rule of no public decryption (spec 6.8 item 7). Either the claim is
-reworded for mainnet, or the counterparty must accept encrypted amounts. Not
-decided.
+**Trade-off (D30).** The total sold per batch would be visible; individual vaults
+would not. Settling the sum needs a public decryption, which the demo design never
+does, so "No pool number is ever published" would not cover that total. A batch
+with very few sellers hides little: with one seller, the total is that vault's
+sale. The batch design has to deal with this.
 
 ## 4. A real sale route
 
@@ -54,18 +55,9 @@ issuer first. The amount moved in and out of an outside product is public.
 
 ## 6. Keeper service
 
-Anyone can run the keeper. The spec named Chainlink Automation or Gelato. Both
-need replacing:
-
-- Chainlink Automation is deprecated; Chainlink points to its Runtime Environment
-  ([Automation](https://docs.chain.link/chainlink-automation)), which lists BNB
-  Chain ([networks](https://docs.chain.link/cre/supported-networks-ts)).
-- Gelato Web3 Functions is reported shut down since 2026-03-31. We found this only
-  in other vendors' migration guides, such as
-  [KeeperHub's](https://docs.keeperhub.com/guides/gelato-migration), not in a
-  Gelato notice.
-
-Plan: run our own keeper, keep ticks permissionless, and evaluate a hosted runner.
+The plan is a permissionless keeper that anyone can run, with at least two
+independent operators; an automation service is chosen after checking what is
+available at launch (D31).
 
 **Funding.** On mainnet the keeper fund is filled **only** by the 5% share of
 borrower interest. There is no seed. At 0.02 cUSDC a run, one vault ticked every
@@ -111,7 +103,7 @@ How to audit it without breaking the claim is **not solved**. Ideas, none chosen
 | Idea | Problem |
 |---|---|
 | Let an auditor decrypt it | breaks "nobody can decrypt" |
-| Publish only "reserve is at least X% of debt" (yes or no) | still a decryption; repeated answers leak |
+| Publish only "reserve is at least X% of debt" (yes or no) | publishes a fact about pool numbers; repeated answers leak |
 | Audit the code and the simulation only | proves the rules, not the balance |
 
 ## 9. Admin, operations and legal

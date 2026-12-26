@@ -163,9 +163,9 @@ Same authority as D1 to D6 (project decisions, 2026-12-26). "Why" lines marked *
 ## D11. The rate refreshes on every change, and the leak is disclosed
 
 **Decision.** The rate refreshes on every state change.
-- Claim: "No pool number is ever published or decrypted."
-- Leak: "A participant who moves enough of their own money can learn whether use of the pool is above 50% or 80%, and with many probing transactions, estimate the totals. Each probe is a visible, paid transaction."
-- Comparison table, Vigil cell: "None published; tier can be probed by participants".
+- Claim (as shortened by D29): "No pool number is ever published."
+- Leak: "A participant who moves enough of their own money can learn whether use of the pool is above 50% or 80%, and with many probing transactions, estimate the totals. Each probe is a visible, paid transaction." D29 adds a sentence.
+- Comparison table, Vigil cell: replaced by D29.
 - The table compares Vigil only with "Typical public lending" and "Liquidation-based lending". It claims only what holds for that category in general and writes "Varies" where products differ. The leak note describes our own exposure, with no comparison.
 
 **Why.** *(implementer)* The rate is visible to participants by design, so it cannot be hidden from someone willing to move their own funds.
@@ -322,8 +322,8 @@ Same authority as above (2026-12-26). They settle the points that `docs/vault-sp
 **Decision.** No admin permission on `reserveFund`, `keeperFund` or any other pool value. `docs/mainnet-plan.md` will say that the reserve is calibrated by simulation, and list auditing it without breaking the claim as an open design question.
 
 **To do:**
-- [ ] `docs/mainnet-plan.md`: the reserve is calibrated by simulation.
-- [ ] `docs/mainnet-plan.md`, open design question: how to audit the reserve without breaking "no pool number is ever published or decrypted".
+- [x] `docs/mainnet-plan.md`: the reserve is calibrated by simulation.
+- [x] `docs/mainnet-plan.md`, open design question: how to audit the reserve without breaking "no pool number is ever published".
 
 **Changes spec:** 6.4 (no admin `allow`), 8 (reserve and keeper fund: visible to no one).
 
@@ -396,3 +396,33 @@ Same authority as above (2026-12-26).
 **Arithmetic** *(implementer)*: the seed pays 5,000 runs, 20 days at 250 paid runs a day, or about 17 days of one position ticked every 5 minutes by two or more addresses (288 runs a day, all paid). Reaching 50 cUSDC a day takes at least 10 addresses.
 
 **Changes spec:** 4 F-18.
+
+# D29 to D32
+
+Same authority as above (2026-12-26).
+
+## D29. Free cash is disclosed, and the claim is shortened
+
+**Decision.** The disclosure gains: "A lender whose withdrawal is cut short, or a borrower with enough collateral, can also learn how much free cash the pool holds at that moment." The claim is "No pool number is ever published." everywhere; "or decrypted" is dropped. The comparison cell is "No pool number is ever published; participants can probe the tier and free cash".
+
+**Why.** *(implementer)* `borrow` pays all or nothing against the free cash and `withdrawSupply` pays at most the free cash, so a participant can measure it from their own result.
+
+D23 is unchanged: no admin or other account is given permission to decrypt a pool value.
+
+**Changes spec:** 1.3, 8 (already updated).
+
+## D30. Sale batches on mainnet are a stated trade-off
+
+**Decision.** Selling in batches is described, not built: the total sold per batch would be visible, individual vaults would not.
+
+**Changes spec:** 9 M-14 (already updated).
+
+## D31. No automation provider is named
+
+**Decision.** Public material names no automation provider and says nothing about any provider's status. The wording is: "a permissionless keeper that anyone can run, with at least two independent operators; an automation service is chosen after checking what is available at launch."
+
+**Changes spec:** 9 M-14 (already updated).
+
+## D32. Runbook steps without scripts stay marked
+
+**Decision.** Keeper and deploy steps in `docs/runbook.md` stay marked as to do until the scripts exist.

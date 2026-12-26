@@ -37,7 +37,7 @@ tests were not run again for this page.
 | Demo switches abused | Only with `demoMode` (fixed at deployment); override lasts 1 hour | built | `test_T23_*`, `test_T31_*` | On testnet anyone can move the price and session. Never deploy mainnet with `demoMode` |
 | Gas or call-trace side channel | No branching on encrypted values; same calls for every vault | planned | planned (vault-spec 4.6) | Not measured |
 | Wrap and unwrap leak | None: amounts are public by the token standard | n/a | n/a | Users must be told |
-| Pool numbers inferred by a participant | Each probe is a visible, paid transaction | n/a | n/a | Tier and free cash can be probed ([`privacy.md`](privacy.md)) |
+| Pool numbers inferred by a participant | Each probe is a visible, paid transaction | n/a | n/a | Participants can probe the tier and totals. A lender whose withdrawal is cut short, or a borrower with enough collateral, can also learn the free cash at that moment ([`privacy.md`](privacy.md)) |
 
 ## The stale-price check is a guess
 

@@ -6,7 +6,9 @@ Nothing here has been checked on a block explorer.
 
 ## Claim
 
-No pool number is ever published or decrypted. No admin and no other account may
+No pool number is ever published.
+
+No admin and no other account may
 decrypt total debt, total supplied, the reserve, the keeper fund or the pool's
 savings shares (D23). This does not mean the pool numbers cannot be inferred: see
 "What a participant can probe".
@@ -78,13 +80,10 @@ is above 50% or 80%, and with many probing transactions, estimate the totals. Ea
 probe is a visible, paid transaction (D11). A borrower or lender can read the rate
 applied to them, and the rate tells the tier.
 
-The design has a second, sharper probe:
-
-- `borrow` pays all or nothing, and one of its limits is the pool's free cash;
-- `withdrawSupply` pays at most the free cash.
-
-Someone with enough collateral, or a large enough balance, can therefore find how
-much cash is free by trying amounts and reading their own result.
+A lender whose withdrawal is cut short, or a borrower with enough collateral, can
+also learn how much free cash the pool holds at that moment. This is because
+`borrow` pays all or nothing and one of its limits is the free cash, and
+`withdrawSupply` pays at most the free cash.
 
 ## What we depend on
 

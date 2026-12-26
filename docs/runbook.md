@@ -16,7 +16,8 @@ else is marked **TO DO**.
 
 ## Run the keeper
 
-**TO DO: no keeper script.** It must:
+**TO DO: no keeper script.** The keeper is permissionless, so anyone can run it;
+on mainnet there are at least two independent operators. It must:
 
 - every 5 minutes, run all tick phases for every open vault, and `accrueLender`
   for lenders in turn;

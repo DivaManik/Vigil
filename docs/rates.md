@@ -188,11 +188,13 @@ also shows that the "as written" timing ends insolvent on the same code.
 
 ## The privacy leak (D11)
 
-Claim: **no pool number is ever published or decrypted.**
+Claim: **No pool number is ever published.**
 
 Leak: a participant who moves enough of their own money can learn whether use of
 the pool is above 50% or 80%, and with many probing transactions, estimate the
-totals. Each probe is a visible, paid transaction.
+totals. Each probe is a visible, paid transaction. A lender whose withdrawal is
+cut short, or a borrower with enough collateral, can also learn how much free cash
+the pool holds at that moment (D29).
 
 No admin may decrypt the reserve or keeper funds either (D23). The reserve is
 calibrated by simulation; how to audit it without breaking the claim is an open
