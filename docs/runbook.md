@@ -1,8 +1,9 @@
 # Runbook
 
-**Status, 2026-12-26.** The keeper is built; the vault is being built and there are no
-deploy scripts yet. Only commands whose script is in the repository are written out. Everything
-else is marked **TO DO**.
+**Status, 2026-12-26.** The vault, the keeper and the deployment scripts are written.
+**Nothing has been deployed or sent to any network.** The deployment has run only on local
+forks of BSC testnet. Only commands whose script is in the repository are written out.
+Everything else is marked **TO DO**.
 
 ## Commands that exist
 
@@ -12,18 +13,170 @@ else is marked **TO DO**.
 | Contract tests | `npm test` | |
 | Price source and calendar tests (WSL) | `bash test/plain/run.sh` | needs the root `npm install` and Foundry |
 | Plaintext model tests | `cd sim && node --test "test/*.test.ts"` | |
+| Deploy to testnet | see "Deploy to testnet" | sends real testnet transactions |
+| Verify sources | `node scripts/verify.ts` | after a deployment |
+| Evidence run (M-13) | `node scripts/evidence.ts` | sends real testnet transactions |
+| Deployment tests on forks (WSL) | `VIGIL_FORK=1 npx hardhat test nodejs deploy/test/<name>.test.ts` | slow: every read is remote. No transaction leaves the machine |
+| tBNB estimate from forks (WSL) | `VIGIL_FORK=1 npx hardhat run scripts/gas-estimate.ts` | writes `docs/evidence/gas-estimate.json` |
 | Read-only mainnet check of price and calendar | `npm run build && node deploy/mainnet-dryrun.ts` | **overwrites** `docs/evidence/mainnet-dryrun.json` |
+
+## Live checks before deployment
+
+**Not run yet.** `scripts/live-gates.ts` runs items 1 to 7 of "Check first on testnet"
+(`docs/gates.md`) on chain 97, with throwaway prototype contracts, never the vault. Item 8
+needs a hosted website and stays deferred.
+
+```
+npx hardhat build --no-tests
+node scripts/live-gates.ts
+```
+
+It reads `DEPLOYER_PRIVATE_KEY` from `.env`, accepts only the wallet funded for it, and
+prints the tBNB it expects to need first: about **0.006 tBNB** at 0.1 gwei (59 million gas),
+and it starts a check only with twice that check's cost in the wallet. One faucet request of
+0.3 tBNB is far more than enough. Checks run in order of value: chain facts, the tick
+steps, the relayer, computed transfers, cUSDCMock, the two unwraps, the price.
+
+Results go to `docs/evidence/live-gates.json` as each check ends, with hashes and gas. Run
+it again after a stop: a check that passed or failed on chain is not repeated (delete its
+entry to repeat it, and `deploy/state/live-gates.json` to send its transactions again).
+
+What the forks showed and could not show:
+
+| Part | On a fork |
+|---|---|
+| Versions, limits, allowlist switch, price | Shown, against the deployed contracts |
+| Tick steps of the `TickD33` prototype within the HCU limits | Passed as chain 97, where Zama's deployed `HCULimit` runs. The live coprocessor computing the results is not shown |
+| Relayer inputs, user and public decryption, unwrap | Only on the local mock. **Not shown** for the live relayer |
+| `@zama-fhe/sdk` step | **Not shown**: the adapter has not run against any relayer from this script |
+
+## Deploy to testnet
+
+**Not run yet.** `deploy/testnet.ts` deploys to chain 97 and refuses every other chain.
+
+1. Make a **new, testnet-only** key and give it tBNB (see "tBNB needed").
+2. Put it in `.env` at the repository root (git-ignored), never in a command line:
+   ```
+   DEPLOYER_PRIVATE_KEY=0x...
+   ```
+   `RPC_URL` is optional. The key is never printed.
+3. Build with the profile the explorers will be given, then deploy:
+   ```
+   npx hardhat build --build-profile production --no-tests
+   node deploy/testnet.ts
+   ```
+4. It ends with "N/N settings read back as expected". Only then does it write
+   `web/src/lib/chain/deployment.json` (vault, block, addresses, public RPC), which the
+   website and the keeper read. Commit that file.
+
+**If it stops halfway, run it again.** Each transaction is signed and written to
+`deploy/state/testnet.json` before it is sent, so a second run finds what was mined, sends
+the same bytes again if they never arrived, and never sends a step twice. Keep that file.
+To start a new deployment instead, move it and `deploy/state/story.json` away.
+
+The order: calendar, price source, cTSLAB wrapper, ledger, market maker, the four vault
+libraries, vault (its constructor opens its two token balances with zero wraps), the two
+one-time `setVault` calls, then the mock money, then every setting is read back. The money
+token is the official cUSDCMock. The deployer is the vault's owner and the demo operator.
+
+### What it is filled with, and why
+
+All of it is mock money with a public mint.
+
+| Seed | Amount | Reason |
+|---|---|---|
+| Ledger yield | 700,000 mock USDC | below |
+| Market maker's cash | 1,000,000 cUSDC | buys 2,500 shares at $400: 250 guests' whole TSLAB grant |
+| Pool (lent by the deployer) | 200,000 cUSDC | 100 guests borrowing $2,000 each |
+| Keeper fund, "demo seed" (D28) | 100 cUSDC | 5,000 paid runs |
+
+**The ledger lasts far past 22 January 2027.** It pays for `capShares` = 10,000,000 savings
+shares, far above what the demo can reach. Funding raises the index ceiling from 1.00 by
+`funding / capShares`: 700,000 / 10,000,000 = 0.07, so the ceiling is 1.07. At 3.5% per
+365 days the index reaches it after ln(1.07) / ln(1.035) = 0.06766 / 0.03440 = 1.967 years,
+**about 718 days** from the deployment: to the end of 2028 if deployed in January 2027.
+
+## Verify the sources
+
+```
+node scripts/verify.ts
+```
+
+It submits the ten contracts (six contracts and four libraries) to Sourcify, and to BscScan
+testnet when `ETHERSCAN_API_KEY` is set in the environment or `.env` (one Etherscan API key
+serves BscScan). Run it from the same build that was deployed. It has been tried only against
+a local stand-in for the two explorers.
+
+## Evidence run (M-13)
+
+```
+node scripts/evidence.ts
+```
+
+One wallet (the deployer) wraps, deposits, borrows, is refused, rides a price rise, two
+falls, an emergency sale, lends and withdraws; a throwaway key is refused when it tries to
+read the debt. It writes `docs/evidence/testnet-run.json` with a transaction link per step
+and the values the wallet decrypted. A step that did not do what was expected is written
+with `pass: false` and the script exits with an error. Run it **before** starting the
+keeper, or the keeper ticks the same vault. If it stops halfway, run it again. It moves the
+demo price and session, so anyone using the site at that moment sees it.
+
+The encryption and decryption through Zama's relayer in these two scripts have not run:
+on the forks a local mock does that part.
+
+## tBNB needed
+
+From `scripts/gas-estimate.ts` (`docs/evidence/gas-estimate.json`), at the testnet gas
+price it read, 0.1 gwei:
+
+| Item | tBNB |
+| --- | --- |
+| Deployment and seeds | 0.0030 |
+| Evidence run | 0.0146 |
+| One guest grant (the journey itself costs 0.0015) | 0.004 |
+| 100 guest grants | 0.4 |
+| Guest grants at the limit of 50 a day for 20 days | 4 |
+| Keeper, 20 days, 1 open vault | 17 |
+| Keeper, 20 days, 5 open vaults | 77 |
+| Keeper, 20 days, 20 open vaults | 301 |
+
+| Total | tBNB |
+| --- | --- |
+| Deployment and evidence run only | 0.018 |
+| Today's price, 5 open vaults, 100 guests | 77 |
+| 3 times the price for our own transactions, 5 open vaults, 100 guests | 231 |
+| 3 times the price, 20 open vaults, guest limit used every day | 907 |
+
+**The keeper does not fit the faucet.** The faucet page shows 0.3 tBNB a request, and one
+open vault ticked every 5 minutes is estimated at up to 17 tBNB over 20 days. Deployment and
+the evidence run are cheap; continuous ticking is not. A longer `INTERVAL_SECONDS`, or
+running the keeper only around demos, would cut the cost in proportion.
+
+How sure this is:
+
+- Gas was measured on forks, not on testnet. Ticks and the guest journey were measured on
+  the local mock only, which also does cleartext bookkeeping. On the tick prototype the
+  mock used about 1.9 times the gas of the real host contracts (38.4M against 20.4M), so
+  the real keeper cost is likely near half the figures above. That ratio was not measured
+  on the vault itself.
+- The gas price is what testnet asked at the time of the run. It can change.
+- The keeper cost grows with every open vault, idle or not.
+- The live checks will give the first real testnet gas figures.
 
 ## Run the keeper
 
-`keeper/` (see its README). It has run against a stub vault on a local chain only. The
+`keeper/` (see its README). It has run against a stub vault on a local chain, and its tick
+logic against the real vault inside the evidence test on a fork. The
 keeper is permissionless, so anyone can run it; on mainnet there are at least two
 independent operators.
 
 ```
 cd keeper
-KEEPER_PRIVATE_KEY=... RPC_URL=... VAULT_ADDRESS=... FROM_BLOCK=... node src/main.ts
+KEEPER_PRIVATE_KEY=... node src/main.ts
 ```
+
+Vault, start block and RPC come from the deployment file; `VAULT_ADDRESS`, `FROM_BLOCK` and
+`RPC_URL` overrule it.
 
 Every 5 minutes it calls `accrue` on the ledger, runs the five tick steps for every vault
 and `accrueLender` for lenders in turn. It keeps running when the fee is 0 (D28). Use a
@@ -84,7 +237,7 @@ not ask users for decrypted balances in a public channel.
 
 ## Testnet record
 
-After the testnet run, `docs/evidence/testnet-run.json` must hold the keeper fund
-as an **estimate**, labelled "demo seed": seed (100 cUSDC) minus 0.02 times
-completed paid runs, the 5% income ignored, with the assumed runs per day and the
-expected run-out date (D28). **TO DO: deploy script.**
+`scripts/evidence.ts` writes the keeper fund into `docs/evidence/testnet-run.json` as an
+**estimate**, labelled "demo seed": seed (100 cUSDC) minus 0.02 times the completed runs of
+the evidence vault, the 5% income ignored, at 250 paid runs a day, with the expected run-out
+date (D28). Runs the keeper makes later for other vaults are not counted there.

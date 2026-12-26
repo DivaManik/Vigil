@@ -1,0 +1,215 @@
+{
+  "generatedAt": "2026-12-26T21:06:47.690Z",
+  "script": "scripts/gas-estimate.ts",
+  "forkBlock": 150790989,
+  "gasPriceWei": "100000000",
+  "gas": {
+    "deploymentAndSeeds": 29619198,
+    "evidenceRun": 145699790,
+    "oneTickFiveTransactions": 25940132,
+    "perKeeperCycleBesidesTicks": 3527257,
+    "guestJourney": 15015079,
+    "byStep": {
+      "deployment": {
+        "calendar": 818922,
+        "priceSource": 749643,
+        "stockWrapper": 2480854,
+        "ledger": 1063305,
+        "marketMaker": 1552214,
+        "PositionLib": 2508000,
+        "LendingLib": 1648646,
+        "TickPlanLib": 2213351,
+        "TickSettleLib": 2100797,
+        "vault": 3478604,
+        "ledger.setVault": 33192,
+        "marketMaker.setVault": 45280,
+        "ledger.mint": 52587,
+        "ledger.approve": 46904,
+        "ledger.fund": 773905,
+        "market.mint": 52587,
+        "market.approve": 46904,
+        "market.wrap": 697022,
+        "pool.mint": 52587,
+        "pool.approve": 46904,
+        "pool.wrap": 722474,
+        "pool.operator": 46217,
+        "pool.supply": 4929023,
+        "keeper.seed": 3435007,
+        "pool.revoke": 24269
+      },
+      "evidenceRun": {
+        "wrap.faucet": 50660,
+        "wrap.approve": 46256,
+        "wrap.wrap": 740186,
+        "wrap.operator": 46217,
+        "wrap.operatorMoney": 46217,
+        "deposit.open": 2984791,
+        "deposit.deposit": 4548927,
+        "borrow.session": 45407,
+        "borrow.borrow": 6423072,
+        "refused.borrow": 6482632,
+        "price-up.price:11500": 67208,
+        "price-up.tickAccrue#1": 3211559,
+        "price-up.tickDefend#1": 5752949,
+        "price-up.tickLockPlan#1": 3930484,
+        "price-up.tickSell#1": 8396798,
+        "price-up.tickFinish#1": 5282423,
+        "price-down.price:8500": 33008,
+        "price-down.tickAccrue#1": 3238259,
+        "price-down.tickDefend#1": 5906919,
+        "price-down.tickLockPlan#1": 3713564,
+        "price-down.tickSell#1": 8004266,
+        "price-down.tickFinish#1": 5250991,
+        "sale.price:6800": 33008,
+        "sale.tickAccrue#1": 3238385,
+        "sale.tickDefend#1": 6106080,
+        "sale.tickLockPlan#1": 3693664,
+        "sale.tickSell#1": 8302736,
+        "sale.tickFinish#1": 5271198,
+        "emergency.price:10000": 33008,
+        "emergency.borrow": 6648325,
+        "emergency.price:5000": 33008,
+        "emergency.tickAccrue#1": 3214643,
+        "emergency.tickDefend#1": 5847030,
+        "emergency.tickLockPlan#1": 3692307,
+        "emergency.tickSell#1": 8302663,
+        "emergency.tickFinish#1": 5231556,
+        "lend.mint": 52575,
+        "lend.approve": 46892,
+        "lend.wrap": 697010,
+        "lend.supply": 5638616,
+        "withdraw.withdraw": 5414293
+      },
+      "guest": {
+        "faucet": 50660,
+        "approve": 46256,
+        "wrap": 723086,
+        "setOperator": 46217,
+        "openVault": 3005401,
+        "deposit": 4652466,
+        "borrow": 6490993
+      },
+      "keeper": {
+        "tickAccrue": 3232059,
+        "tickDefend": 5752874,
+        "tickLockPlan": 3710773,
+        "tickSell": 8015702,
+        "tickFinish": 5228724,
+        "accrueLedger": 769430,
+        "accrueLender": 2757827
+      }
+    },
+    "asChain97": {
+      "calendar": {
+        "chain97": 818922,
+        "mock": 818922
+      },
+      "priceSource": {
+        "chain97": 749643,
+        "mock": 749643
+      },
+      "stockWrapper": {
+        "chain97": 2480810,
+        "mock": 2480854
+      },
+      "ledger": {
+        "chain97": 1063261,
+        "mock": 1063305
+      },
+      "marketMaker": {
+        "chain97": 1425623,
+        "mock": 1552214
+      },
+      "PositionLib": {
+        "chain97": 2508000,
+        "mock": 2508000
+      },
+      "LendingLib": {
+        "chain97": 1648646,
+        "mock": 1648646
+      },
+      "TickPlanLib": {
+        "chain97": 2213351,
+        "mock": 2213351
+      },
+      "TickSettleLib": {
+        "chain97": 2100797,
+        "mock": 2100797
+      },
+      "vault": {
+        "chain97": 3009856,
+        "mock": 3478604
+      },
+      "ledger.setVault": {
+        "chain97": 33192,
+        "mock": 33192
+      },
+      "marketMaker.setVault": {
+        "chain97": 45280,
+        "mock": 45280
+      },
+      "ledger.mint": {
+        "chain97": 52587,
+        "mock": 52587
+      },
+      "ledger.approve": {
+        "chain97": 46904,
+        "mock": 46904
+      },
+      "ledger.fund": {
+        "chain97": 410526,
+        "mock": 773905
+      },
+      "market.mint": {
+        "chain97": 52587,
+        "mock": 52587
+      },
+      "market.approve": {
+        "chain97": 46904,
+        "mock": 46904
+      },
+      "market.wrap": {
+        "chain97": 351572,
+        "mock": 697022
+      },
+      "pool.mint": {
+        "chain97": 52587,
+        "mock": 52587
+      },
+      "pool.approve": {
+        "chain97": 46904,
+        "mock": 46904
+      },
+      "pool.wrap": {
+        "chain97": 374973,
+        "mock": 722474
+      },
+      "pool.operator": {
+        "chain97": 51210,
+        "mock": 46217
+      }
+    }
+  },
+  "tbnb": {
+    "deploymentAndSeeds": 0.0029619198,
+    "evidenceRun": 0.014569979,
+    "keeper20Days": {
+      "1 open vaults": 16.973216064,
+      "5 open vaults": 76.739280192,
+      "20 open vaults": 300.862020672
+    },
+    "guestGrants20DaysAtTheDailyLimit": 4,
+    "perGuestGrant": 0.004,
+    "guestJourneyCost": 0.0015015079
+  },
+  "totalTbnb": {
+    "today price, 5 open vaults, 100 guests": 77.1568120908,
+    "recommended: 3x price for our own transactions, 5 open vaults, 100 guests": 230.6704362724,
+    "worst case: 3x price, 20 open vaults, the guest limit used every day": 906.6386577124
+  },
+  "confidence": [
+    "Gas was measured on forks, not on testnet: deployment as chain 97 against the real FHE host contracts and on the mock; ticks and the guest only on the mock, which also does cleartext bookkeeping.",
+    "Gas price is what testnet asked at the time of this run; it is the largest uncertainty.",
+    "The keeper grows with every open vault it ticks every 5 minutes, idle or not, so the number of guests who open a vault decides the total."
+  ]
+}

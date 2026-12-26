@@ -58,7 +58,7 @@ const deployed = await deployVigil(env.context());
 const deployment = await receipts(env.publicClient, env.context().journal);
 
 console.log('running the story');
-const config = await env.fhevm.getCoprocessorConfig(env.account.address);
+const config = await env.fhevm.getCoprocessorConfig(env.money.address);
 const journal = path.join(env.dir, 'story.json');
 const evidence = await runStory({
   publicClient: env.publicClient,
