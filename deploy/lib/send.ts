@@ -43,6 +43,8 @@ export interface Sender {
   publicClient: PublicClient;
   send(key: string, build: () => Promise<Tx>): Promise<TransactionReceipt>;
   done(key: string): Promise<boolean>;
+  /** Mined steps whose key starts with `prefix`, in the order first sent, across runs. */
+  keys(prefix: string): Promise<string[]>;
   /** Number of steps sent and mined. */
   count(): Promise<number>;
   /** A value that must be the same on every run, such as a balance before the first transfer. */
@@ -144,7 +146,7 @@ export function createSender(options: SenderOptions): Sender {
     if (receipt.status !== 'success') {
       delete journal!.steps[key];
       save();
-      throw new Error(`Step "${key}" reverted: ${receipt.transactionHash}`);
+      throw Object.assign(new Error(`Step "${key}" reverted: ${receipt.transactionHash}`), { receipt });
     }
     step.done = receipt.transactionHash;
     save();
@@ -170,6 +172,12 @@ export function createSender(options: SenderOptions): Sender {
 
     async done(key) {
       return !!(await load()).steps[key]?.done;
+    },
+
+    async keys(prefix) {
+      return Object.entries((await load()).steps)
+        .filter(([key, s]) => s.done && key.startsWith(prefix))
+        .map(([key]) => key);
     },
 
     async count() {

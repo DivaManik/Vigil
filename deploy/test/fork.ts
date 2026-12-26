@@ -41,7 +41,17 @@ export async function forkSetup() {
     override: { chainId: 31337, forking: { url: RPC, blockNumber: await forkBlock() } },
   });
   const { viem, fhevm, provider } = net;
-  const publicClient = (await viem.getPublicClient()) as PublicClient;
+  const client = (await viem.getPublicClient()) as PublicClient;
+  // A tick plan lives 120 s, and on a fork one step can take longer than that because every read is
+  // remote. So chain time moves one second per transaction, whatever the wall clock does.
+  const publicClient: PublicClient = {
+    ...client,
+    async estimateGas(args) {
+      const { timestamp } = await client.getBlock();
+      await provider.request({ method: 'evm_setNextBlockTimestamp', params: [Number(timestamp) + 1] });
+      return client.estimateGas(args);
+    },
+  };
   const account = testAccount();
   const balance = `0x${parseEther('10').toString(16)}`;
   await provider.request({ method: 'hardhat_setBalance', params: [account.address, balance] });

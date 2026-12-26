@@ -3,7 +3,7 @@
 // contracts on testnet (scripts/g1-testnet.ts is the same code path).
 import { bytesToHex, type Hex, type LocalAccount, type PublicClient } from 'viem';
 
-export type FheType = 'uint8' | 'uint64';
+export type FheType = 'uint8' | 'uint32' | 'uint64';
 
 export interface Fhe {
   encrypt(
