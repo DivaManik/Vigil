@@ -16,7 +16,7 @@ void describe('the evidence run on a testnet fork', { skip: process.env.VIGIL_FO
   void it('plays every step, survives a failure inside a tick and sends nothing twice', async () => {
     const env = await forkSetup();
     await deployVigil(env.context());
-    const config = await env.fhevm.getCoprocessorConfig(env.account.address);
+    const config = await env.fhevm.getCoprocessorConfig(env.money.address);
     const context = (failAt?: string): StoryContext => ({
       publicClient: env.publicClient,
       account: env.account,
@@ -71,7 +71,8 @@ void describe('the evidence run on a testnet fork', { skip: process.env.VIGIL_FO
       ],
     );
     for (const s of evidence.steps.slice(0, -1)) assert.ok(s.transactions.length > 0, s.id);
-    assert.equal(evidence.steps.find((s) => s.id === 'sale')!.transactions.length, 6); // the price and five phases
+    // The price and five phases, one of them sent only by the second run.
+    assert.equal(evidence.steps.find((s) => s.id === 'sale')!.transactions.length, 6);
     assert.equal(evidence.keeperFundEstimate.paidRuns, '4');
     assert.equal(evidence.keeperFundEstimate.remaining, '99920000');
     assert.equal(JSON.parse(readFileSync(context().out!, 'utf8')).passed, true);

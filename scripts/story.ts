@@ -73,15 +73,15 @@ export async function runStory(context: StoryContext) {
   const view = <T>(functionName: string, args: unknown[] = [me]) => read<T>(vault, vaultAbi, functionName, args);
   const now = async () => Number((await publicClient.getBlock()).timestamp);
 
-  /** Keys sent since the last call, for the record of the step that is running. */
-  let sent: string[] = [];
-  const send = async (key: string, to: Address, abi: Abi, functionName: string, args: unknown[]) => {
-    sent.push(key);
-    return sender.send(key, async () => ({ to, data: encodeFunctionData({ abi, functionName, args }) }));
-  };
+  /**
+   * The step that is running. Every key it sends starts with its id, so that its record also lists what
+   * was sent by an earlier run that stopped halfway.
+   */
+  let current = 'setup';
+  const send = (key: string, to: Address, abi: Abi, functionName: string, args: unknown[]) =>
+    sender.send(`${current}.${key}`, async () => ({ to, data: encodeFunctionData({ abi, functionName, args }) }));
   const encrypted = (key: string, functionName: string, types: 'uint8' | 'uint64', values: bigint[]) => {
-    sent.push(key);
-    return sender.send(key, async () => {
+    return sender.send(`${current}.${key}`, async () => {
       const input = await fhe.encrypt(
         values.map((value) => ({ type: types, value })),
         vault,
@@ -129,7 +129,8 @@ export async function runStory(context: StoryContext) {
   }
 
   /** One full tick, the keeper's own code, resumed wherever a failed run left it. */
-  async function tick(key: string) {
+  async function tick() {
+    const key = current;
     const startRuns = BigInt(await sender.note(`${key}.runs`, async () => String(await view<bigint>('runCount'))));
     const chain = {
       async position(): Promise<Position> {
@@ -142,17 +143,12 @@ export async function runStory(context: StoryContext) {
       async tick(step: Step) {
         let n = 1;
         while (await sender.done(`${key}.${step}#${n}`)) n++;
-        await send(`${key}.${step}#${n}`, vault, vaultAbi, step, [me]);
+        await send(`${step}#${n}`, vault, vaultAbi, step, [me]);
       },
     } as unknown as Chain;
     if ((await view<bigint>('runCount')) === startRuns) {
       const outcome = await tickPosition(chain, me, () => false);
       if (outcome !== 'completed') throw new Error(`The tick "${key}" ended as ${outcome}.`);
-    }
-    // Every transaction of this tick, including those of a run that failed halfway.
-    sent = sent.filter((k) => !k.startsWith(`${key}.`));
-    for (const step of ['tickAccrue', 'tickDefend', 'tickLockPlan', 'tickSell', 'tickFinish']) {
-      for (let n = 1; await sender.done(`${key}.${step}#${n}`); n++) sent.push(`${key}.${step}#${n}`);
     }
   }
 
@@ -163,10 +159,10 @@ export async function runStory(context: StoryContext) {
     run: () => Promise<{ expected: Record<string, unknown>; observed: Record<string, unknown>; pass: boolean }>,
   ) {
     const record = await sender.note<StoryStep>(`step.${id}`, async () => {
-      sent = [];
+      current = id;
       const result = await run();
       const transactions = [];
-      for (const key of sent) {
+      for (const key of await sender.keys(`${id}.`)) {
         const receipt = await sender.send(key, async () => ({}));
         const hash = receipt.transactionHash;
         transactions.push({ hash, url: `${EXPLORER}${hash}`, gasUsed: String(receipt.gasUsed) });
@@ -201,18 +197,18 @@ export async function runStory(context: StoryContext) {
   await step('wrap', 'Wrap 10 TSLAB into confidential cTSLAB', async () => {
     const before = BigInt(await sender.note('wrap.before', async () => String(await balance(stockWrapper))));
     const amount = 10n * 10n ** 18n;
-    await send('wrap.faucet', stockToken, TOKEN_ABI, 'faucet', [amount]);
-    await send('wrap.approve', stockToken, TOKEN_ABI, 'approve', [stockWrapper, amount]);
-    await send('wrap.wrap', stockWrapper, WRAPPER_ABI, 'wrap', [me, amount]);
-    await operator(stockWrapper, 'wrap.operator');
-    await operator(moneyWrapper, 'wrap.operatorMoney');
+    await send('faucet', stockToken, TOKEN_ABI, 'faucet', [amount]);
+    await send('approve', stockToken, TOKEN_ABI, 'approve', [stockWrapper, amount]);
+    await send('wrap', stockWrapper, WRAPPER_ABI, 'wrap', [me, amount]);
+    await operator(stockWrapper, 'operator');
+    await operator(moneyWrapper, 'operatorMoney');
     const gained = (await balance(stockWrapper)) - before;
     return { expected: { cTSLAB: SHARES }, observed: { cTSLAB: gained }, pass: gained === SHARES };
   });
 
   await step('deposit', 'Open a vault with encrypted choices and deposit the 10 cTSLAB', async () => {
-    await encrypted('deposit.open', 'openVault', 'uint8', CHOICES);
-    await encrypted('deposit.deposit', 'deposit', 'uint64', [SHARES]);
+    await encrypted('open', 'openVault', 'uint8', CHOICES);
+    await encrypted('deposit', 'deposit', 'uint64', [SHARES]);
     const p = await position();
     return { expected: { stock: SHARES }, observed: { stock: p.stock }, pass: p.stock === SHARES };
   });
@@ -220,14 +216,14 @@ export async function runStory(context: StoryContext) {
   await step('borrow', 'Borrow 40% of the collateral value', async () => {
     await ensureSession();
     await ensurePrice(10_000n);
-    await encrypted('borrow.borrow', 'borrow', 'uint64', [borrowed]);
+    await encrypted('borrow', 'borrow', 'uint64', [borrowed]);
     const got = await moved();
     return { expected: { received: borrowed }, observed: { received: got }, pass: got === borrowed };
   });
 
   await step('refused', 'A borrow over the limit is refused quietly: it is mined and moves nothing', async () => {
     await ensureSession();
-    await encrypted('refused.borrow', 'borrow', 'uint64', [borrowed / 4n]);
+    await encrypted('borrow', 'borrow', 'uint64', [borrowed / 4n]);
     const got = await moved();
     const { debt } = await position();
     return {
@@ -241,7 +237,7 @@ export async function runStory(context: StoryContext) {
   await step('price-up', 'Demo price +15%: the guardian locks part of the gain as savings', async () => {
     await ensureSession();
     await ensurePrice(11_500n);
-    await tick('up');
+    await tick();
     const p = await position();
     return {
       expected: { action: 1 },
@@ -254,7 +250,7 @@ export async function runStory(context: StoryContext) {
     await ensureSession();
     await ensurePrice(8_500n);
     const before = await position();
-    await tick('down');
+    await tick();
     const p = await position();
     return {
       expected: { action: 2, stock: before.stock },
@@ -267,7 +263,7 @@ export async function runStory(context: StoryContext) {
     await ensureSession();
     await ensurePrice(6_800n);
     const before = await position();
-    await tick('sale');
+    await tick();
     const p = await position();
     const sold = before.stock - p.stock;
     return {
@@ -288,10 +284,10 @@ export async function runStory(context: StoryContext) {
       const extra = BigInt(
         await sender.note('emergency.extra', async () => String((usd(at.stock) * 7n) / 17n - at.debt - SHARE)),
       );
-      await encrypted('emergency.borrow', 'borrow', 'uint64', [extra]);
+      await encrypted('borrow', 'borrow', 'uint64', [extra]);
       await ensurePrice(5_000n);
       const before = await position();
-      await tick('emergency');
+      await tick();
       const p = await position();
       const sold = before.stock - p.stock;
       await ensurePrice(10_000n);
@@ -305,11 +301,11 @@ export async function runStory(context: StoryContext) {
 
   await step('lend', 'Lend 1,000 cUSDC to the pool', async () => {
     const before = BigInt(await sender.note('lend.before', async () => String(await lent())));
-    await send('lend.mint', moneyToken, TOKEN_ABI, 'mint', [me, SUPPLY]);
-    await send('lend.approve', moneyToken, TOKEN_ABI, 'approve', [moneyWrapper, SUPPLY]);
-    await send('lend.wrap', moneyWrapper, WRAPPER_ABI, 'wrap', [me, SUPPLY]);
-    await operator(moneyWrapper, 'lend.operator');
-    await encrypted('lend.supply', 'supply', 'uint64', [SUPPLY]);
+    await send('mint', moneyToken, TOKEN_ABI, 'mint', [me, SUPPLY]);
+    await send('approve', moneyToken, TOKEN_ABI, 'approve', [moneyWrapper, SUPPLY]);
+    await send('wrap', moneyWrapper, WRAPPER_ABI, 'wrap', [me, SUPPLY]);
+    await operator(moneyWrapper, 'operator');
+    await encrypted('supply', 'supply', 'uint64', [SUPPLY]);
     const got = await moved();
     const gained = (await lent()) - before;
     return {
@@ -320,7 +316,7 @@ export async function runStory(context: StoryContext) {
   });
 
   await step('withdraw', 'Withdraw 500 cUSDC of it', async () => {
-    await encrypted('withdraw.withdraw', 'withdrawSupply', 'uint64', [WITHDRAW]);
+    await encrypted('withdraw', 'withdrawSupply', 'uint64', [WITHDRAW]);
     const got = await moved();
     return { expected: { moved: WITHDRAW }, observed: { moved: got }, pass: got === WITHDRAW };
   });
