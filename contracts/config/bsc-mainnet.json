@@ -1,0 +1,43 @@
+{
+  "network": "bsc-mainnet",
+  "chainId": 56,
+  "checked": {
+    "method": "eth_call, read-only, no transaction sent",
+    "rpc": "https://bsc-rpc.publicnode.com",
+    "block": 141602636,
+    "date": "2026-12-26"
+  },
+  "tokens": {
+    "TSLAB": { "address": "0x5b1910eAaD6450E50f816082Aa078C41F10C292f", "symbol": "TSLAB", "decimals": 18 },
+    "USDT": { "address": "0x55d398326f99059fF775485246999027B3197955", "symbol": "USDT", "decimals": 18 }
+  },
+  "venus": {
+    "resilientOracle": "0x6592b5DE802159F3E74B2486b091D11a8256ab8A",
+    "comptroller": "0xfD36E2c2a6789Db23113685031d7F16329158384",
+    "vTSLAB": "0x97421799419Eb782628e73e7220d8E0A207469a3",
+    "collateralFactorBps": 6000,
+    "liquidationThresholdBps": 7000,
+    "liquidationIncentiveBps": 11000,
+    "tslabMainOracle": "0x9E6928Ec418948ceb9f1cd9872fD312b13D841D0",
+    "tslabPivotOracle": "0x04480f1Ba2252CDF89deB022B58d0a03d1B4cF91"
+  },
+  "venusPriceSource": {
+    "staleness": "No own check: getPrice has no timestamp and the Venus TSLAB feeds refuse unauthorised contract callers. Only Venus's own max age applies (3800 s main, 3900 s pivot at the checked block).",
+    "maxJumpBps": 1500,
+    "jumpConfirmDelaySeconds": 3600,
+    "demoMode": false
+  },
+  "usEquityCalendar": {
+    "demoMode": false
+  },
+  "zama": {
+    "note": "PLACEHOLDERS. Zama FHEVM is not live on BSC mainnet. The zero addresses must be replaced before any deployment.",
+    "acl": "0x0000000000000000000000000000000000000000",
+    "fhevmExecutor": "0x0000000000000000000000000000000000000000",
+    "kmsVerifier": "0x0000000000000000000000000000000000000000",
+    "inputVerifier": "0x0000000000000000000000000000000000000000",
+    "hcuLimit": "0x0000000000000000000000000000000000000000",
+    "relayerUrl": "PLACEHOLDER",
+    "confidentialUsdtWrapper": "0x0000000000000000000000000000000000000000"
+  }
+}
