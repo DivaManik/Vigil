@@ -51,7 +51,14 @@ export type Net = Awaited<ReturnType<typeof connect>>;
 
 export async function setup(
   net: Net,
-  options: { demoMode?: boolean; cap?: bigint; yieldFunding?: bigint; priceContract?: string } = {},
+  options: {
+    demoMode?: boolean;
+    cap?: bigint;
+    yieldFunding?: bigint;
+    priceContract?: string;
+    priceAt?: Hex;
+    calendarAt?: Hex;
+  } = {},
 ) {
   const { fhevm, viem, networkHelpers } = net;
   const publicClient = await viem.getPublicClient();
@@ -76,9 +83,9 @@ export async function setup(
   const calendar = await viem.deployContract('MockCalendar');
   const priceAddress = options.priceContract
     ? (await viem.deployContract(options.priceContract as 'ReentrantPrice')).address
-    : price.address;
+    : (options.priceAt ?? price.address);
   const ledger = await viem.deployContract('TBillLedger', [money.address, options.cap ?? CAP_SHARES]);
-  const market = await viem.deployContract('DemoMarketMaker', [stock.address, money.address, price.address, 50]);
+  const market = await viem.deployContract('DemoMarketMaker', [stock.address, money.address, priceAddress, 50]);
 
   const libraries: Record<string, Hex> = {};
   for (const name of LIBRARIES) libraries[name] = (await viem.deployContract(name)).address;
@@ -88,7 +95,7 @@ export async function setup(
       stock.address,
       money.address,
       priceAddress,
-      calendar.address,
+      options.calendarAt ?? calendar.address,
       ledger.address,
       market.address,
       options.demoMode ?? false,

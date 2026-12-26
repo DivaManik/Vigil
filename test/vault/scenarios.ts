@@ -30,6 +30,13 @@ async function write(env: Env, net: Net, slot: bigint, value: bigint) {
   });
 }
 
+/** The pool's handles as they stand in storage. */
+export async function poolHandles(env: Env) {
+  const out = {} as Record<(typeof POOL)[number], Hex>;
+  for (const [i, name] of POOL.entries()) out[name] = await slotAt(env, SLOT.pool + BigInt(i));
+  return out;
+}
+
 export async function poolValues(env: Env): Promise<Pool> {
   const out = {} as Pool;
   for (const [i, name] of POOL.entries()) out[name] = await env.read(await slotAt(env, SLOT.pool + BigInt(i)));
