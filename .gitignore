@@ -19,3 +19,6 @@ types/
 ignition/deployments/
 *.tsbuildinfo
 *.log
+
+# local tool caches (kept off drive C:)
+.cache/
