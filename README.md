@@ -63,7 +63,7 @@ Vigil's column describes its design.
 |---|---|---|---|
 | Collateral, debt and liquidation point | Public | Varies | **Encrypted** |
 | Health status | Anyone can work it out | Varies | **No health bit is decrypted** |
-| Pool figures | Public | Varies | **No pool number is ever published; participants can probe the tier and free cash** |
+| Pool figures | Public | Varies | **No pool number is ever published; anyone can learn the rate tier, and participants can probe free cash** |
 | When the price falls | Liquidation | Liquidation | **Repay from savings, then sell a slice, then sell what is needed. No penalty** |
 | Banks profit on the way up | No | No | **Yes** |
 | Private robot settings | No | No | **Yes** |
@@ -77,7 +77,7 @@ Vigil's column describes its design.
 | Shares, debt, savings, price anchor | Encrypted | The vault owner |
 | Robot settings, robot action codes | Encrypted | The vault owner |
 | A lender's balance | Encrypted | That lender |
-| Interest rate applying now | Encrypted | A borrower or lender, once their position is touched |
+| Interest rate applying now | Encrypted | A borrower or lender, once their position is touched; anyone can become one by opening an empty vault |
 | Total debt, total supplied, share of the pool in use | Encrypted | Nobody |
 | Reserve fund, keeper fund, pool savings | Encrypted | Nobody, the admin included |
 | Rate rules, limits, price, market session, keeper fee | Public | Everyone |
@@ -87,8 +87,10 @@ Vigil's column describes its design.
 
 - **Wrap and unwrap amounts are public**, by the token standard. A wrap is an upper bound on a deposit, and a
   strong hint if the deposit follows at once.
-- **A participant who moves enough money can learn the pool's rate tier** (above 50% or 80% used) and, with many
-  paid and visible probes, estimate the totals. A cut-short withdrawal reveals how much cash is free.
+- **Anyone can learn the current rate tier:** opening an empty vault is enough to be allowed to read the rate, and the tier shows whether use of the pool is up to 50%, 50% to 80%, or above 80%.
+  Estimating the totals takes many visible, paid transactions.
+- **A cut-short withdrawal reveals how much cash is free**, and so can a large borrow that moves nothing.
+- **A keeper that was due a fee and got none learns that the keeper fund is nearly empty.**
 - **Behaviour shows.** A repayment right after a price fall suggests the vault was close to a limit.
 - **We depend on Zama's coprocessor and key management**, which we have not audited. A stolen wallet key reads
   everything that wallet may read.

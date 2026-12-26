@@ -488,3 +488,20 @@ Technical choice by the coordinator, from `docs/gates.md` (2026-12-26).
 **What follows** *(implementer)*. The calls are `tickAccrue`, `tickDefend`, `tickLockPlan`, `tickSell`, `tickFinish`, phases 0 to 4. Plan expiry (D25) applies to phases 1 to 3. `tickFinish` never expires and uses the price and session of the sale, so a completed sale is always recorded; no new tick starts before it. The keeper fee goes to its sender.
 
 **Changes spec:** 6.6.
+
+# D36
+
+Decision by the coordinator (2026-12-27).
+
+## D36. Anyone can learn the rate tier
+
+**Decision.** The disclosure is:
+
+- "Anyone can learn the current rate tier: opening an empty vault is enough to be allowed to read the rate, and the tier shows whether use of the pool is up to 50%, 50% to 80%, or above 80%. Estimating the totals takes many visible, paid transactions."
+- "A keeper that was due a fee and got none learns that the keeper fund is nearly empty."
+
+The claim "No pool number is ever published." stays. The comparison cell is "No pool number is ever published; anyone can learn the rate tier, and participants can probe free cash".
+
+**Why.** *(implementer)* `openVault` allows its caller to read the current rates. A check for a non-zero position would not close this, because a dust amount passes it, so it is disclosed and not built. A keeper can decrypt the amount it received; a fee of 0 when one was due means the fund holds less than 0.02 cUSDC, or the pool has no shares left to pay from.
+
+**Changes:** replaces the leak sentence of D11 and the comparison cell of D29. The free cash sentence of D29 stays.

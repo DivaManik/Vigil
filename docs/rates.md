@@ -219,11 +219,12 @@ Borrowers' savings are safe during a pause but do not grow.
 
 Claim: **No pool number is ever published.**
 
-Leak: a participant who moves enough of their own money can learn whether use of
-the pool is above 50% or 80%, and with many probing transactions, estimate the
-totals. Each probe is a visible, paid transaction. A lender whose withdrawal is
-cut short, or a borrower with enough collateral, can also learn how much free cash
-the pool holds at that moment (D29).
+Leaks (D36): anyone can learn the current rate tier: opening an empty vault is enough
+to be allowed to read the rate, and the tier shows whether use of the pool is up to
+50%, 50% to 80%, or above 80%. Estimating the totals takes many visible, paid
+transactions. A lender whose withdrawal is cut short, or a borrower with enough
+collateral, can also learn how much free cash the pool holds at that moment (D29). A
+keeper that was due a fee and got none learns that the keeper fund is nearly empty.
 
 No admin may decrypt the reserve or keeper funds either (D23). The reserve is
 calibrated by simulation; how to audit it without breaking the claim is an open

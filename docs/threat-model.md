@@ -1,6 +1,6 @@
 # Threat model
 
-**Status, 2026-12-26.** No audit. Nothing is deployed. `VigilVault` is written and
+**Status, 2026-12-27.** No audit. Nothing is deployed. `VigilVault` is written and
 tested on a local FHE mock only, which keeps values in cleartext and measures no real
 encryption service.
 
@@ -11,7 +11,7 @@ Status words:
 - **not tested**: the code is committed and no contract test was found for it;
 - **not tested by us**: it depends on something outside our contracts.
 
-Test files: `positions` and `phases` are in `test/vault/`, as is `tick`.
+Test files: `positions`, `phases`, `tick`, `rates` and `hcu` are in `test/vault/`.
 `DemoMarketMaker` and `TBillLedger` are in `test/tokens/`. `VenusPriceSource` and
 `UsEquityCalendar` are in `test/plain/`. Quoted words are test or group names.
 The plaintext model in `sim/` has its own tests; they do not count here.
@@ -21,7 +21,7 @@ The plaintext model in `sim/` has its own tests; they do not count here.
 | Threat | Protection | Status | Test | What remains |
 |---|---|---|---|---|
 | Hunter looks for vaults near a limit | Positions and settings encrypted; no public liquidation price | tested | `positions`: "lets the owner decrypt the position and nobody else" (T-06), "stores choices the owner alone can read" | Owner calls and wraps are visible ([`privacy.md`](privacy.md)) |
-| Events and call traces show what happened | The same calls, events and token calls whether or not anything happens | tested | `phases`: "the same calls, events and token calls whether or not anything happens" | Gas and HCU were not compared between outcomes, and nothing was measured on testnet |
+| Events and call traces show what happened | The same calls, events and token calls whether or not anything happens | tested | `phases`: "the same calls, events and token calls whether or not anything happens" | `hcu` measures each function ([`hcu-costs.md`](hcu-costs.md)) but no test compares gas between outcomes. Nothing was measured on testnet |
 | Owner griefing: small calls to block a sale | Owner calls never cancel a sale; the last phase re-checks and clamps (D20) | tested | `phases`: "owner calls between steps (D20)" | An owner can stop a sale by making the vault safe, which is intended |
 | Owner empties savings before they repay debt | `withdrawSavings` needs the target health or zero debt, and pays 0 between accrual and layer 1 (D27) | tested | `phases`: "withdrawSavings during a tick (D27)" | Between ticks an owner may lower the caution, withdraw and raise it again; the next tick then sells shares instead |
 | Stale plan executed | Plan expires after 120 s, a move over 200 bps, or a change of flags or session (D25) | tested | `phases`: "expires a plan after 121 s at any step before the sale, and sells nothing", "changes between steps (D25)" | A fast market can expire plans repeatedly, which delays a sale |
@@ -36,12 +36,16 @@ The plaintext model in `sim/` has its own tests; they do not count here.
 | Stale price | Venus reverts past its feed's max age; our flag blocks borrow and withdrawals with debt, stops the profit lock and caps emergency sales (D3, D4) | tested | `VenusPriceSource`: `test_heuristic_*`, `test_T16_*` (committed); `tick`: "keeps the cap and cooldown in an emergency while the price may be stale" | See below |
 | Market closed or gap at the open | Stricter target before and during long closes (D5); no sale while closed | tested | `UsEquityCalendar`: `test_strict_*` (committed); `tick`: "sells nothing with the market closed, code 6" | A large gap can pass every layer. Trading halts and unplanned closures are unknown to the calendar. It reports closed outside 2026 and 2027 |
 | Reserve shortfall | 10% of borrower interest; pays only when a vault has no shares and no savings (D17) | tested | `tick`: "bad debt (T-29)" | The reserve starts at zero. Debt above it stays on the books and the last lenders cannot withdraw it (D26). Nobody can check its size |
-| Lender bank run | Withdrawals pay what cash there is and keep the rest as balance | tested | `positions`: "pays at most the pool cash and keeps the rest as balance" (T-22) | No queue and no forced repayment: first come, first served, and lenders may wait a long time. The rate rise above 80% use has no committed contract test |
-| Ledger cannot pay its yield | The index stops at the funded ceiling; lender tiers drop (D34, [`rates.md`](rates.md)) | tested for the ledger only | `TBillLedger`: "freezes at the funded ceiling, having paid no more than was funded" | The lower lender tiers in the vault have no committed test. The ledger is a mock and its funding cannot be taken back |
+| Lender bank run | Withdrawals pay what cash there is and keep the rest as balance; the lender rate rises with use, to 7% above 80% | tested | `positions`: "pays at most the pool cash and keeps the rest as balance" (T-22); `rates`: "pays lenders ... bps", "cannot take money that is lent out, at any tier" | No queue and no forced repayment: first come, first served, and lenders may wait a long time. Rounding can leave a little of the last withdrawal behind |
+| Ledger cannot pay its yield | The index stops at the funded ceiling; lender tiers drop to 0 / 2.75 / 7% (D34, [`rates.md`](rates.md)) | tested | `TBillLedger`: "freezes at the funded ceiling, having paid no more than was funded"; `rates`: "paused yield (D34)" | The first span after new funding still pays the lower rate. The ledger is a mock and its funding cannot be taken back |
+| Rates that the pool cannot pay, or a rate applied to the past | Lender rates stay below borrower income at every tier; a new rate applies only from the change | tested | `rates`: "solvency (T-27)", "applies a new rate from the moment of the change, never to the time before", "charges ... bps at ... and splits the interest exactly" | Proven for the cases run, on a mock |
+| A full savings ledger strands lenders | A supply or profit lock leaves shares free for today's debt and a quarter more | tested | `rates`: "keeps room for repayments, so a full ledger cannot strand a lender", "is never passed, whatever tries to create shares" | Interest beyond the extra quarter is not reserved for |
+| A stranger takes a lender's interest by calling `accrueLender` often | The fraction that cannot be booked is carried to the next call | not tested | none committed | Internal review finding F-2 |
 | Market maker out of cash | The shares are returned when the payment moves nothing | tested | `DemoMarketMaker`: "takes no shares when it was never funded" | No sale happens; the debt stays. Keep it funded |
 | Demo switches abused | Price and session overrides only with `demoMode` (fixed at deployment); they last 1 hour | tested | `test_T23_*`, `test_T31_*` in `VenusPriceSource` and `UsEquityCalendar` | On testnet anyone can move the price and session. Never deploy mainnet with `demoMode` |
 | Wrap and unwrap leak | None: amounts are public by the token standard | n/a | n/a | Users must be told |
-| Pool numbers inferred by a participant | Each probe is a visible, paid transaction | n/a | n/a | Participants can probe the tier and totals. A lender whose withdrawal is cut short, or a borrower with enough collateral, can also learn the free cash at that moment ([`privacy.md`](privacy.md)) |
+| Pool numbers inferred | No pool value is ever published or opened to an account. **Anyone can learn the current rate tier:** opening an empty vault is enough to be allowed to read the rate, and the tier shows whether use of the pool is up to 50%, 50% to 80%, or above 80% (D36) | tested for who is refused | `rates`: "lets borrowers and lenders decrypt the rates in force, and no stranger" (T-33), where the stranger has sent no transaction | Estimating the totals takes many visible, paid transactions. A lender whose withdrawal is cut short, or a borrower with enough collateral, can learn the free cash. Not fixed by design: a dust amount would pass a position check |
+| An unpaid keeper | None | n/a | n/a | A keeper that was due a fee and got none learns that the keeper fund is nearly empty (D36) |
 
 ## The stale-price check is a guess
 
@@ -61,7 +65,7 @@ It is off (0) on testnet, where the price is fixed.
 | Who | Can | Cannot | Status and test |
 |---|---|---|---|
 | Deployer of `TBillLedger` and `DemoMarketMaker` | set the vault address once | change it later, take funds out | tested: "lets only the deployer set the vault, once" (`TBillLedger`), "lets only the vault sell, and only the deployer set it once" (`DemoMarketMaker`). Check `vault()` after deployment |
-| Vault owner (admin) | pause `borrow` and `supply` | block the last tick step or `withdrawSavings` | tested: `phases` "while paused", "works while paused". That a pause does block `borrow` and `supply`, and leaves repay and the other withdrawals open, is **not tested** |
+| Vault owner (admin) | pause `borrow` and `supply` | block the last tick step or `withdrawSavings`, or give up ownership while paused | tested: `phases` "while paused", "works while paused". That a pause does block `borrow` and `supply`, leaves repay and the other withdrawals open, and that renouncing is refused while paused, is **not tested** |
 | Vault owner (admin) | hand over ownership in two steps | decrypt a position | tested for decryption: `positions` "lets the owner decrypt the position and nobody else". The two-step handover is **not tested** |
 | Anyone, without demo mode | nothing over price or calendar | override them | tested: `testFuzz_T23_noCallerCanOverrideOutsideDemoMode`, `test_T23_overrideRevertsWhenDemoModeIsOff` |
 | Venus governance | change oracle feeds, bounds and max age; set the testnet price | | outside our contracts |

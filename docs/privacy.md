@@ -15,7 +15,7 @@ decrypt total debt, total supplied, the reserve, the keeper fund or the pool's
 savings shares (D23): the contract never gives any account permission on them.
 Tested in `test/vault/phases.test.ts`, "shows the phase and plan times, and no pool
 handle to anyone". This does not mean the pool numbers cannot be inferred: see
-"What a participant can probe".
+"What can be learned about the pool".
 
 ## Table
 
@@ -29,7 +29,7 @@ handle to anyone". This does not mean the pool numbers cannot be inferred: see
 | A lender's balance | encrypted | that lender |
 | Total debt, total supplied, share of the pool in use | encrypted | nobody |
 | Reserve fund, keeper fund, pool savings shares | encrypted | nobody |
-| Rate applying now | encrypted | a borrower or lender, once their account is touched |
+| Rate applying now | encrypted | a borrower or lender, once their account is touched; anyone can become one |
 | Rate rules, limits, constants | public | everyone |
 | Which addresses have a vault or lend | public | everyone |
 | Whether the savings yield is paused | public | everyone |
@@ -84,16 +84,13 @@ compared between outcomes, and nothing was measured on testnet.**
 Owner calls are visible. A repayment or deposit made right after a price fall
 suggests the vault was close to a limit, whatever the amounts.
 
-## What a participant can probe
+## What can be learned about the pool
 
-A participant who moves enough of their own money can learn whether use of the pool
-is above 50% or 80%, and with many probing transactions, estimate the totals. Each
-probe is a visible, paid transaction (D11).
+Anyone can learn the current rate tier: opening an empty vault is enough to be allowed to read the rate, and the tier shows whether use of the pool is up to 50%, 50% to 80%, or above 80%. Estimating the totals takes many visible, paid transactions. (D36)
 
-**The current tier needs no money to learn.** A borrower or lender can read the rate
-applied to them, and the rate tells the tier. Opening an empty vault is enough to be
-given that permission, so anyone who pays the gas for one visible transaction can
-read the rate of that moment.
+That permission costs one visible transaction and no money moves. A fix that asked for
+a non-zero position would not help, because a dust amount would pass it, so this is
+disclosed and not changed.
 
 A lender whose withdrawal is cut short, or a borrower with enough collateral, can
 also learn how much free cash the pool holds at that moment. This is because
