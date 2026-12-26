@@ -78,8 +78,9 @@ It is off (0) on testnet, where the price is fixed.
 | TSLAB issuer | may freeze or restrict holdings (reported by [Binance's FAQ](https://www.binance.com/en/support/faq/detail/f0c03cd6509a4085b4cce1636f16be38), seen only as a search result) | | outside our contracts; not checked on chain |
 | Zama Protocol | runs encryption and decryption services | | trusted, not audited by us |
 
-The vault has no upgrade path and no changeable constant, so there is nothing to put
-behind a delay (spec M-12).
+No admin-changeable parameters; nothing to delay. The only admin power is the limited
+pause, under Ownable2Step (spec M-12, `docs/decisions.md` D37). The vault has no
+upgrade path.
 
 ## Not covered
 

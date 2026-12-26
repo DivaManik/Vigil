@@ -58,6 +58,38 @@ void describe('ownership (M-12)', () => {
     await env.vault.write.pause(as(env.carol));
   });
 
+  // D37: no admin-changeable parameters; nothing to delay. The only admin power is the limited pause, under
+  // Ownable2Step. A stranger tries every state-changing call: these are the ones that answer "not yours".
+  // `renounceOwnership` comes with OpenZeppelin's Ownable: it only gives the pause up.
+  void it('gates only pause, unpause and the ownership calls by account', async () => {
+    const env = await setup(net);
+    const dummy = (type: string) =>
+      type === 'address' ? env.stranger.account.address : type === 'bytes' ? '0x' : `0x${'0'.repeat(64)}`;
+    const gated: string[] = [];
+    for (const item of env.vault.abi) {
+      if (item.type !== 'function' || item.stateMutability === 'view') continue;
+      const { name, inputs } = item as { name: string; inputs: readonly { type: string }[] };
+      try {
+        await env.publicClient.simulateContract({
+          address: env.vault.address,
+          abi: env.vault.abi,
+          functionName: name as 'pause',
+          args: inputs.map((i) => dummy(i.type)) as unknown as [],
+          account: env.stranger.account,
+        });
+      } catch (e) {
+        if ((e as Error).message.includes('OwnableUnauthorizedAccount')) gated.push(name);
+      }
+    }
+    assert.deepEqual(gated.sort(), [
+      'acceptOwnership', // the pending owner only
+      'pause',
+      'renounceOwnership',
+      'transferOwnership',
+      'unpause',
+    ]);
+  });
+
   // There is nothing for a timelock to delay: every rate, limit and address is fixed at deployment, and
   // there is no upgrade path. This list is every call that changes anything.
   void it('has no call that changes a constant, a rate or an address', async () => {

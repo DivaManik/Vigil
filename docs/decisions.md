@@ -505,3 +505,17 @@ The claim "No pool number is ever published." stays. The comparison cell is "No 
 **Why.** *(implementer)* `openVault` allows its caller to read the current rates. A check for a non-zero position would not close this, because a dust amount passes it, so it is disclosed and not built. A keeper can decrypt the amount it received; a fee of 0 when one was due means the fund holds less than 0.02 cUSDC, or the pool has no shares left to pay from.
 
 **Changes:** replaces the leak sentence of D11 and the comparison cell of D29. The free cash sentence of D29 stays.
+
+# D37
+
+Decision by the spec author, passed on by the coordinator (2026-12-27).
+
+## D37. No timelock: M-12 is met by immutability
+
+**Decision.** "No admin-changeable parameters; nothing to delay. The only admin power is the limited pause, under Ownable2Step."
+
+**Why.** *(implementer)* A timelock delays a change, and the vault has none to delay: every rate, limit and address is fixed at deployment and there is no upgrade path. Recalibrating means a new vault (`docs/mainnet-plan.md`). If a mainnet version ever adds changeable parameters, the 24 h timelock of M-12 applies to them.
+
+**Checked** *(implementer)*. A stranger is refused only by `pause`, `unpause`, `transferOwnership`, `acceptOwnership` and `renounceOwnership` (`test/vault/admin.test.ts`). The last one comes with OpenZeppelin's `Ownable`: it changes no parameter, only gives the pause up, and reverts while paused.
+
+**Changes spec:** 4 M-12.

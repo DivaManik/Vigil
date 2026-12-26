@@ -115,8 +115,9 @@ How to audit it without breaking the claim is **not solved**. Ideas, none chosen
 
 ## 9. Admin, operations and legal
 
-- Two-step ownership, at least 24 hours delay on changeable constants, pause only
-  for `borrow` and `supply`, no upgradeability (M-12).
+- No admin-changeable parameters; nothing to delay. The only admin power is the
+  limited pause (`borrow` and `supply`), under Ownable2Step. No upgradeability
+  (M-12, D37).
 - The calendar ends after 2027 and then reports closed. Deploy a calendar with
   later years well before; the contracts are immutable, so this needs a migration
   path that does not exist yet.
@@ -126,3 +127,15 @@ How to audit it without breaking the claim is **not solved**. Ideas, none chosen
   and take legal advice on lending against it. Vigil is not a licensed product.
 - Operations: [`runbook.md`](runbook.md), monitoring of price flags, ledger and
   market funding, and a keeper on more than one machine.
+
+### Changing a rate or a limit
+
+Nothing in a deployed vault can be changed, so recalibrating rates or limits on
+mainnet means deploying a new vault, with its own ledger and funding. Users move
+over voluntarily; nobody can move their positions for them. In the old vault
+`repay`, `withdrawStock`, `withdrawSavings` and `withdrawSupply` are never paused,
+and no admin call can block them. They keep their own rules: with debt, shares and
+savings leave only at the target health and with a usable price; savings wait while
+a tick still owes layer 1 (at most 120 seconds); a lender is paid at most the cash
+in the pool. If a mainnet version ever adds changeable parameters, the 24 h
+timelock of M-12 applies to them.
