@@ -15,7 +15,7 @@ RPC. Neither the mock nor the fork is the live coprocessor.
 | G1 | Encrypted contract works and the user can decrypt | PASS on the local mock. Live part **DEFERRED (owner: deploy later)** |
 | G2 | Test TSLAB can be obtained, wrapped and unwrapped | PASS on a fork. Live part **DEFERRED** |
 | G3 | USDC mock and cUSDC wrapper work | PASS on a fork (balance of the official cUSDC not decryptable there). Live part **DEFERRED** |
-| G4 | A tick fits the HCU limits | **The spec's tick FAILS.** A split with the D33 arithmetic PASSES on the local mock, with assumed costs. Three transactions no longer fit after the arithmetic corrections |
+| G4 | A tick fits the HCU limits | **The spec's tick FAILS.** A split with the D33 arithmetic PASSES on the local mock. Three transactions fit with under 12% margin; the tick has five |
 | G5 | Venus price can be read and staleness detected | Price read PASS (read-only). Stale detection on testnet **FAIL**; the spec section 16 fallback applies |
 | G6 | A guest gets gas and test TSLAB | PASS on a fork. Live part **DEFERRED** |
 
@@ -138,14 +138,12 @@ The section 16 fallback (accrue, guard, lock) is not enough either.
 `TickD33.sol`, `G4-hcu-d33.test.ts`: the corrected bounds and rounding of `vault-spec.md`
 1.1 and 4.4 (as of commit `70ba865`), and the real `DemoMarketMaker.sell`. Heaviest case
 measured (sale after savings, strict target), worst case that the ledger index has
-moved, so `yieldOwed` is updated in every transaction.
+moved, so `yieldOwed` is updated in every transaction. Measured again on 2026-12-27 with
+the buyer's quote as multiply and shift (commit `69e4b99`).
 
-**Three transactions (D33): FAIL.** `tickSettle` reverts with
-`HCUTransactionDepthLimitExceeded`.
-
-The `market.sell` inside these figures predates commit `69e4b99` (multiply and shift in
-the buyer's quote): one sale alone is now total 2,641,224 and depth 1,666,032, against
-3,322,224 and 2,347,032 before. The tick figures were not measured again.
+**Three transactions (D33): fit, not used.** `tickSettle` is total 17,658,346 (11.7%
+margin) and depth 4,495,000 (10.1%), and `tickPlans` has 10.8% of the total left. Before
+`69e4b99` `tickSettle` was over the depth limit.
 
 **Splits that fit**, with the sale and the vault's stock and debt update in one
 transaction, as spec 4.4 requires:
@@ -156,19 +154,24 @@ transaction, as spec 4.4 requires:
 | plans (defend and lock plan), 4-tx split only | 17,848,088 (**10.8%**) | 3,184,000 (36.3%) |
 | defend, 5-tx split only | 12,210,672 (38.9%) | 2,843,000 (43.1%) |
 | lock plan, 5-tx split only | 5,637,416 (71.8%) | 2,203,000 (55.9%) |
-| re-check, sale, stock and debt update (P4a) | 12,567,450 (37.2%) | 3,999,000 (20.0%) |
+| re-check, sale, stock and debt update (P4a) | 11,886,450 (40.6%) | 3,318,000 (33.6%) |
 | bad debt, code, keeper pay (P4b) | 8,151,928 (59.2%) | 1,326,032 (73.5%) |
 
 - **Four transactions** fit, but `tickPlans` keeps only 10.8% of the total limit, under
   the 15% target.
-- **Five transactions** keep at least 20.0% on both limits in every step.
-- **Recommendation: build the steps as separate internal functions and start with five.**
-  Group them into four only if the real vault measures `tickPlans` with enough margin.
+- **Five transactions** keep at least 30.0% on both limits in every step of the prototype.
+- **Decided (D35): five.**
 
-### Open: not measured
+### In the real vault
+
+`docs/hcu-costs.md` has every function of `VigilVault` (local mock). The five tick steps
+keep at least 24.9% on both limits. Joining steps would not keep 20%: defend and lock plan
+add up to about 18.2M total, sale and finish to about 19.5M. So the tick stays at five.
+
+### What the prototype did not measure
 
 These are in the final `vault-spec.md` (commit `7c715c4`) or the pushed ledger
-interface and are **not** in any number above. They will be measured in the real vault.
+interface and are **not** in any number above. They are part of the real vault's numbers.
 
 - The second lender rate (paused yield, D34) and the `accruing()` read.
 - The limit on new shares.
@@ -252,8 +255,8 @@ Mainnet, read-only, block 141605214, `https://bsc-rpc.publicnode.com`, for compa
 
 ## Problems found in the spec
 
-1. **The tick does not fit one transaction**, nor the spec's three-way split, nor D33's
-   three transactions with the corrected arithmetic. Spec, keeper and website text that
+1. **The tick does not fit one transaction**, nor the spec's three-way split, and D33's
+   three transactions fit only with under 12% margin. Spec, keeper and website text that
    says three steps needs updating.
 2. **The arithmetic of spec 6.2 is not affordable.** D33 replaced `euint128` and divisions
    with bounded `euint64`, multiply and shift.

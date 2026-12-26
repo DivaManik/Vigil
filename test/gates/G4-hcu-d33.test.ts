@@ -27,15 +27,17 @@ void describe('G4 tick HCU, corrected D33 arithmetic', async () => {
     await vault.write.seed([100_000_000n, debt, savings, 40_000n]);
     await vault.write.setMarket([price, true, false, true, strict]);
     await networkHelpers.time.increase(60);
+    const costs: { total: number; depth: number }[] = [];
     for (const step of steps) {
       const { globalHCU, maxHCUDepth } = await fhevm.computeTransactionHCU(await vault.write[step]());
+      costs.push({ total: globalHCU, depth: maxHCUDepth });
       console.log(
         `HCU d33 ${label} ${step.padEnd(10)} total=${globalHCU} (margin ${(100 - globalHCU / 2e5).toFixed(1)}%) ` +
           `depth=${maxHCUDepth} (margin ${(100 - maxHCUDepth / 5e4).toFixed(1)}%)`,
       );
     }
     const u64 = async (handle: `0x${string}`) => fhevm.cleartextDb.readUint64({ euint64: handle });
-    return { stock: await u64(await vault.read.stock()), debt: await u64(await vault.read.debt()) };
+    return { stock: await u64(await vault.read.stock()), debt: await u64(await vault.read.debt()), costs };
   }
 
   const THREE: Step[] = ['tickAccrue', 'tickPlans', 'tickSettle'];
@@ -53,11 +55,12 @@ void describe('G4 tick HCU, corrected D33 arithmetic', async () => {
     });
   }
 
-  void it('three transactions no longer fit: settle is over the depth limit', async () => {
-    await assert.rejects(
-      scenario('three sale', 28_000n, 20_000_000_000n, 1_000_000_000n, true, THREE),
-      /HCUTransactionDepthLimitExceeded/,
-    );
+  // Three transactions run since the buyer quotes with a multiply and a shift, but settle keeps less than the
+  // 20% margin on both limits that fewer than five steps would need.
+  void it('three transactions fit, with too little margin', async () => {
+    const r = await scenario('three sale', 28_000n, 20_000_000_000n, 1_000_000_000n, true, THREE);
+    const settle = r.costs[2];
+    assert.ok(settle && settle.total > 16_000_000 && settle.depth > 4_000_000);
   });
 
   for (const [name, steps] of [['four', FOUR], ['five', FIVE]] as const) {
