@@ -1,4 +1,5 @@
-// Everything comes from the environment. The key is never written or repeated anywhere.
+// Settings come from the environment; vault, block and RPC may come from the deployment file instead.
+// The key only ever comes from the environment, and is never written or repeated anywhere.
 import type { Address } from './chain.ts';
 
 export interface Config {
@@ -13,9 +14,25 @@ export interface Config {
   statusFile: string;
 }
 
-export function readConfig(env: Record<string, string | undefined>): Config {
+/** What deploy/testnet.ts writes (web/src/lib/chain/deployment.json). */
+export interface Deployment {
+  chainId: number;
+  rpcUrl: string;
+  vault: string;
+  deployBlock?: number;
+}
+
+export function readConfig(env: Record<string, string | undefined>, deployment?: Deployment): Config {
+  const file: Record<string, string> = {};
+  if (deployment) file.RPC_URL = deployment.rpcUrl;
+  if (deployment?.vault) {
+    file.VAULT_ADDRESS = deployment.vault;
+    // The block belongs to that vault only.
+    const same = (env.VAULT_ADDRESS?.trim() || deployment.vault).toLowerCase() === deployment.vault.toLowerCase();
+    if (same && deployment.deployBlock) file.FROM_BLOCK = String(deployment.deployBlock);
+  }
   const need = (name: string, shape: RegExp) => {
-    const value = env[name]?.trim();
+    const value = env[name]?.trim() || file[name];
     if (!value) throw new Error(`Set ${name}.`);
     if (!shape.test(value)) throw new Error(`${name} is not in the expected form.`);
     return value;

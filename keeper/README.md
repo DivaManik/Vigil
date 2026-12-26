@@ -10,15 +10,16 @@ Node 22.18 or later. From the repository root after `npm ci`:
 
 ```
 cd keeper
-KEEPER_PRIVATE_KEY=0x... RPC_URL=https://... VAULT_ADDRESS=0x... FROM_BLOCK=123 node src/main.ts
+KEEPER_PRIVATE_KEY=0x... node src/main.ts
 ```
 
 | Variable | Meaning | Default |
 |---|---|---|
 | `KEEPER_PRIVATE_KEY` | key that pays the gas; **testnet only**, from the environment, never in a file of this repository | required |
-| `RPC_URL` | JSON-RPC endpoint | required |
-| `VAULT_ADDRESS` | the vault | required |
-| `FROM_BLOCK` | block the vault was deployed in; events are read from here | required |
+| `RPC_URL` | JSON-RPC endpoint | from the deployment file |
+| `VAULT_ADDRESS` | the vault | from the deployment file |
+| `FROM_BLOCK` | block the vault was deployed in; events are read from here | from the deployment file |
+| `DEPLOYMENT_FILE` | the file `deploy/testnet.ts` writes | `web/src/lib/chain/deployment.json` |
 | `INTERVAL_SECONDS` | start to start | 300 |
 | `LOG_RANGE` | most blocks in one log request; halved by itself when the RPC refuses it | 5000 |
 | `LENDERS_PER_CYCLE` | lenders booked with `accrueLender` in each run | 5 |

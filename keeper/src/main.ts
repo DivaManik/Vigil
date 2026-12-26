@@ -1,13 +1,19 @@
 // Runs the keeper until SIGINT or SIGTERM. Configuration: see README.md.
+import { existsSync, readFileSync } from 'node:fs';
 import { createPublicClient, createWalletClient, defineChain, http } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
-import { readConfig } from './config.ts';
+import { type Deployment, readConfig } from './config.ts';
 import { newState, runCycle, safeMessage } from './cycle.ts';
 import { loop } from './loop.ts';
 import { writeStatus } from './status.ts';
 import { viemChain } from './viem-chain.ts';
 
-const config = readConfig(process.env);
+const deploymentFile =
+  process.env.DEPLOYMENT_FILE || new URL('../../web/src/lib/chain/deployment.json', import.meta.url);
+const config = readConfig(
+  process.env,
+  existsSync(deploymentFile) ? (JSON.parse(readFileSync(deploymentFile, 'utf8')) as Deployment) : undefined,
+);
 const account = privateKeyToAccount(config.privateKey);
 const transport = http(config.rpcUrl);
 const id = await createPublicClient({ transport }).getChainId();

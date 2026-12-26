@@ -33,6 +33,31 @@ describe('configuration', () => {
   });
 });
 
+describe('the deployment file', () => {
+  const file = { chainId: 97, rpcUrl: 'https://rpc.example', vault: VAULT, deployBlock: 44 };
+  const key = { KEEPER_PRIVATE_KEY: KEY };
+
+  it('supplies the vault, its block and the RPC that the environment leaves out', () => {
+    const config = readConfig(key, file);
+    assert.equal(config.vault, VAULT);
+    assert.equal(config.fromBlock, 44n);
+    assert.equal(config.rpcUrl, file.rpcUrl);
+  });
+
+  it('is overruled by the environment', () => {
+    assert.equal(readConfig(ENV, file).fromBlock, 12n);
+    assert.equal(readConfig(ENV, file).rpcUrl, ENV.RPC_URL);
+  });
+
+  it('is not used for another vault than its own: that vault needs FROM_BLOCK', () => {
+    assert.throws(() => readConfig({ ...key, VAULT_ADDRESS: `0x${'33'.repeat(20)}` }, file), /FROM_BLOCK/);
+  });
+
+  it('with no vault in it yet, leaves the settings required', () => {
+    assert.throws(() => readConfig(key, { chainId: 97, rpcUrl: file.rpcUrl, vault: '' }), /VAULT_ADDRESS/);
+  });
+});
+
 describe('the loop', () => {
   it('runs, waits the interval, and ends during the wait when stopped', async () => {
     const stop = new AbortController();
