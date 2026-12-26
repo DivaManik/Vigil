@@ -1,0 +1,21 @@
+# secrets
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+keystore/
+# private planning notes
+vigil-rahasia-*.md
+# dependencies and build output
+node_modules/
+artifacts/
+cache/
+coverage/
+dist/
+out/
+build/
+types/
+ignition/deployments/
+*.tsbuildinfo
+*.log
