@@ -36,6 +36,8 @@ jobs:
           bash scripts/quality/install-gitleaks.sh
       - run: npm run lint
       - run: npm test
+      # Starts a local mock chain for the website's adapter tests. The fork tests stay out of CI.
+      - run: npm run test:web:chain
       - run: npm run coverage
       - run: npm run slither
       - run: npm run secrets

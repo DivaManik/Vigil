@@ -15,6 +15,7 @@
     "test:sim": "npm --prefix sim test",
     "test:keeper": "npm --prefix keeper test && hardhat build && cd keeper && hardhat test nodejs",
     "test:web": "npm --prefix web test",
+    "test:web:chain": "node scripts/quality/web-chain.mjs",
     "lint": "npm run lint:ts && npm run lint:sol && npm run typecheck",
     "lint:ts": "eslint .",
     "lint:sol": "solhint --disc --max-warnings 0 'contracts/*.sol' 'contracts/interfaces/*.sol'",
