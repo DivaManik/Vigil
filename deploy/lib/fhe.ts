@@ -6,7 +6,11 @@ import { bytesToHex, type Hex, type LocalAccount, type PublicClient } from 'viem
 export type FheType = 'uint8' | 'uint64';
 
 export interface Fhe {
-  encrypt(values: { type: FheType; value: bigint }[], contract: Hex, user: Hex): Promise<{ handles: Hex[]; proof: Hex }>;
+  encrypt(
+    values: { type: FheType; value: bigint }[],
+    contract: Hex,
+    user: Hex,
+  ): Promise<{ handles: Hex[]; proof: Hex }>;
   /** `signer` must be allowed to read every handle. A zero handle is 0 without asking. */
   decrypt(handles: Hex[], contract: Hex, signer: LocalAccount): Promise<bigint[]>;
 }

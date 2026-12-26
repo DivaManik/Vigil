@@ -4,14 +4,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
-import {
-  keccak256,
-  type Address,
-  type Hex,
-  type LocalAccount,
-  type PublicClient,
-  type TransactionReceipt,
-} from 'viem';
+import { keccak256, type Address, type Hex, type LocalAccount, type PublicClient, type TransactionReceipt } from 'viem';
 
 export interface Tx {
   to?: Address;
@@ -105,8 +98,7 @@ export function createSender(options: SenderOptions): Sender {
 
   async function sign(tx: Tx, nonce: number, gasPrice: bigint): Promise<Sent> {
     const gas =
-      tx.gas ??
-      ((await publicClient.estimateGas({ account, to: tx.to, data: tx.data, value: tx.value })) * 12n) / 10n;
+      tx.gas ?? ((await publicClient.estimateGas({ account, to: tx.to, data: tx.data, value: tx.value })) * 12n) / 10n;
     const raw = await account.signTransaction({
       chainId: journal!.chainId,
       type: 'legacy',
@@ -186,7 +178,7 @@ export function createSender(options: SenderOptions): Sender {
 
     async send(key, build) {
       const { steps } = await load();
-      let step = steps[key];
+      const step = steps[key];
       if (step?.done) {
         const receipt = await receiptOf(step.done);
         if (!receipt) throw new Error(`Step "${key}" is recorded as done but this chain has no ${step.done}.`);
@@ -204,7 +196,6 @@ export function createSender(options: SenderOptions): Sender {
           if (late) return settle(key, late);
           log(`${key}: nonce ${last.nonce} was used by something else, signing again`);
           delete steps[key];
-          step = undefined;
         } else {
           const price = await publicClient.getGasPrice();
           if (price > BigInt(last.gasPrice)) {

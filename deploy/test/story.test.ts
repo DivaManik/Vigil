@@ -56,7 +56,19 @@ void describe('the evidence run on a testnet fork', { skip: process.env.VIGIL_FO
     );
     assert.deepEqual(
       evidence.steps.map((s) => s.id),
-      ['wrap', 'deposit', 'borrow', 'refused', 'price-up', 'price-down', 'sale', 'emergency', 'lend', 'withdraw', 'stranger'],
+      [
+        'wrap',
+        'deposit',
+        'borrow',
+        'refused',
+        'price-up',
+        'price-down',
+        'sale',
+        'emergency',
+        'lend',
+        'withdraw',
+        'stranger',
+      ],
     );
     for (const s of evidence.steps.slice(0, -1)) assert.ok(s.transactions.length > 0, s.id);
     assert.equal(evidence.steps.find((s) => s.id === 'sale')!.transactions.length, 6); // the price and five phases

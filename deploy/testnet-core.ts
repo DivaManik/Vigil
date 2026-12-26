@@ -74,16 +74,7 @@ export function constructorArgs(
     stockWrapper: [EXTERNAL.tslab],
     ledger: [a.moneyWrapper, SEEDS.capShares],
     marketMaker: [a.stockWrapper, a.moneyWrapper, a.priceSource, PARAMS.spreadBps],
-    vault: [
-      a.stockWrapper,
-      a.moneyWrapper,
-      a.priceSource,
-      a.calendar,
-      a.ledger,
-      a.marketMaker,
-      PARAMS.demoMode,
-      admin,
-    ],
+    vault: [a.stockWrapper, a.moneyWrapper, a.priceSource, a.calendar, a.ledger, a.marketMaker, PARAMS.demoMode, admin],
   };
 }
 

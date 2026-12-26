@@ -79,7 +79,10 @@ void describe('journalled sender', () => {
       },
     });
     await assert.rejects(dies.send('pay', tx), /power cut/);
-    await createSender({ ...options, journal: `${options.journal}.other` }).send('something else', async () => ({ to: (await tx()).to, value: 2n }));
+    await createSender({ ...options, journal: `${options.journal}.other` }).send('something else', async () => ({
+      to: (await tx()).to,
+      value: 2n,
+    }));
 
     await createSender(options).send('pay', tx);
     assert.equal(await count(), 2);

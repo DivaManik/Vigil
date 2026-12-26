@@ -4,7 +4,16 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { network } from 'hardhat';
-import { createPublicClient, http, keccak256, parseEther, toBytes, type Hex, type LocalAccount, type PublicClient } from 'viem';
+import {
+  createPublicClient,
+  http,
+  keccak256,
+  parseEther,
+  toBytes,
+  type Hex,
+  type LocalAccount,
+  type PublicClient,
+} from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 
 import type { Fhe } from '../lib/fhe.ts';
@@ -65,7 +74,10 @@ export async function forkSetup() {
             args: [handle, signer.address],
           });
           if (!allowed) throw new Error(`${signer.address} is not allowed to read this value`);
-          return BigInt(await fhevm.cleartextDb.readUint64({ euint64: handle }));
+          // Byte 30 of a handle is its type: 2 is euint8, 5 is euint64.
+          return handle.slice(-4, -2) === '02'
+            ? BigInt(await fhevm.cleartextDb.readUint8({ euint8: handle }))
+            : BigInt(await fhevm.cleartextDb.readUint64({ euint64: handle }));
         }),
       );
     },
@@ -84,10 +96,10 @@ export async function forkSetup() {
       failAt === undefined
         ? undefined
         : async (raw, key) => {
-        const hit = key === failAt || key.startsWith(`${failAt}:`);
-        if (hit) throw new Error('injected failure');
-        await publicClient.sendRawTransaction({ serializedTransaction: raw });
-      },
+            const hit = key === failAt || key.startsWith(`${failAt}:`);
+            if (hit) throw new Error('injected failure');
+            await publicClient.sendRawTransaction({ serializedTransaction: raw });
+          },
   });
   return {
     ...net,

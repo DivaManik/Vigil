@@ -21,12 +21,18 @@ void describe('source verification', { skip: process.env.VIGIL_FORK !== '1' }, (
     const server = createServer((request, response) => {
       let body = '';
       request.on('data', (chunk) => (body += chunk));
-      request.on('end', () => {
+      request.on('end', async () => {
         const url = request.url!;
         const reply = (status: number, value: unknown) => {
           response.writeHead(status, { 'content-type': 'application/json' });
           response.end(JSON.stringify(value));
         };
+        // The plugin also reads the chain: hand those calls to the fork.
+        if (url === '/rpc') {
+          const call = JSON.parse(body) as { id: number; method: string; params: unknown[] };
+          const result = await env.provider.request({ method: call.method, params: call.params });
+          return reply(200, { jsonrpc: '2.0', id: call.id, result });
+        }
         if (request.method === 'POST') {
           submitted.push({ url, body });
           // Refuse, so that nothing is polled: the test is about what is submitted.
@@ -44,18 +50,18 @@ void describe('source verification', { skip: process.env.VIGIL_FORK !== '1' }, (
     const hre = await createHardhatRuntimeEnvironment(
       {
         ...config,
-        networks: {},
+        networks: { local: { type: 'http', chainType: 'l1', chainId: 31337, url: `${local}/rpc` } },
         verify: { etherscan: { apiKey: 'test-key' }, sourcify: { apiUrl: local } },
         chainDescriptors: {
           31337: { name: 'local', blockExplorers: { etherscan: { url: local, apiUrl: `${local}/api` } } },
         },
       },
-      { buildProfile: 'default' },
+      { buildProfile: 'default', network: 'local' },
     );
 
     const list = targets(env.out, env.account.address);
     assert.equal(list.length, 10);
-    const failures = await verifyAll(list, hre, ['etherscan', 'sourcify'], env.provider as never);
+    const failures = await verifyAll(list, hre, ['etherscan', 'sourcify']);
     server.close();
 
     for (const target of list) {
