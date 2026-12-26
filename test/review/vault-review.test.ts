@@ -1,6 +1,7 @@
 // Proofs for docs/security-review.md (internal review, not an audit). Each test states the safe behaviour.
 // A test marked `todo` is a finding that was not fixed: it fails, the failure is printed, and `npm test` stays green.
 // The unmarked tests are findings that were fixed; they guard the fix. Local FHEVM cleartext mock only.
+// Run with `npx hardhat test <this file>`: `hardhat test nodejs` (3.25) exits 1 on a failing `todo` test.
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 

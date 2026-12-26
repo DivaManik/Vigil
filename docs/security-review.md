@@ -20,10 +20,12 @@ compute-cost side channels beyond reading the code for branches on encrypted val
 Proofs are in `test/review/vault-review.test.ts`:
 
 ```sh
-npx hardhat test nodejs test/review/vault-review.test.ts
+npx hardhat test test/review/vault-review.test.ts
 ```
 
-Each test states the safe behaviour. A test that is marked `todo` still fails and shows the finding.
+Each test states the safe behaviour. A test that is marked `todo` still fails and shows the finding, and the run
+still exits 0. Use `hardhat test` as written: in Hardhat 3.25, `hardhat test nodejs` prints the same summary but
+exits 1, because it counts a failing `todo` test as a failure.
 
 | # | Severity | Finding | Proof | State |
 |---|---|---|---|---|
