@@ -70,7 +70,7 @@ If the calendar says closed on a trading day: no sales and no borrowing. Outside
 | Plans keep expiring | Fast market, or phases sent too slowly | Send the phases back to back; check gas price and RPC. A demo override or forced session also expires plans |
 | `tickAccrue` reverts | A fresh plan exists | Continue it with the next phase, or wait 120 s |
 | A phase always fails | Possibly the FHE cost limit, or an outside contract | Record the transaction, stop retrying that vault, fix before going on. The other vaults are unaffected |
-| `withdrawSavings` pays 0 during a tick | Layer 1 still owed (D27) | Run `tickPlans`, then withdraw |
+| `withdrawSavings` pays 0 during a tick | Layer 1 still owed (D27) | Run `tickDefend`, then withdraw |
 | Calendar session wrong on a holiday or halt | Unplanned closures are not known to the contract | Pause borrowing; there is no way to force the mainnet session |
 
 ## After an incident

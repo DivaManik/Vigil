@@ -454,7 +454,6 @@ The numbers are in `docs/vault-spec.md` sections 1.1, 3 and 4.4.
 
 **Changes spec:** 6.2, 6.4, 6.6, 6.7.
 
-Since D33 layer 1 runs in `tickPlans`, so where D27 names `tickDefend`, read `tickPlans`.
 
 **Amended 2026-12-26, to the ledger as built** (`ITBillLedger`, commits 31e3708 and 5259714):
 - `accrue()` raises the index and sends the vault the matching cUSDC in the same call. The vault pulls nothing. It calls `accrue()` first in `supply` and `withdrawSupply`.
@@ -475,3 +474,17 @@ Coordinator decision (2026-12-26).
 **Why.** Without idle yield the normal tiers 3.25% and 4.5% can exceed the pool's income; 7% is covered by borrower interest alone.
 
 **Changes spec:** 6.7.
+
+# D35
+
+Technical choice by the coordinator, from `docs/gates.md` (2026-12-26).
+
+## D35. A tick is five transactions
+
+**Decision.** accrue, defend, lock plan, sell (re-check, sale, stock and debt update), finish (bad debt, action code, keeper pay). This replaces the three steps of D33. The steps are not regrouped unless the real vault leaves at least 20% margin on both HCU limits.
+
+**Why.** Three transactions fail on depth with the corrected arithmetic. With four, the plans transaction keeps only 10.8% of the total limit.
+
+**What follows** *(implementer)*. The calls are `tickAccrue`, `tickDefend`, `tickLockPlan`, `tickSell`, `tickFinish`, phases 0 to 4. Plan expiry (D25) applies to phases 1 to 3. `tickFinish` never expires and uses the price and session of the sale, so a completed sale is always recorded; no new tick starts before it. The keeper fee goes to its sender.
+
+**Changes spec:** 6.6.
