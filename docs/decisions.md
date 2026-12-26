@@ -514,8 +514,10 @@ Decision by the spec author, passed on by the coordinator (2026-12-27).
 
 **Decision.** "No admin-changeable parameters; nothing to delay. The only admin power is the limited pause, under Ownable2Step."
 
+"The owner can give up the admin role (renounceOwnership); after that, pause can never be used again. This is refused while the vault is paused."
+
 **Why.** *(implementer)* A timelock delays a change, and the vault has none to delay: every rate, limit and address is fixed at deployment and there is no upgrade path. Recalibrating means a new vault (`docs/mainnet-plan.md`). If a mainnet version ever adds changeable parameters, the 24 h timelock of M-12 applies to them.
 
-**Checked** *(implementer)*. A stranger is refused only by `pause`, `unpause`, `transferOwnership`, `acceptOwnership` and `renounceOwnership` (`test/vault/admin.test.ts`). The last one comes with OpenZeppelin's `Ownable`: it changes no parameter, only gives the pause up, and reverts while paused.
+**Checked** *(implementer)*. A stranger is refused only by `pause`, `unpause`, `transferOwnership`, `acceptOwnership` and `renounceOwnership` (`test/vault/admin.test.ts`). The last one comes with OpenZeppelin's `Ownable`; the spec author decided to keep it. Its refusal while paused is tested in `test/review/vault-review.test.ts` (F-5).
 
 **Changes spec:** 4 M-12.

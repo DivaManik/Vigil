@@ -116,8 +116,9 @@ How to audit it without breaking the claim is **not solved**. Ideas, none chosen
 ## 9. Admin, operations and legal
 
 - No admin-changeable parameters; nothing to delay. The only admin power is the
-  limited pause (`borrow` and `supply`), under Ownable2Step. No upgradeability
-  (M-12, D37).
+  limited pause (`borrow` and `supply`), under Ownable2Step. The owner can give up
+  the admin role (renounceOwnership); after that, pause can never be used again.
+  This is refused while the vault is paused. No upgradeability (M-12, D37).
 - The calendar ends after 2027 and then reports closed. Deploy a calendar with
   later years well before; the contracts are immutable, so this needs a migration
   path that does not exist yet.

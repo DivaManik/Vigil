@@ -26,9 +26,9 @@ expiry) are internal libraries, compiled into the ones that use them;
 `VaultTypes.sol` declares the storage.
 
 **Admin.** No admin-changeable parameters; nothing to delay. The only admin power
-is the limited pause, under Ownable2Step. (D37. The ownership calls include
-OpenZeppelin's `renounceOwnership`, which gives that power up and reverts while
-paused.)
+is the limited pause, under Ownable2Step. The owner can give up the admin role
+(renounceOwnership); after that, pause can never be used again. This is refused
+while the vault is paused. (D37)
 
 ## 1. Units and state
 

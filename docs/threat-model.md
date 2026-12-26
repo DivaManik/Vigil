@@ -79,8 +79,9 @@ It is off (0) on testnet, where the price is fixed.
 | Zama Protocol | runs encryption and decryption services | | trusted, not audited by us |
 
 No admin-changeable parameters; nothing to delay. The only admin power is the limited
-pause, under Ownable2Step (spec M-12, `docs/decisions.md` D37). The vault has no
-upgrade path.
+pause, under Ownable2Step (spec M-12, `docs/decisions.md` D37). The owner can give up
+the admin role (renounceOwnership); after that, pause can never be used again. This is
+refused while the vault is paused. The vault has no upgrade path.
 
 ## Not covered
 
