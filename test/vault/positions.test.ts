@@ -101,7 +101,8 @@ void describe('deposit (T-02, T-03)', () => {
     assert.equal(await env.moved(env.carol), 0n);
 
     await env.stock.write.setOperator([env.vault.address, 0], { account: env.alice.account });
-    await env.reverts(env.call(env.alice, 'deposit', SHARE), 'ERC7984UnauthorizedSpender');
+    // ERC7984UnauthorizedSpender, the token's own error. Under `--coverage` only its selector is reported.
+    await assert.rejects(env.call(env.alice, 'deposit', SHARE), /ERC7984UnauthorizedSpender|0x79f2cb38/);
   });
 });
 
