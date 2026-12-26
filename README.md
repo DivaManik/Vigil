@@ -53,7 +53,7 @@ on 2026-12-26; no weights are given for this track):
 | "Confidentiality design: What stays encrypted, and who can decrypt it?" | [Privacy table](#privacy), `/privacy`, [`docs/privacy.md`](docs/privacy.md), [`docs/threat-model.md`](docs/threat-model.md) | No check on a block explorer |
 | "Functionality: Does it work end-to-end on BNB Smart Chain testnet?" | `contracts/VigilVault.sol`, `keeper/`, `web/`; local mock and fork evidence in [`docs/gates.md`](docs/gates.md) | **Not on testnet yet.** TODO: deployment, run evidence, real gas and FHE costs |
 | "UX: Does it make working with encrypted state feel simple?" | The steps above: sealed values with one **Reveal**, one signature for many values, a guest wallet, plain sentences for refusals | Not tried with Zama's live relayer or a real wallet extension |
-| "Mainnet readiness: Is the code clean, well-tested, and documented?" | `test/`, `sim/`, `keeper/test/`, `web/test/`, CI workflow, [`docs/slither.md`](docs/slither.md), [`docs/mainnet-plan.md`](docs/mainnet-plan.md), [`docs/runbook.md`](docs/runbook.md), a read-only run against BSC mainnet in [`docs/evidence/mainnet-dryrun.json`](docs/evidence/mainnet-dryrun.json) | No audit. TODO: test count and coverage figure |
+| "Mainnet readiness: Is the code clean, well-tested, and documented?" | `test/`, `sim/`, `keeper/test/`, `web/test/`, CI workflow, [`docs/slither.md`](docs/slither.md), [`docs/mainnet-plan.md`](docs/mainnet-plan.md), [`docs/runbook.md`](docs/runbook.md), a read-only run against BSC mainnet in [`docs/evidence/mainnet-dryrun.json`](docs/evidence/mainnet-dryrun.json) | No audit: the [security review](docs/security-review.md) is internal. TODO: test count and coverage figure |
 
 ## How Vigil differs
 
