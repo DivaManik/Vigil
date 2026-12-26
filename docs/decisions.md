@@ -338,6 +338,8 @@ Same authority as above (2026-12-26). They settle the points that `docs/vault-sp
 
 **Changes spec:** 4 F-18, 6.1 (`DemoMarketMaker` spread).
 
+The size of the seed is replaced by D28.
+
 ## D25. Plan expiry
 
 **Decision.** A plan expires after 120 seconds or a price move over 200 bps.
@@ -367,3 +369,30 @@ See the test list in `docs/vault-spec.md` section 4.6, plus:
 - No address other than the vault can decrypt any pool value (D23).
 - `seedKeeperFund` reverts when `demoMode` is false (D24).
 - `withdrawStock`: closed market with a usable price; each unusable-price case with debt 1 (nothing released) and debt 0 (released) (D22).
+
+# D27 and D28
+
+Same authority as above (2026-12-26).
+
+## D27. `withdrawSavings`
+
+**Decision.** `withdrawSavings(amount)`, owner only. It pays out if the vault is at or above the target health of the chosen caution, or if debt is zero; otherwise 0 leaves without an error. With an unusable price it pays only if debt is zero, checked in encrypted form. Pause never blocks it. It follows D20 (never stops a pending sale) and must not let an owner empty the savings between phases to avoid a planned layer 1 payment.
+
+**How the last requirement is met** *(implementer)*:
+- Below the guard health, where layer 1 pays, the vault is also below the target, so the health check already gives 0.
+- Between accrual and layer 1 an owner could switch to a lower caution, withdraw and switch back. So while a fresh plan has accrued and layer 1 has not run (public state), the call pays 0. It changes nothing in the plan.
+- The hold ends when anyone, the owner included, runs `tickDefend`, or after 120 seconds. A keeper can therefore only delay a withdrawal.
+
+**Also chosen by the implementer:** more than the savings pays all of them; a successful or refused call bumps `version`, like other owner calls.
+
+**Consequence.** Between ticks an owner may still lower the caution, withdraw and raise it again; the next tick then sells shares instead of using savings.
+
+**Changes spec:** adds an owner function (4 F-13, 6.3, 6.8 item 12). **Test:** below target gives 0; zero debt pays out with an unusable price; pause does not block it (`sim/test/savings.test.ts`; the pause case needs the contract test).
+
+## D28. Keeper demo seed
+
+**Decision.** The keeper demo seed on testnet is 100 mock cUSDC, not 20. Nobody can decrypt `keeperFund`, so `testnet-run.json` records an estimate and says so: seed minus fee times completed paid runs, ignoring the 5% income, with the expected run-out date. With the 5 cUSDC daily limit, one keeper address uses the seed in at least 20 days; the 50 cUSDC total daily limit means many keepers could empty it in 2 days. After that the robot keeps running with a 0 fee.
+
+**Arithmetic** *(implementer)*: the seed pays 5,000 runs, 20 days at 250 paid runs a day, or about 17 days of one position ticked every 5 minutes by two or more addresses (288 runs a day, all paid). Reaching 50 cUSDC a day takes at least 10 addresses.
+
+**Changes spec:** 4 F-18.

@@ -1,10 +1,10 @@
 # Vault order of steps
 
 For the `VigilVault` contract. Applies spec v3 sections 6.2 to 6.7 as changed by
-`docs/decisions.md` (D1 to D26). `sim/src/vigil.ts` and `sim/src/pool.ts` compute
+`docs/decisions.md` (D1 to D28). `sim/src/vigil.ts` and `sim/src/pool.ts` compute
 the same arithmetic in plaintext, for the equivalence test T-24.
 
-Every point that was open is decided. One gap found afterwards is in section 7.
+Every point is decided.
 
 ## 1. Units and state
 
@@ -85,6 +85,8 @@ Never add two user-controlled encrypted amounts before range-checking them
 | `borrow` | yes | yes | yes | open and not `inPreCloseWindow()` |
 | `withdrawStock` with debt | yes | yes | yes | any |
 | `withdrawStock` with zero debt | | | | any |
+| `withdrawSavings` with debt | yes | yes | yes | any |
+| `withdrawSavings` with zero debt | | | | any |
 
 ## 3. Building blocks
 
@@ -166,7 +168,8 @@ recorded code).
 
 **Owner calls (D20).** `borrow`, `repay`, `deposit`, `withdrawStock` and choice
 changes never look at `phase`, never change it and never cancel a sale. Each bumps
-`version`. A version that differs from the plan's sets the **lock** amount to 0, a
+`version`. `withdrawSavings` also bumps it and never changes `phase` or cancels a
+sale, but it reads `phase` to protect a pending layer 1 (section 5). A version that differs from the plan's sets the **lock** amount to 0, a
 public check. The sale is re-checked against the vault as it then is.
 
 **A plan is stale** (D25) when any of these is true:
@@ -204,6 +207,8 @@ the current debt, so running it again only pays what is still needed.
 | Owner | Shrink an emergency sale to the 5% cap by lifting HF to 1.05 or more | Needs a real repayment or deposit |
 | Owner | Cannot enlarge it | The planned amount is the ceiling. `borrow` only succeeds if health ends at the target or better, `withdrawStock` likewise |
 | Owner | Small repeated calls | No effect on the sale |
+| Owner | Take savings out so that layer 1 cannot pay | Not below the target, and never between accrual and layer 1 (section 5, D27) |
+| Any keeper | Delay an owner's `withdrawSavings` by starting a tick | Until layer 1 runs or 120 s pass; anyone, the owner included, may run `tickDefend` |
 | Any keeper | Delay: start a plan at a moment when nothing needs selling | At most 120 s, then anyone restarts. It cannot be restarted while fresh, so it cannot be held longer |
 | Any keeper | Choose the price inside the 200 bps band at which it settles | The amount never exceeds the plan; proceeds move with the price |
 | Any keeper | Take the fee by sending only the last phase | No effect on the sale |
@@ -432,11 +437,16 @@ never makes an owner, lender or pool call fail.
 - Same position, safe and unsafe cases: identical call trace, events and token
   calls in every phase.
 - One test per code 0 to 7.
+- `withdrawSavings` (D27): below target gives 0; at target pays; zero debt pays
+  with an unusable price, debt 1 does not; works while paused; gives 0 between
+  accrual and layer 1, also after switching to a lower caution; pays again after
+  `tickDefend` or after 121 s; never changes what a pending sale does.
 - Keeper fee: once per completed tick, 0.02; 251st run of one address and 2501st
   run of the day unpaid; empty fund pays 0 and the tick still completes.
 
 `sim/test/phases.test.ts` holds the plaintext versions of the sale, lock, expiry,
-code and withdrawal cases.
+code and withdrawal cases, and `sim/test/savings.test.ts` those of
+`withdrawSavings`.
 
 ## 5. Owner and lender calls
 
@@ -521,6 +531,41 @@ REFRESH_RATE
 
 The anchor does not change.
 
+### withdrawSavings(encAmount)
+
+Owner only (the position of `msg.sender`). **Never paused.** Needs the target
+health of the chosen caution, or no debt (D27). Never reverts because of the price,
+the phase or the amount.
+
+```
+(price, valid, confirmed, stale) = priceSource.read()
+usable = valid && confirmed && !stale                               // public
+held   = pos.phase == 1 && !planIsStale(pos)                        // public: layer 1 still owed
+CHECKPOINT; ACCRUE_BORROWER
+value = floor(p.savingsShares * I / 1e9)
+if usable:  safe = p.debt * select(T) <= floor(p.stock * price / 100) * 7000     // euint128
+else:       safe = p.debt == 0
+out   = held ? 0 : select(safe, min(amount, value), 0)
+burn shares for out (all of them if out == value); redeem cUSDC to the owner
+version++
+REFRESH_RATE
+```
+
+The transfer is made even when `out` is 0.
+
+**Why the owner cannot dodge a layer 1 payment.** Layer 1 pays only below the guard
+health, which is under the target for every caution, so an unsafe vault gets 0 by
+the health check alone. The check could still be passed between accrual and layer 1
+by switching to a lower caution, withdrawing, and switching back before
+`tickDefend`. So in that window the call pays 0, whatever the choice. The window is
+"accrued, layer 1 not run" (`phase == 1` today); if the phases are regrouped so
+that both happen in one transaction, the hold is not needed. After layer 1 has run
+there is nothing left to dodge.
+
+Outside a tick an owner may lower the caution, withdraw and raise it again. That is
+their choice to make: the next tick then sells shares where it would have used
+savings.
+
 ### supply(encAmount)
 
 ```
@@ -552,8 +597,22 @@ Permissionless: `CHECKPOINT; ACCRUE_LENDER; REFRESH_RATE`.
 
 Only when `demoMode`; on mainnet the fund fills only from the 5% share. Pull cUSDC
 from the caller; `keeperFund += moved`; `moved` goes to `poolShares`. The testnet
-deployment seeds about 20 mock cUSDC, labelled "demo seed" in
+deployment seeds 100 mock cUSDC (D28), labelled "demo seed" in
 `docs/evidence/testnet-run.json` and on `/mainnet`.
+
+Nobody can decrypt `keeperFund`, so `testnet-run.json` records an **estimate** and
+says that it is one:
+
+```
+paidRuns  = completed runs within the public daily limits (250 per address, 2500 in total)
+remaining = max(0, seed - 0.02 cUSDC * paidRuns)          // ignores the 5% income
+runOutAt  = now + ceil(remaining / 0.02 / paidRunsPerDay) days
+```
+
+Record `paidRunsPerDay` next to the date. One keeper address at its limit is 250
+(5 cUSDC a day), so the seed lasts it at least 20 days; ten or more addresses at
+the 50 cUSDC total limit can empty it in 2 days. After that ticks keep running and
+the fee is 0. `keeperFundEstimate` in `sim/src/pool.ts` computes this.
 
 ## 6. Solvency check (T-27, mock decryption)
 
@@ -565,12 +624,4 @@ The difference is the unbooked buffer (D10). It must never be negative.
 
 ## 7. Open items
 
-All earlier points are decided: see D20 to D26 in `docs/decisions.md`.
-
-**One gap, found while writing this, is not covered by any decision.** Neither the
-spec nor a decision gives the owner a way to take money **out of savings**. The
-profit lock and over-sized sales put money there, and it can only leave by layer 1.
-An owner with no debt cannot get it back. A `withdrawSavings(encAmount)` that
-redeems from the ledger to the owner would close it (never paused, no price needed,
-since savings are not counted as collateral; it would bump `version`). It is **not**
-part of this order of steps until decided.
+None: see D20 to D28 in `docs/decisions.md`.

@@ -68,6 +68,8 @@ export interface Vault {
   version: bigint;
   /** Savings were used since the last recorded action code. */
   paidSinceCode: bigint;
+  /** A tick has accrued and its layer 1 has not run yet; savings stay put meanwhile (D27). */
+  awaitingLayer1: Snapshot | null;
   trigger: Choice;
   share: Choice;
   caution: Choice;
@@ -93,6 +95,7 @@ export function openVault(start: { stock: bigint; debt: bigint; priceCents: bigi
     lastSellAt: 0n,
     version: 0n,
     paidSinceCode: 0n,
+    awaitingLayer1: null,
     trigger: 1,
     share: 1,
     caution: 0,
@@ -159,6 +162,21 @@ export function withdrawStock(v: Vault, amount: bigint, market: Market): bigint 
   return out;
 }
 
+/**
+ * D27: needs the target health of the chosen caution, or no debt. Pays nothing while a fresh tick still
+ * owes this vault its layer 1. Nothing can pause it.
+ */
+export function withdrawSavings(v: Vault, amount: bigint, market: Market): bigint {
+  const usable = market.valid && market.confirmed && !market.possiblyStale;
+  const safe = usable ? v.debt * CAUTION[v.caution].target <= valueOf(v.stock, market.priceCents) * LT_BPS : v.debt === 0n;
+  const held = v.awaitingLayer1 !== null && !planIsStale(v.awaitingLayer1, market);
+  const value = savingsValue(v, market.savingsIndex);
+  const out = safe && !held ? min(amount, value) : 0n;
+  v.savingsShares = out === value ? 0n : v.savingsShares - ceilDiv(out * INDEX_ONE, market.savingsIndex);
+  v.version++;
+  return out;
+}
+
 /** D15: a deposit raises the anchor to the current price, never lowers it. */
 export function deposit(v: Vault, amount: bigint, market: Market): void {
   v.version++;
@@ -187,14 +205,18 @@ function intoSavings(v: Vault, amount: bigint, index: bigint): void {
   v.savingsShares += (amount * INDEX_ONE) / index;
 }
 
-/** What phases 1 to 3 leave behind for the settlement. */
-export interface Plan {
+/** The public market facts a plan is made on. */
+export interface Snapshot {
   priceCents: bigint;
   open: boolean;
   confirmed: boolean;
   possiblyStale: boolean;
   strict: boolean;
   madeAt: bigint;
+}
+
+/** What phases 1 to 3 leave behind for the settlement. */
+export interface Plan extends Snapshot {
   version: bigint;
   /** Unsafe only under the strict target (code 3 rather than 2). */
   safeAtDefend: boolean;
@@ -205,6 +227,13 @@ export interface Plan {
 
 function accrue(v: Vault, market: Market, rules: Rules): void {
   v.debt += ceilDiv(v.debt * rules.borrowAprBps * market.dt, BPS * YEAR);
+}
+
+/** Phase 1 on its own, for calls made before layer 1 runs. Follow it with planTick at dt 0. */
+export function startTick(v: Vault, market: Market, rules: Rules): void {
+  const { priceCents, open, confirmed, possiblyStale, strict } = market;
+  accrue(v, market, rules);
+  v.awaitingLayer1 = { priceCents, open, confirmed, possiblyStale, strict, madeAt: market.now };
 }
 
 /** Phases 1 to 3: accrual, layer 1, and the sizes of a sale or lock. Needs a valid price. */
@@ -225,6 +254,7 @@ export function planTick(v: Vault, market: Market, rules: Rules): Plan {
   v.savingsShares = paid === available ? 0n : v.savingsShares - ceilDiv(paid * INDEX_ONE, savingsIndex);
   v.debt -= paid;
   v.paidSinceCode += paid;
+  v.awaitingLayer1 = null;
   const rest = safe ? 0n : need - paid;
 
   // Layers 2 and 3.
@@ -266,7 +296,7 @@ export function planTick(v: Vault, market: Market, rules: Rules): Plan {
 }
 
 /** D25. Owner calls do not make a plan stale. */
-export function planIsStale(plan: Plan, market: Market): boolean {
+export function planIsStale(plan: Snapshot, market: Market): boolean {
   const move = market.priceCents > plan.priceCents ? market.priceCents - plan.priceCents : plan.priceCents - market.priceCents;
   return (
     market.now - plan.madeAt > MAX_PLAN_AGE ||

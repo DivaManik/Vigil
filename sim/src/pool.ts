@@ -16,6 +16,16 @@ export const KEEPER_FEE = 20_000n;
 export const KEEPER_DAILY_PER_ADDRESS = 5_000_000n;
 export const KEEPER_DAILY_TOTAL = 50_000_000n;
 
+/**
+ * D28: nobody can decrypt keeperFund, so testnet-run.json records this estimate: seed minus fee times
+ * completed paid runs, ignoring the 5% share. The run-out date assumes a rate of paid runs per day.
+ */
+export function keeperFundEstimate(seed: bigint, paidRuns: bigint, paidRunsPerDay: bigint, at: bigint) {
+  const spent = paidRuns * KEEPER_FEE;
+  const remaining = seed > spent ? seed - spent : 0n;
+  return { remaining, runOutAt: at + ceilDiv(remaining / KEEPER_FEE, paidRunsPerDay) * 86_400n };
+}
+
 export interface PoolConfig {
   tiers: Tiers;
   cmp: Comparison;
