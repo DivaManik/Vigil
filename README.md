@@ -8,8 +8,8 @@ none of it keeps watch. Elsewhere the keeper profits when you fail; at Vigil the
 
 > **Status, 2026-12-26.** The contracts are written in this repository and **not deployed to any network**. The
 > website therefore runs on a **preview adapter**: the same rules in your browser, nothing on chain, and every
-> page says so. The screens for the deployed contracts are built and have been run against a local mock chain with
-> a stand-in vault, not yet against `VigilVault`.
+> page says so. The screens for the deployed contracts are built and have been run against `VigilVault` on a local mock
+> chain, not on testnet.
 > <!-- TODO: rewrite this block after the testnet deployment -->
 
 | | |
@@ -104,7 +104,7 @@ Vigil's column describes its design.
 | Test money | Venus's test TSLAB and a USDC mock. No value |
 | Testnet price | Venus's testnet oracle returns a fixed $400, so staleness cannot be detected there |
 | Encryption in local tests | The fhevm cleartext mock: no real FHE |
-| Website chain tests | A stand-in vault (`web/chain/contracts/Stubs.sol`), test only |
+| Website chain tests | The real vault and libraries; the stock token, cUSDC wrapper and price oracle are test doubles (`web/chain/contracts/TestDoubles.sol`); encryption is the local mock |
 
 This is a hackathon prototype, not a licensed financial product.
 
