@@ -1,6 +1,6 @@
 // D27: the owner takes money out of savings.
-import { describe, it } from "node:test";
-import assert from "node:assert/strict";
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
 import {
   DEFAULT_RULES,
   INDEX_ONE,
@@ -16,7 +16,7 @@ import {
   type Market,
   type Rules,
   type Vault,
-} from "../src/vigil.ts";
+} from '../src/vigil.ts';
 
 const USD = 1_000_000n;
 /** The 5% cap of 100 shares, rounded down by the shifted factor. */
@@ -44,34 +44,37 @@ function vault(debtUsd: bigint, savingsUsd = 500n): Vault {
 }
 const unusable: Partial<Market>[] = [{ valid: false }, { confirmed: false }, { possiblyStale: true }];
 
-describe("D27: withdrawSavings", () => {
-  it("pays at or above the target health, also while the market is closed", () => {
+describe('D27: withdrawSavings', () => {
+  it('pays at or above the target health, also while the market is closed', () => {
     const v = vault(4_000n);
     assert.equal(withdrawSavings(v, 200n * USD, at(10_000n, { open: false })), 200n * USD);
     assert.equal(savingsValue(v, INDEX_ONE), 300n * USD);
     assert.equal(v.version, 1n);
   });
 
-  it("gives 0 below the target health", () => {
+  it('gives 0 below the target health', () => {
     const v = vault(4_200n); // HF 1.667, above the guard but below the target
     assert.equal(withdrawSavings(v, 1n * USD, OPEN), 0n);
     assert.equal(savingsValue(v, INDEX_ONE), 500n * USD);
   });
 
-  it("uses the target of the chosen caution", () => {
+  it('uses the target of the chosen caution', () => {
     const v = vault(4_000n);
     setCaution(v, 1);
     assert.equal(withdrawSavings(v, 1n * USD, OPEN), 0n);
   });
 
-  it("pays no more than the savings, leaving no dust", () => {
+  it('pays no more than the savings, leaving no dust', () => {
     const v = vault(0n);
     const index = 1_234_567_891n;
-    assert.equal(withdrawSavings(v, 10_000n * USD, at(10_000n, { savingsIndex: index })), (500n * USD * ledgerIndex(index)) >> 19n);
+    assert.equal(
+      withdrawSavings(v, 10_000n * USD, at(10_000n, { savingsIndex: index })),
+      (500n * USD * ledgerIndex(index)) >> 19n,
+    );
     assert.equal(v.savingsShares, 0n);
   });
 
-  it("with an unusable price pays only when there is no debt", () => {
+  it('with an unusable price pays only when there is no debt', () => {
     for (const flags of unusable) {
       assert.equal(withdrawSavings(vault(1n), 1n * USD, at(10_000n, flags)), 0n);
       assert.equal(withdrawSavings(vault(0n), 1n * USD, at(10_000n, flags)), 1n * USD);
@@ -79,11 +82,11 @@ describe("D27: withdrawSavings", () => {
   });
 
   // Pause is not an input of the model or of the function: nothing can block the call.
-  it("takes no pause flag", () => {
+  it('takes no pause flag', () => {
     assert.equal(withdrawSavings.length, 3);
   });
 
-  it("gives 0 between accrual and layer 1, even after switching to a lower caution", () => {
+  it('gives 0 between accrual and layer 1, even after switching to a lower caution', () => {
     const v = vault(4_000n);
     setCaution(v, 2); // unsafe under Very careful (guard 2.1 when strict), at target under Balanced
     const market = at(10_000n, { strict: true });
@@ -95,21 +98,21 @@ describe("D27: withdrawSavings", () => {
     assert.equal(settleTick(v, plan, market, rules).paidFromSavings, 500n * USD);
   });
 
-  it("is open again once layer 1 has run", () => {
+  it('is open again once layer 1 has run', () => {
     const v = vault(4_000n);
     startTick(v, OPEN, rules);
     planTick(v, OPEN, rules);
     assert.equal(withdrawSavings(v, 1n * USD, OPEN), 1n * USD);
   });
 
-  it("is open again once an abandoned plan is stale", () => {
+  it('is open again once an abandoned plan is stale', () => {
     const v = vault(4_000n);
     startTick(v, OPEN, rules);
     assert.equal(withdrawSavings(v, 1n * USD, at(10_000n, { now: NOW + 120n })), 0n);
     assert.equal(withdrawSavings(v, 1n * USD, at(10_000n, { now: NOW + 121n })), 1n * USD);
   });
 
-  it("does not stop a pending sale", () => {
+  it('does not stop a pending sale', () => {
     const v = vault(4_000n, 0n); // at $70: HF 1.225
     const plan = planTick(v, at(7_000n), rules);
     assert.equal(withdrawSavings(v, 1n * USD, at(7_000n)), 0n);

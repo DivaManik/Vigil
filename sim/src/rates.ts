@@ -17,11 +17,10 @@ export const DECIDED_TIERS: Tiers = [325n, 450n, 700n]; // D8
 export const PAUSED_TIERS: Tiers = [0n, 275n, 700n]; // D34: while the ledger does not accrue
 
 /** "gt" is the rule (D9). "gte" is the formula of spec v3, kept for comparison. */
-export type Comparison = "gt" | "gte";
+export type Comparison = 'gt' | 'gte';
 
 export function tierIndex(debt: bigint, supplied: bigint, cmp: Comparison): 0 | 1 | 2 {
-  const above = (edge: bigint) =>
-    cmp === "gt" ? debt * BPS > supplied * edge : debt * BPS >= supplied * edge;
+  const above = (edge: bigint) => (cmp === 'gt' ? debt * BPS > supplied * edge : debt * BPS >= supplied * edge);
   if (above(HIGH_EDGE_BPS)) return 2;
   return above(LOW_EDGE_BPS) ? 1 : 0;
 }
@@ -77,7 +76,10 @@ export interface SplitOption {
 function margin(debt: bigint, supplied: bigint, borrowApr: bigint, lenderApr: bigint, opt: SplitOption): bigint {
   const share = opt.split ? LENDER_SHARE_PCT : 100n;
   const idle = supplied > debt ? supplied - debt : 0n;
-  return floorDiv(debt * borrowApr * share + idle * (opt.idleAprBps ?? IDLE_APR_BPS) * 100n - supplied * lenderApr * 100n, supplied * 100n);
+  return floorDiv(
+    debt * borrowApr * share + idle * (opt.idleAprBps ?? IDLE_APR_BPS) * 100n - supplied * lenderApr * 100n,
+    supplied * 100n,
+  );
 }
 
 export function marginBps(debt: bigint, supplied: bigint, tiers: Tiers, cmp: Comparison, opt: SplitOption): bigint {

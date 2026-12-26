@@ -1,7 +1,7 @@
 // "Spec v3 as written": the `tick` pseudocode of spec 6.6 before decisions D1-D19, kept only for
 // comparison. The rules that apply are in vigil.ts.
 // Plaintext only: it models the arithmetic, not FHE, tokens or the pool.
-import { BPS, YEAR, IDLE_APR_BPS, ceilDiv } from "./rates.ts";
+import { BPS, YEAR, IDLE_APR_BPS, ceilDiv } from './rates.ts';
 
 /** cTSLAB wrapper units per share. Assumes 6 decimals: confirm with decimals() on the deployed wrapper. */
 export const SHARE = 1_000_000n;

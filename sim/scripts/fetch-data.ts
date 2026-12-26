@@ -1,11 +1,11 @@
 // Downloads TSLA daily prices from DoltHub's public SQL API and writes data/tsla-daily.csv.
 // Source: https://www.dolthub.com/repositories/post-no-preference/stocks (CC BY-SA 4.0).
 // Run: node scripts/fetch-data.ts
-import { writeFileSync } from "node:fs";
-import { CSV_PATH, adjustCents, toCents, type Split } from "../src/data.ts";
+import { writeFileSync } from 'node:fs';
+import { CSV_PATH, adjustCents, toCents, type Split } from '../src/data.ts';
 
-const API = "https://www.dolthub.com/api/v1alpha1/post-no-preference/stocks";
-const SYMBOL = "TSLA";
+const API = 'https://www.dolthub.com/api/v1alpha1/post-no-preference/stocks';
+const SYMBOL = 'TSLA';
 const YEARS = [2021, 2022, 2023, 2024, 2025];
 
 type Row = Record<string, string>;
@@ -15,7 +15,7 @@ async function query(ref: string, sql: string): Promise<Row[]> {
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const body = (await res.json()) as { query_execution_status: string; query_execution_message: string; rows: Row[] };
   // A timed-out query still returns some rows, so anything but Success is fatal.
-  if (body.query_execution_status !== "Success") throw new Error(body.query_execution_message);
+  if (body.query_execution_status !== 'Success') throw new Error(body.query_execution_message);
   return body.rows;
 }
 
@@ -30,25 +30,28 @@ function weekdays(year: number): string[] {
 
 const factor = (text: string) => {
   if (!/^\d+(\.0+)?$/.test(text)) throw new Error(`non-integer split factor ${text}`);
-  return BigInt(text.split(".")[0]!);
+  return BigInt(text.split('.')[0]!);
 };
 
-const commit = (await query("master", "SELECT HASHOF('HEAD') AS h"))[0]!.h!;
-const splits: Split[] = (await query("master", `SELECT * FROM split WHERE act_symbol='${SYMBOL}'`)).map((r) => ({
+const commit = (await query('master', "SELECT HASHOF('HEAD') AS h"))[0]!.h!;
+const splits: Split[] = (await query('master', `SELECT * FROM split WHERE act_symbol='${SYMBOL}'`)).map((r) => ({
   exDate: r.ex_date!,
   to: factor(r.to_factor!),
   from: factor(r.for_factor!),
 }));
 
-const usd = (cents: bigint) => `${cents / 100n}.${String(cents % 100n).padStart(2, "0")}`;
-const lines = ["date,open,high,low,close,volume,raw_close"];
+const usd = (cents: bigint) => `${cents / 100n}.${String(cents % 100n).padStart(2, '0')}`;
+const lines = ['date,open,high,low,close,volume,raw_close'];
 const missing: string[] = [];
 /** The API cancels queries after about a minute, so ask for few days at a time and retry. */
 async function batch(dates: string[]): Promise<Row[]> {
-  const keys = dates.map((d) => `('${d}','${SYMBOL}')`).join(",");
+  const keys = dates.map((d) => `('${d}','${SYMBOL}')`).join(',');
   for (let attempt = 1; ; attempt++) {
     try {
-      return await query("master", `SELECT date,open,high,low,close,volume FROM ohlcv WHERE (date,act_symbol) IN (${keys})`);
+      return await query(
+        'master',
+        `SELECT date,open,high,low,close,volume FROM ohlcv WHERE (date,act_symbol) IN (${keys})`,
+      );
     } catch (error) {
       if (attempt === 5) throw error;
       console.log(`retry ${attempt} from ${dates[0]}: ${String(error)}`);
@@ -66,12 +69,12 @@ for (let i = 0; i < all.length; i += BATCH) {
   for (const r of rows) {
     const price = (column: string) => usd(adjustCents(toCents(r[column]!), r.date!, splits));
     // Volume is kept as published (not split-adjusted).
-    lines.push([r.date, price("open"), price("high"), price("low"), price("close"), r.volume, r.close].join(","));
+    lines.push([r.date, price('open'), price('high'), price('low'), price('close'), r.volume, r.close].join(','));
   }
   console.log(`${dates[0]}..${dates.at(-1)}: ${rows.length} rows`);
 }
 
-writeFileSync(CSV_PATH, `${lines.join("\n")}\n`);
+writeFileSync(CSV_PATH, `${lines.join('\n')}\n`);
 console.log(`commit ${commit}`);
-console.log(`splits ${splits.map((s) => `${s.exDate} ${s.to}:${s.from}`).join(", ")}`);
-console.log(`weekdays without data (${missing.length}): ${missing.join(" ")}`);
+console.log(`splits ${splits.map((s) => `${s.exDate} ${s.to}:${s.from}`).join(', ')}`);
+console.log(`weekdays without data (${missing.length}): ${missing.join(' ')}`);

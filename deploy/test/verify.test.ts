@@ -44,7 +44,8 @@ void describe('source verification', { skip: process.env.VIGIL_FORK !== '1' }, (
             ? reply(400, { customCode: 'test', message: 'seen', errorId: 'x' })
             : reply(200, { status: '0', message: 'NOTOK', result: 'seen' });
         }
-        if (url.includes('/v2/contract/')) return reply(404, { match: null, creationMatch: null, runtimeMatch: null, chainId: '97', address: url });
+        if (url.includes('/v2/contract/'))
+          return reply(404, { match: null, creationMatch: null, runtimeMatch: null, chainId: '97', address: url });
         return reply(200, { status: '1', message: 'OK', result: [{ SourceCode: '' }] });
       });
     });

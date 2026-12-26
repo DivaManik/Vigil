@@ -14,8 +14,8 @@ import {
   tierIndex,
   type Comparison,
   type Tiers,
-} from "./rates.ts";
-import { DEBT_CAP, INDEX_ONE, ledgerIndex, sharesForCredit, sharesForDebit, sharesValue } from "./vigil.ts";
+} from './rates.ts';
+import { DEBT_CAP, INDEX_ONE, ledgerIndex, sharesForCredit, sharesForDebit, sharesValue } from './vigil.ts';
 
 /** TBillLedger: 1.035^(1/31536000) in ray, 3.5% per 365 days compounded every second. */
 const RATE_PER_SECOND = 1_000_000_001_090_862_085_746_321_732n;
@@ -46,7 +46,7 @@ export interface PoolConfig {
    * "accumulator": rate x time is summed every time the pool changes (recommended).
    * "at-accrual": the rate in force at accrual time is applied to the whole interval (spec 6.6 as written).
    */
-  timing: "accumulator" | "at-accrual";
+  timing: 'accumulator' | 'at-accrual';
   /** Most shares the ledger pays yield for. */
   capShares?: bigint;
   /** Yield pre-funded at the start. Default: enough for the index to reach just under 2.0. */
@@ -55,7 +55,7 @@ export interface PoolConfig {
    * Which lender tiers a span gets (D34). "since-checkpoint" (the rule): normal only if the index has not
    * reached the ceiling seen at the start of the span. "now" and "at-refresh" are the counterexamples.
    */
-  pauseRule?: "since-checkpoint" | "now" | "at-refresh";
+  pauseRule?: 'since-checkpoint' | 'now' | 'at-refresh';
 }
 
 interface Account {
@@ -343,7 +343,7 @@ export class Pool {
   private payOut(amount: bigint): void {
     this.poolShares -= sharesForDebit(amount, this.cash(), this.poolShares, this.index);
     this.held -= amount;
-    if (this.held < 0n) throw new Error("the vault does not hold the tokens");
+    if (this.held < 0n) throw new Error('the vault does not hold the tokens');
   }
 
   private burnSavings(who: string, amount: bigint): void {
@@ -371,10 +371,13 @@ export class Pool {
 
   /** Was the yield paid for the whole span since the last checkpoint (D34)? */
   private yieldOn(): boolean {
-    switch (this.config.pauseRule ?? "since-checkpoint") {
-      case "since-checkpoint": return this.pendingIndex() < this.lastCeiling;
-      case "now": return this.accruing();
-      case "at-refresh": return this.accruingAtRefresh;
+    switch (this.config.pauseRule ?? 'since-checkpoint') {
+      case 'since-checkpoint':
+        return this.pendingIndex() < this.lastCeiling;
+      case 'now':
+        return this.accruing();
+      case 'at-refresh':
+        return this.accruingAtRefresh;
     }
   }
 
@@ -409,7 +412,7 @@ export class Pool {
 
   /** Accumulator growth to charge an account for the time since its last accrual. */
   private delta(account: Account, accumulator: bigint, currentApr: bigint, unit: bigint): bigint {
-    return this.config.timing === "accumulator"
+    return this.config.timing === 'accumulator'
       ? accumulator - account.snapshot
       : currentApr * (this.now - account.since) * unit;
   }

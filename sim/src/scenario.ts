@@ -1,8 +1,8 @@
 // "Vigil vs typical liquidation-based loan" (F-20) over daily closes.
-import { BPS, YEAR, IDLE_APR_BPS, ceilDiv } from "./rates.ts";
-import type { PriceRow } from "./data.ts";
-import * as decided from "./vigil.ts";
-import * as v3 from "./vigil-v3.ts";
+import { BPS, YEAR, IDLE_APR_BPS, ceilDiv } from './rates.ts';
+import type { PriceRow } from './data.ts';
+import * as decided from './vigil.ts';
+import * as v3 from './vigil-v3.ts';
 
 const { SHARE, valueOf } = decided;
 
@@ -15,7 +15,7 @@ export const TYPICAL_CLOSE_FACTOR_BPS = 5_000n;
 
 export interface ScenarioConfig {
   /** "decided": D1-D33. "v3": spec v3 as written, for comparison only. */
-  ruleSet: "decided" | "v3";
+  ruleSet: 'decided' | 'v3';
   shares: bigint;
   startLtvBps: bigint;
   borrowAprBps: bigint;
@@ -82,10 +82,10 @@ export function runScenario(prices: PriceRow[], config: ScenarioConfig, options:
   const old = v3.openVault(start);
   old.caution = config.caution;
   const limit =
-    config.ruleSet === "decided"
+    config.ruleSet === 'decided'
       ? decided.maxBorrow({ ...vault, debt: 0n }, first.priceCents)
       : (startValue * TYPICAL_MAX_LTV_BPS) / BPS;
-  if (startDebt > limit) throw new Error("above the borrow limit");
+  if (startDebt > limit) throw new Error('above the borrow limit');
   const typical: Loan = { stock, debt: startDebt };
 
   const codes: Record<number, number> = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
@@ -126,9 +126,13 @@ export function runScenario(prices: PriceRow[], config: ScenarioConfig, options:
       sharesLocked += e.locked;
     };
 
-    if (config.ruleSet === "decided") {
+    if (config.ruleSet === 'decided') {
       index += (index * IDLE_APR_BPS * dt) / (BPS * YEAR);
-      const rules: decided.Rules = { ...decided.DEFAULT_RULES, borrowAprBps: config.borrowAprBps, spreadBps: config.spreadBps };
+      const rules: decided.Rules = {
+        ...decided.DEFAULT_RULES,
+        borrowAprBps: config.borrowAprBps,
+        spreadBps: config.spreadBps,
+      };
       const market = {
         priceCents: price,
         valid: true,
@@ -156,7 +160,14 @@ export function runScenario(prices: PriceRow[], config: ScenarioConfig, options:
       note(
         decided.tick(
           vault,
-          { ...market, confirmed: true, open: false, strict: longClose, now: now + OPEN_AT + BigInt(SLOTS) * SLOT_SECONDS, dt },
+          {
+            ...market,
+            confirmed: true,
+            open: false,
+            strict: longClose,
+            now: now + OPEN_AT + BigInt(SLOTS) * SLOT_SECONDS,
+            dt,
+          },
           rules,
         ),
       );
@@ -183,7 +194,7 @@ export function runScenario(prices: PriceRow[], config: ScenarioConfig, options:
     for (const code of seen) codes[code] = codes[code]! + 1;
 
     const position =
-      config.ruleSet === "decided"
+      config.ruleSet === 'decided'
         ? { stock: vault.stock, debt: vault.debt, savings: decided.savingsValue(vault, index) }
         : { stock: old.stock, debt: old.debt, savings: old.savings };
     const value = valueOf(position.stock, price);

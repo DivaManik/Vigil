@@ -116,7 +116,9 @@ async function fetchNyseCalendar() {
 
   // Early closes are footnotes: "... close early at 1:00 p.m. ... on <dates>".
   const earlyCloses = new Set<string>();
-  for (const note of textOf(body).split(/(?=Each market will close early)/).slice(1)) {
+  for (const note of textOf(body)
+    .split(/(?=Each market will close early)/)
+    .slice(1)) {
     const sentence = note.slice(0, note.search(/NYSE American/));
     for (const d of sentence.matchAll(new RegExp(`(${MONTHS.join('|')}) (\\d{1,2}), (20\\d\\d)`, 'g'))) {
       earlyCloses.add(isoDate(d[3], d[1], d[2]));
@@ -167,7 +169,9 @@ function nyseSession(calendar: Awaited<ReturnType<typeof fetchNyseCalendar>>, ti
   const nextDate = next.toISOString().slice(0, 10);
   const longClose =
     next.getUTCDay() === 0 || next.getUTCDay() === 6 || calendar.holidays.has(nextDate) || nextDate >= '2028';
-  const windowHours: number = longClose ? config.usEquityCalendar.longCloseWindowH : config.usEquityCalendar.dailyWindowH;
+  const windowHours: number = longClose
+    ? config.usEquityCalendar.longCloseWindowH
+    : config.usEquityCalendar.dailyWindowH;
   const inPreCloseWindow = open && closeHour * 3600 - second <= windowHours * 3600;
   // Strict target: any day without a session, any gap that touches one, and the long window.
   const hasSession = (offsetDays: number): boolean => {
@@ -388,7 +392,12 @@ async function main(): Promise<void> {
     passed,
     chainId,
     rpc: RPC_URL,
-    block: { number: Number(blockNumber), hash: block.hash, timestamp: blockTime, utc: new Date(blockTime * 1000).toISOString() },
+    block: {
+      number: Number(blockNumber),
+      hash: block.hash,
+      timestamp: blockTime,
+      utc: new Date(blockTime * 1000).toISOString(),
+    },
     price: {
       asset: 'TSLAB',
       tokenDecimals: config.tokens.TSLAB.decimals,

@@ -20,7 +20,11 @@ await fhevm.ready;
 const counter = await viem.deployContract('GateCounter');
 console.log('GateCounter', counter.address);
 
-const input = await fhevm.encryptValue({ value: { type: 'uint32', value: 7 }, contractAddress: counter.address, userAddress });
+const input = await fhevm.encryptValue({
+  value: { type: 'uint32', value: 7 },
+  contractAddress: counter.address,
+  userAddress,
+});
 const hex = (v: string | Uint8Array) => (typeof v === 'string' ? (v as `0x${string}`) : bytesToHex(v));
 const hash = await counter.write.increment([hex(input.encryptedValue), hex(input.inputProof)]);
 await publicClient.waitForTransactionReceipt({ hash });

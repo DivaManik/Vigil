@@ -1,7 +1,15 @@
 // D33: the fixed-point arithmetic of the contract, its bounds (T-20) and its rounding direction.
-import { describe, it } from "node:test";
-import assert from "node:assert/strict";
-import { ACC_UNIT_DOWN, ACC_UNIT_UP, YEAR, borrowInterest, lenderInterest, splitInterest, tierIndex } from "../src/rates.ts";
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  ACC_UNIT_DOWN,
+  ACC_UNIT_UP,
+  YEAR,
+  borrowInterest,
+  lenderInterest,
+  splitInterest,
+  tierIndex,
+} from '../src/rates.ts';
 import {
   DEBT_CAP,
   DEFAULT_RULES,
@@ -26,7 +34,7 @@ import {
   withdrawStock,
   type Market,
   type Vault,
-} from "../src/vigil.ts";
+} from '../src/vigil.ts';
 
 const USD = 1_000_000n;
 const NOW = 1_800_000_000n;
@@ -57,8 +65,8 @@ function rng(seed: bigint) {
   };
 }
 
-describe("accumulator units of 2^-52", () => {
-  it("round up for borrowers and down for lenders", () => {
+describe('accumulator units of 2^-52', () => {
+  it('round up for borrowers and down for lenders', () => {
     assert.equal(ACC_UNIT_UP, 14_281n);
     assert.equal(ACC_UNIT_DOWN, 14_280n);
     const year = 31_536_000n;
@@ -70,7 +78,7 @@ describe("accumulator units of 2^-52", () => {
     assert.ok(paid <= exact && exact - paid <= exact / 10_000n);
   });
 
-  it("split 10% and 5% by shifted factors, never above the exact share", () => {
+  it('split 10% and 5% by shifted factors, never above the exact share', () => {
     const i = 1_000n * USD;
     assert.deepEqual(splitInterest(i), {
       reserve: (i * 104_857n) >> 20n,
@@ -79,20 +87,20 @@ describe("accumulator units of 2^-52", () => {
     });
   });
 
-  it("the 80% test without a product is the same test", () => {
+  it('the 80% test without a product is the same test', () => {
     for (let s = 0n; s < 200n; s++) {
       for (let d = 0n; d < 200n; d++) {
         assert.equal(d + ((d + 3n) >> 2n) > s, d * 5n > s * 4n, `${d}/${s}`);
-        assert.equal(d > s >> 1n, tierIndex(d, s, "gt") > 0, `${d}/${s}`);
+        assert.equal(d > s >> 1n, tierIndex(d, s, 'gt') > 0, `${d}/${s}`);
       }
     }
   });
 });
 
-describe("savings ledger at 2^-19", () => {
+describe('savings ledger at 2^-19', () => {
   const index = 1_234_567_891n;
 
-  it("never credits more value than the money, nor burns less than the payment", () => {
+  it('never credits more value than the money, nor burns less than the payment', () => {
     const rand = rng(7n);
     for (let n = 0; n < 2_000; n++) {
       const v = vault(100n * 1_000_000n, 0n, rand(10_000_000n * USD));
@@ -102,15 +110,15 @@ describe("savings ledger at 2^-19", () => {
     }
   });
 
-  it("values a share at the index truncated to 2^-19, and stops below 2.0", () => {
+  it('values a share at the index truncated to 2^-19, and stops below 2.0', () => {
     assert.equal(ledgerIndex(INDEX_ONE), 524_288n);
     assert.equal(ledgerIndex(1_200_000_000n), 629_145n);
     assert.equal(ledgerIndex(3n * INDEX_ONE), (1n << 20n) - 1n);
   });
 });
 
-describe("gross-up sale rounds towards the pool", () => {
-  it("leaves an emergency sale at the target or better at any price", () => {
+describe('gross-up sale rounds towards the pool', () => {
+  it('leaves an emergency sale at the target or better at any price', () => {
     const rand = rng(11n);
     for (let n = 0; n < 2_000; n++) {
       const price = 500n + rand(100_000n);
@@ -122,7 +130,7 @@ describe("gross-up sale rounds towards the pool", () => {
     }
   });
 
-  it("sells nothing when savings cover the whole need", () => {
+  it('sells nothing when savings cover the whole need', () => {
     const v = vault(100n * 1_000_000n, 5_500n * USD, 3_000n * USD);
     const event = tick(v, at(10_000n), DEFAULT_RULES);
     assert.equal(event.sold, 0n);
@@ -130,23 +138,23 @@ describe("gross-up sale rounds towards the pool", () => {
   });
 });
 
-describe("enforced limits (T-20)", () => {
+describe('enforced limits (T-20)', () => {
   const top = (1n << 64n) - 1n;
 
-  it("every euint64 product fits at its limit", () => {
+  it('every euint64 product fits at its limit', () => {
     assert.ok(MAX_STOCK * MAX_PRICE_CENTS * 70n <= top); // weighted value
     assert.ok(DEBT_CAP * 23_000n <= top); // debt x health
-    assert.ok(MAX_STOCK * ((MAX_PRICE_CENTS * 70n << 15n) / 17_000n) <= top); // largest safe debt
+    assert.ok(MAX_STOCK * (((MAX_PRICE_CENTS * 70n) << 15n) / 17_000n) <= top); // largest safe debt
     assert.ok(SAVINGS_CAP * ((1n << 20n) - 1n) <= top); // savings value
     assert.ok(DEBT_CAP * (1n << 20n) <= top); // debt x factor, factor <= 2^20
     assert.ok(DEBT_CAP * (1n << 19n) <= top); // amount x reciprocal
   });
 
   const extremes: [string, bigint, bigint, bigint, bigint][] = [
-    ["largest values", MAX_STOCK, DEBT_CAP, SAVINGS_CAP, MAX_PRICE_CENTS],
-    ["largest debt, lowest price", MAX_STOCK, DEBT_CAP, 0n, 2n],
-    ["no debt, price rise", MAX_STOCK, 0n, 0n, MAX_PRICE_CENTS],
-    ["one share unit", 1n, DEBT_CAP, SAVINGS_CAP, MAX_PRICE_CENTS],
+    ['largest values', MAX_STOCK, DEBT_CAP, SAVINGS_CAP, MAX_PRICE_CENTS],
+    ['largest debt, lowest price', MAX_STOCK, DEBT_CAP, 0n, 2n],
+    ['no debt, price rise', MAX_STOCK, 0n, 0n, MAX_PRICE_CENTS],
+    ['one share unit', 1n, DEBT_CAP, SAVINGS_CAP, MAX_PRICE_CENTS],
   ];
   for (const [name, stock, debt, savings, price] of extremes) {
     it(`a whole tick and every owner call run at ${name}`, () => {
@@ -165,30 +173,31 @@ describe("enforced limits (T-20)", () => {
     });
   }
 
-  it("interest stops at the debt cap", () => {
+  it('interest stops at the debt cap', () => {
     const v = vault(0n, DEBT_CAP - 5n);
     tick(v, at(10_000n, { dt: 31_536_000n }), DEFAULT_RULES);
     assert.equal(v.debt, DEBT_CAP);
   });
 
-  it("a profit lock never takes savings past 1e13", () => {
+  it('a profit lock never takes savings past 1e13', () => {
     const v = vault(MAX_STOCK, 0n, 10_000_000n * USD - 100n * USD, 1_000n);
     const event = tick(v, at(MAX_PRICE_CENTS), DEFAULT_RULES);
     assert.ok(event.locked > 0n);
     assert.ok(v.savingsShares <= 10_000_000n * USD, `${v.savingsShares}`);
   });
 
-  it("refuses a deposit past 10,000 shares", () => {
+  it('refuses a deposit past 10,000 shares', () => {
     const v = vault(MAX_STOCK - 1n, 0n);
     deposit(v, 2n, OPEN);
     assert.equal(v.stock, MAX_STOCK - 1n);
   });
 });
 
-describe("a credit at a truncated index (D33)", () => {
+describe('a credit at a truncated index (D33)', () => {
   it("never buys shares that later outgrow the ledger's own index", () => {
     const at = 1_001_001_357n; // just below a step of 2^-19
-    for (const later of [1_250_000_000n, 1_500_000_000n]) { // exact steps: nothing truncated here
+    for (const later of [1_250_000_000n, 1_500_000_000n]) {
+      // exact steps: nothing truncated here
       const money = 1_000_000n * 1_000_000n;
       const shares = sharesForCredit(money, at);
       assert.ok(sharesValue(shares, later) * at <= money * later, `${later}`);
@@ -196,11 +205,20 @@ describe("a credit at a truncated index (D33)", () => {
   });
 });
 
-describe("room under capShares (D33)", () => {
-  it("limits what goes into savings, and nothing else", () => {
+describe('room under capShares (D33)', () => {
+  it('limits what goes into savings, and nothing else', () => {
     const market: Market = {
-      priceCents: 30_000n, valid: true, confirmed: true, possiblyStale: false, open: true, strict: false,
-      now: 1_000_000n, dt: YEAR, savingsIndex: INDEX_ONE, reserve: 0n, shareRoom: 0n,
+      priceCents: 30_000n,
+      valid: true,
+      confirmed: true,
+      possiblyStale: false,
+      open: true,
+      strict: false,
+      now: 1_000_000n,
+      dt: YEAR,
+      savingsIndex: INDEX_ONE,
+      reserve: 0n,
+      shareRoom: 0n,
     };
     const v = openVault({ stock: 100n * SHARE, debt: 1_000_000n, priceCents: 20_000n });
     const plan = planTick(v, market, DEFAULT_RULES);
@@ -211,20 +229,20 @@ describe("room under capShares (D33)", () => {
 });
 
 describe("the buyer's quote is DemoMarketMaker's (D33)", () => {
-  it("takes at most 1e10 units, nothing above 1e7 cents, and nothing it would pay 0 for", () => {
+  it('takes at most 1e10 units, nothing above 1e7 cents, and nothing it would pay 0 for', () => {
     assert.deepEqual(saleQuote(20_000_000_000n, 100n), { sold: 10_000_000_000n, paid: 10_000_000_000n });
     assert.deepEqual(saleQuote(1_000n, 10_000_001n), { sold: 0n, paid: 0n });
     assert.deepEqual(saleQuote(1_000n, 0n), { sold: 0n, paid: 0n });
     assert.deepEqual(saleQuote(1n, 99n), { sold: 0n, paid: 0n });
   });
 
-  it("is a multiplier and right shift, never above the exact quote and short by the stated bound", () => {
+  it('is a multiplier and right shift, never above the exact quote and short by the stated bound', () => {
     // net 29_999: the largest shift with floor(net * 2^s / 100) <= 1.8e9 is 22.
     const factor = (29_999n << 22n) / 100n;
     assert.equal(saleQuote(9_999_999_999n, 29_999n).paid, (9_999_999_999n * factor) >> 22n);
     for (let i = 1n; i <= 3_000n; i++) {
-      const net = (i * 3_331n) % 10_000_000n + 1n;
-      const sold = (i * 3_333_337n) % 10_000_000_000n + 1n;
+      const net = ((i * 3_331n) % 10_000_000n) + 1n;
+      const sold = ((i * 3_333_337n) % 10_000_000_000n) + 1n;
       const exact = (sold * net) / 100n;
       const { paid } = saleQuote(sold, net);
       assert.ok(paid <= exact && exact - paid <= 1n + exact / 900_000_000n, `${sold} at ${net}`);

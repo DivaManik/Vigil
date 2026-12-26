@@ -2,7 +2,7 @@
 // docs/vault-spec.md, in contract units. Plaintext only: no FHE, tokens or pool.
 // The arithmetic is the contract's (D33): public divisors are a multiplier and a right shift, every
 // rounding goes in the pool's favour, and u64() marks each product done in euint64.
-import { ACC_UNIT_UP, BPS, borrowInterest, ceilDiv } from "./rates.ts";
+import { ACC_UNIT_UP, BPS, borrowInterest, ceilDiv } from './rates.ts';
 
 /** cTSLAB wrapper units per share. Assumes 6 decimals: confirm with decimals() on the deployed wrapper. */
 export const SHARE = 1_000_000n;
@@ -415,7 +415,14 @@ export function planTick(v: Vault, market: Market, rules: Rules): Plan {
     if (safe && priceCents * BPS >= v.anchorPriceCents * (BPS + LOCK_TRIGGER_BPS[v.trigger])) {
       const wanted = lockWanted(v.stock, priceCents, v.anchorPriceCents, LOCK_SHARE_BPS[v.share]);
       const headroom = lockHeadroom(v.stock, v.debt, priceCents, hf.target);
-      lockAmount = min(min(wanted, headroom), lockRoom(v.savingsShares, netPrice(priceCents, rules), limited(market.openRoom ?? MAX_POSITION_MONEY, market.shareRoom)));
+      lockAmount = min(
+        min(wanted, headroom),
+        lockRoom(
+          v.savingsShares,
+          netPrice(priceCents, rules),
+          limited(market.openRoom ?? MAX_POSITION_MONEY, market.shareRoom),
+        ),
+      );
     }
   }
 
@@ -436,7 +443,8 @@ export function planTick(v: Vault, market: Market, rules: Rules): Plan {
 
 /** D25. Owner calls do not make a plan stale. */
 export function planIsStale(plan: Snapshot, market: Market): boolean {
-  const move = market.priceCents > plan.priceCents ? market.priceCents - plan.priceCents : plan.priceCents - market.priceCents;
+  const move =
+    market.priceCents > plan.priceCents ? market.priceCents - plan.priceCents : plan.priceCents - market.priceCents;
   return (
     market.now - plan.madeAt > MAX_PLAN_AGE ||
     !market.valid ||
@@ -449,7 +457,7 @@ export function planIsStale(plan: Snapshot, market: Market): boolean {
 
 /** Phase 4: check the vault again as it is now, then sell, cover bad debt and record the code. */
 export function settleTick(v: Vault, plan: Plan, market: Market, rules: Rules): TickEvent {
-  if (planIsStale(plan, market)) throw new Error("stale plan");
+  if (planIsStale(plan, market)) throw new Error('stale plan');
   const { priceCents, open, confirmed, savingsIndex } = market;
   const event: TickEvent = { code: 0, paidFromSavings: v.paidSinceCode, sold: 0n, locked: 0n, covered: 0n };
   const hf = CAUTION[v.caution];
