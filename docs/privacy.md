@@ -1,8 +1,10 @@
 # Privacy: who can see what
 
-**Status, 2026-12-26.** The vault contract is not written yet. This page describes
-the design in [`vault-spec.md`](vault-spec.md) and [`decisions.md`](decisions.md).
-Nothing here has been checked on a block explorer.
+**Status, 2026-12-26.** The vault is written (`contracts/VigilVault.sol` and
+`contracts/vault/`) and this page was checked against the committed code. Its tests
+run on a local FHE mock that keeps values in cleartext. Nothing is deployed, and
+nothing has been checked on a block explorer. The design is in
+[`vault-spec.md`](vault-spec.md) and [`decisions.md`](decisions.md).
 
 ## Claim
 
@@ -10,7 +12,9 @@ No pool number is ever published.
 
 No admin and no other account may
 decrypt total debt, total supplied, the reserve, the keeper fund or the pool's
-savings shares (D23). This does not mean the pool numbers cannot be inferred: see
+savings shares (D23): the contract never gives any account permission on them.
+Tested in `test/vault/phases.test.ts`, "shows the phase and plan times, and no pool
+handle to anyone". This does not mean the pool numbers cannot be inferred: see
 "What a participant can probe".
 
 ## Table
@@ -28,13 +32,18 @@ savings shares (D23). This does not mean the pool numbers cannot be inferred: se
 | Rate applying now | encrypted | a borrower or lender, once their account is touched |
 | Rate rules, limits, constants | public | everyone |
 | Which addresses have a vault or lend | public | everyone |
+| Whether the savings yield is paused | public | everyone |
 | Time, sender and function of every call; tick phase and run count | public | everyone |
 | Price, market session, savings index | public | everyone |
 | Keeper fee (flat 0.02 cUSDC) and daily run counters | public | everyone |
+| Whether a keeper was actually paid | encrypted | that keeper |
 | Wrap and unwrap amounts | public | everyone |
 
 A permission to decrypt one value stays with that value. An account keeps the
-ability to read a rate it was once given, not later ones.
+ability to read a rate it was once given, not later ones. Another account cannot
+decrypt a position, and neither can the admin (`test/vault/positions.test.ts`, "lets
+the owner decrypt the position and nobody else"). Events carry addresses and times,
+never amounts.
 
 ## Wrap and unwrap amounts
 
@@ -52,20 +61,23 @@ To give away less: wrap more than you plan to deposit, at another time.
 A tick runs as five transactions (accrue, defend, lock plan, sell, finish; D35). An observer sees which vault is ticked, when, by whom, the price and
 flags the plan uses, and whether the plan finished or expired.
 
-The design keeps the rest hidden:
+The contract keeps the rest hidden:
 
 - every vault goes through the same calls, whether or not anything happens;
 - moves of zero are still made (market sale, savings ledger, keeper fee);
 - a phase may skip work only on public values;
 - nothing reverts or returns early because of an encrypted value.
 
-## Gas side channels
+## Call traces and gas
 
-The contracts must not branch on encrypted values, so gas should depend only on
-public facts (price, flags, session, call order, run counters). **This is a design
-rule, not a measurement.** The planned test compares the call trace, events and
-token calls of a safe and an unsafe vault in every phase. Comparing gas used should
-be part of the same test.
+`test/vault/phases.test.ts`, "the same calls, events and token calls whether or not
+anything happens", runs a whole tick on a vault that needs no action and on one that
+has to sell, and finds the same calls, events and token calls. It compares one price
+and two debt levels.
+
+The contracts do not branch on encrypted values, so gas should depend only on public
+facts (price, flags, session, call order, run counters). **Gas and FHE cost were not
+compared between outcomes, and nothing was measured on testnet.**
 
 ## Behaviour that shows through
 
@@ -76,13 +88,21 @@ suggests the vault was close to a limit, whatever the amounts.
 
 A participant who moves enough of their own money can learn whether use of the pool
 is above 50% or 80%, and with many probing transactions, estimate the totals. Each
-probe is a visible, paid transaction (D11). A borrower or lender can read the rate
-applied to them, and the rate tells the tier.
+probe is a visible, paid transaction (D11).
+
+**The current tier needs no money to learn.** A borrower or lender can read the rate
+applied to them, and the rate tells the tier. Opening an empty vault is enough to be
+given that permission, so anyone who pays the gas for one visible transaction can
+read the rate of that moment.
 
 A lender whose withdrawal is cut short, or a borrower with enough collateral, can
 also learn how much free cash the pool holds at that moment. This is because
 `borrow` pays all or nothing and one of its limits is the free cash, and
 `withdrawSupply` pays at most the free cash.
+
+A keeper can decrypt what it received. A keeper that was entitled to a fee (a public
+fact) and got 0 learns that the keeper fund holds less than 0.02 cUSDC, or that the
+pool has no shares left to pay it from.
 
 ## What we depend on
 
