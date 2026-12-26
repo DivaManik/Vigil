@@ -29,7 +29,7 @@ export async function setup() {
   const giveStock = (to: Handle, units: bigint) => stock.write.wrap([to, units * 10n ** 12n]);
 
   const read = (handle: Handle) => fhevm.cleartextDb.readUint64({ euint64: handle });
-  const moneyOf = async (who: Handle) => read(await money.read.confidentialBalanceOf([who]));
+  const moneyOf = async (who: Handle) => read((await money.read.confidentialBalanceOf([who])) as Handle);
   const stockOf = async (who: Handle) => read(await stock.read.confidentialBalanceOf([who]));
 
   async function cost(label: string, hash: Handle) {

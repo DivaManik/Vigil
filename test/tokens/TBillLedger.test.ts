@@ -14,7 +14,7 @@ async function deployLedger(cap = SHARE_CAP) {
   await usdc.write.approve([ledger.address, 2n ** 255n]);
   const later = (seconds: number) => env.networkHelpers.time.increase(seconds);
   const received = async () => {
-    const handle = await money.read.confidentialBalanceOf([vault.address]);
+    const handle = (await money.read.confidentialBalanceOf([vault.address])) as `0x${string}`;
     return BigInt(handle) === 0n ? 0n : env.read(handle);
   };
   return { ...env, ledger, later, received };
@@ -111,9 +111,9 @@ void describe('TBillLedger', () => {
 
   void it('takes the funder underlying and holds it as cUSDC', async () => {
     const { ledger, usdc, me, moneyOf } = await deployLedger();
-    const before = await usdc.read.balanceOf([me]);
+    const before = (await usdc.read.balanceOf([me])) as bigint;
     await ledger.write.fund([5_000_000n]);
-    assert.equal(before - (await usdc.read.balanceOf([me])), 5_000_000n);
+    assert.equal(before - ((await usdc.read.balanceOf([me])) as bigint), 5_000_000n);
     assert.equal(await moneyOf(ledger.address), 5_000_000n);
   });
 

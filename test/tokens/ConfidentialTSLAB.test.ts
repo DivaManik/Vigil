@@ -15,10 +15,10 @@ void describe('ConfidentialTSLAB', () => {
 
   void it('wraps only whole units and leaves the dust with the sender', async () => {
     const { stock, tslab, me, stockOf, cost } = await setup();
-    const before = await tslab.read.balanceOf([me]);
+    const before = (await tslab.read.balanceOf([me])) as bigint;
     const hash = await stock.write.wrap([me, 3n * 10n ** 18n + 999_999_999_999n]);
     await cost('cTSLAB.wrap', hash);
     assert.equal(await stockOf(me), 3_000_000n);
-    assert.equal(before - (await tslab.read.balanceOf([me])), 3n * 10n ** 18n);
+    assert.equal(before - ((await tslab.read.balanceOf([me])) as bigint), 3n * 10n ** 18n);
   });
 });

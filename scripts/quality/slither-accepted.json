@@ -1,0 +1,74 @@
+{
+  "weak-prng UsEquityCalendar.strictTargetActive": {
+    "count": 1,
+    "reason": "Calendar arithmetic (time of day, weekday) on block.timestamp. Nothing random is derived from it."
+  },
+  "weak-prng UsEquityCalendar._session": {
+    "count": 1,
+    "reason": "Calendar arithmetic (time of day, weekday) on block.timestamp. Nothing random is derived from it."
+  },
+  "weak-prng UsEquityCalendar._secondsToClose": {
+    "count": 1,
+    "reason": "Calendar arithmetic (time of day, weekday) on block.timestamp. Nothing random is derived from it."
+  },
+  "divide-before-multiply UsEquityCalendar.openSecondsSince": {
+    "count": 3,
+    "reason": "since / 86400 floors to the UTC day on purpose; the multiplication rebuilds that day's midnight."
+  },
+  "divide-before-multiply UsEquityCalendar._yyyymmdd": {
+    "count": 5,
+    "reason": "Gregorian calendar conversion that relies on flooring division; the calendar tests compare it with reference vectors."
+  },
+  "divide-before-multiply TBillLedger.fund": {
+    "count": 1,
+    "reason": "used is rounded down to a multiple of rate first, so used / rate is exact."
+  },
+  "incorrect-equality VenusPriceSource._assess": {
+    "count": 1,
+    "reason": "cents == 0 is the intended test for a price that rounds to nothing."
+  },
+  "incorrect-equality UsEquityCalendar._isHoliday": {
+    "count": 2,
+    "reason": "Exact match of a calendar date, weekday or mode; none of these values can be nudged by a balance."
+  },
+  "incorrect-equality UsEquityCalendar.isCovered": {
+    "count": 1,
+    "reason": "Exact match of a calendar date, weekday or mode; none of these values can be nudged by a balance."
+  },
+  "incorrect-equality UsEquityCalendar.inPreCloseWindow": {
+    "count": 2,
+    "reason": "Exact match of a calendar date, weekday or mode; none of these values can be nudged by a balance. left == 0 means the market is not open."
+  },
+  "incorrect-equality UsEquityCalendar._isEarlyClose": {
+    "count": 1,
+    "reason": "Exact match of a calendar date, weekday or mode; none of these values can be nudged by a balance."
+  },
+  "incorrect-equality UsEquityCalendar.strictTargetActive": {
+    "count": 1,
+    "reason": "Exact match of a calendar date, weekday or mode; none of these values can be nudged by a balance."
+  },
+  "incorrect-equality UsEquityCalendar._session": {
+    "count": 1,
+    "reason": "Exact match of a calendar date, weekday or mode; none of these values can be nudged by a balance."
+  },
+  "unused-return DemoMarketMaker.sell": {
+    "count": 6,
+    "reason": "allowTransient returns its input handle. The refund transfer is at most the amount just received, so an all-or-nothing ERC-7984 transfer of it cannot fail."
+  },
+  "unused-return DemoMarketMaker.constructor": {
+    "count": 1,
+    "reason": "wrap(this, 0) only initialises the balance; the returned zero is not needed."
+  },
+  "unused-return DemoMarketMaker.netPriceCents": {
+    "count": 1,
+    "reason": "Only price and valid are used. Whether the price may be sold at (confirmed, open market) is the vault's decision."
+  },
+  "unused-return TBillLedger.accrue": {
+    "count": 2,
+    "reason": "allowTransient returns its input handle. The ledger holds everything funded and never owes more than that, so the transfer cannot fail."
+  },
+  "unused-return TBillLedger.fund": {
+    "count": 1,
+    "reason": "wrap mints what was just pulled; the returned handle is not needed."
+  }
+}

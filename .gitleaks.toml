@@ -1,0 +1,7 @@
+# gitleaks configuration for `npm run secrets`. Default rules; only downloaded and generated paths are skipped.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Dependencies, caches and build output (all gitignored)"
+paths = ['''(^|/)node_modules/''', '''^\.cache/''', '''^\.git/''', '''^artifacts/''', '''^cache/''', '''^coverage/''', '''^types/''', '''(^|/)\.next/''']

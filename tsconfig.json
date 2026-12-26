@@ -9,5 +9,6 @@
     "allowImportingTsExtensions": true,
     "types": ["node"],
     "verbatimModuleSyntax": true
-  }
+  },
+  "include": ["hardhat.config.ts", "deploy", "prototypes", "scripts", "sim", "test", "artifacts/**/*.d.ts"]
 }

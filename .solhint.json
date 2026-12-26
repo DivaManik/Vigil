@@ -1,0 +1,16 @@
+{
+  "extends": "solhint:recommended",
+  "rules": {
+    "compiler-version": ["error", "^0.8.27"],
+    "func-visibility": ["error", { "ignoreConstructors": true }],
+    "immutable-vars-naming": "off",
+    "not-rely-on-time": "off",
+    "use-natspec": "off",
+    "gas-indexed-events": "off",
+    "gas-small-strings": "off",
+    "gas-strict-inequalities": "off",
+    "gas-increment-by-one": "off",
+    "import-path-check": "off",
+    "one-contract-per-file": "off"
+  }
+}

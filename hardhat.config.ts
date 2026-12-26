@@ -11,6 +11,10 @@ export default defineConfig({
       optimizer: { enabled: true, runs: 200 },
     },
   },
+  // Coverage is reported for the product contracts. Test sources (test/**/*.sol, which holds the
+  // mocks used only by tests) are never instrumented by Hardhat; the gate prototypes are left out here.
+  coverage: { skipFiles: ['contracts/prototypes/**'] },
+  test: { solidity: { fuzz: { runs: 1000 } } },
   networks: {
     bscTestnet: {
       type: 'http',

@@ -1,0 +1,12 @@
+.cache
+artifacts
+cache
+coverage
+types
+**/.next
+**/package-lock.json
+*.md
+*.json
+web/src/lib/vigil/rules
+web/next-env.d.ts
+vigil-rahasia-*.md

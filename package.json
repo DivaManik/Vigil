@@ -8,8 +8,20 @@
     "npm": ">=10"
   },
   "scripts": {
+    "setup": "npm ci && npm ci --prefix web",
     "build": "hardhat build",
-    "test": "hardhat test"
+    "test": "npm run test:contracts && npm run test:sim && npm run test:web",
+    "test:contracts": "node scripts/quality/contracts-test.mjs",
+    "test:sim": "npm --prefix sim test",
+    "test:web": "npm --prefix web test",
+    "lint": "npm run lint:ts && npm run lint:sol && npm run typecheck",
+    "lint:ts": "eslint .",
+    "lint:sol": "solhint --disc --max-warnings 0 'contracts/*.sol' 'contracts/interfaces/*.sol'",
+    "typecheck": "hardhat build && tsc -p tsconfig.json && npm --prefix web run typecheck",
+    "format:check": "prettier --check .",
+    "coverage": "node scripts/quality/contracts-test.mjs --coverage",
+    "slither": "node scripts/quality/slither.mjs",
+    "secrets": "node scripts/quality/secrets.mjs"
   },
   "dependencies": {
     "@fhevm/solidity": "0.14.9",
@@ -19,13 +31,21 @@
     "encrypted-types": "0.0.4"
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
     "@fhevm/hardhat-plugin-v3": "0.14.2",
     "@fhevm/sdk": "0.14.9",
     "@nomicfoundation/hardhat-toolbox-viem": "5.0.7",
     "@types/node": "22.20.8",
+    "eslint": "10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1",
     "forge-std": "github:foundry-rs/forge-std#v1.16.2",
+    "globals": "17.15.1",
     "hardhat": "3.25.0",
+    "prettier": "3.10.3",
+    "prettier-plugin-solidity": "2.5.0",
+    "solhint": "6.2.5",
     "typescript": "6.0.3",
+    "typescript-eslint": "8.77.0",
     "viem": "2.58.15"
   },
   "overrides": {
