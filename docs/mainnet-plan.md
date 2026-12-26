@@ -1,0 +1,129 @@
+# Mainnet plan
+
+**Status, 2026-12-26.** Nothing is deployed on mainnet. This is a plan, not a
+commitment. BNB Smart Chain is chain 56.
+
+## What exists today
+
+A read-only dry run on a fork of BSC mainnet: our price source reads TSLAB from the
+Venus ResilientOracle and the calendar matches the NYSE page for that moment
+(`docs/evidence/mainnet-dryrun.json`, script `deploy/mainnet-dryrun.ts`, addresses
+in `contracts/config/bsc-mainnet.json`). The run was on a weekend, so the
+open-market case is not shown. No transaction was sent.
+
+## 1. Zama on BNB mainnet
+
+The Zama Protocol is live on BSC testnet; mainnet is planned for Q1 2027
+([Zama, 2026-12-15](https://www.zama.org/post/zama-is-now-multichain-bringing-confidentiality-to-the-bnb-chain-ecosystem)).
+We wait for it. Then: fill in Zama's mainnet addresses, repeat the gas and HCU
+measurements, and set `demoMode = false`.
+
+## 2. Audit
+
+No audit has been done. Before real funds: an external audit of the vault, the
+price source, the calendar and the sale path, plus static analysis, fuzz and
+invariant tests. Findings are fixed or explained in writing.
+
+## 3. Selling shares in batches
+
+The demo sells to a mock market maker. A real counterparty would see each sale.
+The plan is to collect sales over an epoch and settle their **sum** in one trade.
+
+**Open conflict.** Settling a sum on a public market means decrypting it. That is a
+published pool number and breaks "no pool number is ever published or decrypted"
+and the rule of no public decryption (spec 6.8 item 7). Either the claim is
+reworded for mainnet, or the counterparty must accept encrypted amounts. Not
+decided.
+
+## 4. A real sale route
+
+Candidates: a DEX such as PancakeSwap, or selling bStocks on the spot market. We
+have not checked TSLAB liquidity on either. A real route needs a price limit,
+handling of partial fills, and a plan for hours when the stock market is closed.
+
+## 5. Real savings in place of the mock ledger
+
+| Candidate | Note |
+|---|---|
+| USDT supplied to Venus | on-chain; adds Venus market risk and a public position of the vault |
+| USYC | offered to non-US persons with checks, according to [Circle](https://www.circle.com/blog/circle-usyc-is-now-available-on-bnb-chain) (seen only as a search result) |
+| USDY | for non-US individuals and institutions, further limits apply ([Ondo](https://ondo.finance/usdy)) |
+
+A pooled contract may not be an eligible holder of either fund token. Ask the
+issuer first. The amount moved in and out of an outside product is public.
+
+## 6. Keeper service
+
+Anyone can run the keeper. The spec named Chainlink Automation or Gelato. Both
+need replacing:
+
+- Chainlink Automation is deprecated; Chainlink points to its Runtime Environment
+  ([Automation](https://docs.chain.link/chainlink-automation)), which lists BNB
+  Chain ([networks](https://docs.chain.link/cre/supported-networks-ts)).
+- Gelato Web3 Functions is reported shut down since 2026-03-31. We found this only
+  in other vendors' migration guides, such as
+  [KeeperHub's](https://docs.keeperhub.com/guides/gelato-migration), not in a
+  Gelato notice.
+
+Plan: run our own keeper, keep ticks permissionless, and evaluate a hosted runner.
+
+**Funding.** On mainnet the keeper fund is filled **only** by the 5% share of
+borrower interest. There is no seed. At 0.02 cUSDC a run, one vault ticked every
+5 minutes costs 5.76 cUSDC a day, and the share covers that only with about
+$600,000 borrowed at 7% (D24). Below that, ticks run unpaid and someone, at first
+us, pays the gas. Fee, interval and the fund's size need calibration, and a fee
+should be compared with the real gas cost of a tick.
+
+## 7. Calibration before launch
+
+**Stale-price limit.** Today 2 hours of open market time, **uncalibrated**.
+Calibration means: read the mainnet price every few minutes for several weeks,
+record how long it normally stays unchanged in open sessions, and set the limit
+comfortably above the longest normal gap (D6). The limit is a constructor
+argument.
+
+**Venus price validation.** With a pivot enabled, the ResilientOracle returns the
+main price if it validates against the pivot; otherwise the fallback if it
+validates against the pivot; otherwise the main price if it validates against the
+fallback; otherwise it reverts
+([Venus docs](https://docs-v4.venus.io/technical-reference/reference-oracle/resilient-oracle)).
+"Validates" means `anchor / reported` is inside the lower and upper bounds
+([BoundValidator source](https://github.com/VenusProtocol/oracle/blob/6779e6f80dcf7ed61433633d70b5ee443618b709/contracts/oracles/BoundValidator.sol),
+not compared with the deployed bytecode). For TSLAB the
+[Venus risk page](https://docs-v4.venus.io/risk/resilient-price-oracle) lists main
+Atlas, pivot APRO, no fallback, bounds 0.95 to 1.05. Pages read 2026-12-26. Check
+them again before launch: governance can change them.
+
+**Rate curve.** Borrow 5 / 7 / 12% and lender 3.25 / 4.5 / 7% are starting values.
+Any new set must pass the solvency inequality and tests in [`rates.md`](rates.md).
+Use demand data and the yield of the real savings product.
+
+**Reserve.** The reserve is calibrated by **simulation**: many vaults, price gaps
+at the open, halts, slow keepers and thin sale liquidity, giving the bad debt to
+expect against a 10% share of interest. The current simulation covers one vault and
+is not enough. Decide what capital covers the reserve while it is still small.
+
+## 8. Open design question: auditing the reserve
+
+Nobody can decrypt the reserve (D23), so nobody can show that it is large enough.
+How to audit it without breaking the claim is **not solved**. Ideas, none chosen:
+
+| Idea | Problem |
+|---|---|
+| Let an auditor decrypt it | breaks "nobody can decrypt" |
+| Publish only "reserve is at least X% of debt" (yes or no) | still a decryption; repeated answers leak |
+| Audit the code and the simulation only | proves the rules, not the balance |
+
+## 9. Admin, operations and legal
+
+- Two-step ownership, at least 24 hours delay on changeable constants, pause only
+  for `borrow` and `supply`, no upgradeability (M-12).
+- The calendar ends after 2027 and then reports closed. Deploy a calendar with
+  later years well before; the contracts are immutable, so this needs a migration
+  path that does not exist yet.
+- bStocks have issuer and region restrictions
+  ([Binance FAQ](https://www.binance.com/en/support/faq/detail/f0c03cd6509a4085b4cce1636f16be38),
+  seen only as a search result). Check whether a contract may hold and wrap TSLAB,
+  and take legal advice on lending against it. Vigil is not a licensed product.
+- Operations: [`runbook.md`](runbook.md), monitoring of price flags, ledger and
+  market funding, and a keeper on more than one machine.
