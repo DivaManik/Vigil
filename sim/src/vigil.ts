@@ -407,10 +407,10 @@ export function planTick(v: Vault, market: Market, rules: Rules): Plan {
 
   // Profit lock (D15, D16).
   let lockAmount = 0n;
-  if (safe && open && confirmed && !possiblyStale) {
-    // A vault opened while the price was not usable has no anchor yet: set it, lock nothing.
+  if (open && confirmed && !possiblyStale) {
+    // A vault opened while the price was not usable has no anchor yet: set it, safe or not, lock nothing.
     if (v.anchorPriceCents === 0n) v.anchorPriceCents = priceCents;
-    if (priceCents * BPS >= v.anchorPriceCents * (BPS + LOCK_TRIGGER_BPS[v.trigger])) {
+    if (safe && priceCents * BPS >= v.anchorPriceCents * (BPS + LOCK_TRIGGER_BPS[v.trigger])) {
       const wanted = lockWanted(v.stock, priceCents, v.anchorPriceCents, LOCK_SHARE_BPS[v.share]);
       const headroom = lockHeadroom(v.stock, v.debt, priceCents, hf.target);
       lockAmount = min(min(wanted, headroom), lockRoom(v.savingsShares, netPrice(priceCents, rules), market.shareRoom));

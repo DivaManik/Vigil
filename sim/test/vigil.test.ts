@@ -218,6 +218,26 @@ describe("D16 profit lock limits", () => {
   });
 });
 
+describe("a vault with no anchor yet (vault-spec P3)", () => {
+  const unanchored = () => {
+    const v = openVault({ stock: 100n * SHARE, debt: 9_000n * USD, priceCents: 10_000n });
+    v.anchorPriceCents = 0n;
+    return v;
+  };
+
+  it("takes the price even while the vault is unsafe, and locks nothing", () => {
+    const v = unanchored();
+    assert.equal(tick(v, at(10_000n), rules()).locked, 0n);
+    assert.equal(v.anchorPriceCents, 10_000n);
+  });
+
+  it("stays without one while the market is closed", () => {
+    const v = unanchored();
+    tick(v, at(10_000n, { open: false }), rules());
+    assert.equal(v.anchorPriceCents, 0n);
+  });
+});
+
 describe("D17 bad debt", () => {
   const broke = () => {
     const v = vault(1_000n);
