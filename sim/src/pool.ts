@@ -11,6 +11,11 @@ import {
   type Tiers,
 } from "./rates.ts";
 
+/** D24: keeper pay per completed run and the daily limits, in micro-USD. */
+export const KEEPER_FEE = 20_000n;
+export const KEEPER_DAILY_PER_ADDRESS = 5_000_000n;
+export const KEEPER_DAILY_TOTAL = 50_000_000n;
+
 export interface PoolConfig {
   tiers: Tiers;
   cmp: Comparison;
@@ -43,6 +48,8 @@ export class Pool {
   private lenderAcc = 0n;
   private borrowers = new Map<string, Account>();
   private lenders = new Map<string, Account>();
+  /** Runs counted toward the daily limits, per "day" and per "day address". */
+  private runs = new Map<string, bigint>();
   private config: PoolConfig;
 
   constructor(config: PoolConfig) {
@@ -120,6 +127,26 @@ export class Pool {
     this.supplied += interest;
     this.mark(account, this.lenderAcc);
     this.refresh();
+  }
+
+  /** Testnet only: a labelled demo seed. On mainnet the fund fills only from the 5% share. */
+  seedKeeper(amount: bigint): void {
+    this.keeper += amount;
+    this.cash += amount;
+  }
+
+  /** The limits count every completed run, because whether it was paid is secret in the contract. */
+  payKeeper(who: string, day: bigint): bigint {
+    const total = this.runs.get(`${day}`) ?? 0n;
+    const own = this.runs.get(`${day} ${who}`) ?? 0n;
+    // A run past the address limit is not paid, so it does not use up the total.
+    if (own < KEEPER_DAILY_PER_ADDRESS / KEEPER_FEE) this.runs.set(`${day}`, total + 1n);
+    this.runs.set(`${day} ${who}`, own + 1n);
+    const within = own < KEEPER_DAILY_PER_ADDRESS / KEEPER_FEE && total < KEEPER_DAILY_TOTAL / KEEPER_FEE;
+    const fee = within && this.keeper >= KEEPER_FEE && this.cash >= KEEPER_FEE ? KEEPER_FEE : 0n;
+    this.keeper -= fee;
+    this.cash -= fee;
+    return fee;
   }
 
   debtOf(who: string): bigint {

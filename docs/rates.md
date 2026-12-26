@@ -184,7 +184,7 @@ also shows that the "as written" timing ends insolvent on the same code.
 - **Cash is not guaranteed.** Solvent does not mean liquid: `withdrawSupply` pays
   `min(amount, balance, cash)`.
 - **A tick split over transactions.** Refreshing the rate has to happen in every
-  transaction that changes totals (`docs/vault-spec.md` C21).
+  transaction that changes totals (`docs/vault-spec.md` section 2).
 
 ## The privacy leak (D11)
 
@@ -194,8 +194,9 @@ Leak: a participant who moves enough of their own money can learn whether use of
 the pool is above 50% or 80%, and with many probing transactions, estimate the
 totals. Each probe is a visible, paid transaction.
 
-The claim still has to be squared with the admin's permission to decrypt the
-reserve and keeper funds (`docs/vault-spec.md` C9).
+No admin may decrypt the reserve or keeper funds either (D23). The reserve is
+calibrated by simulation; how to audit it without breaking the claim is an open
+design question for `docs/mainnet-plan.md`.
 
 ## How spec v3 differs
 

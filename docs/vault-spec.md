@@ -1,12 +1,10 @@
 # Vault order of steps
 
 For the `VigilVault` contract. Applies spec v3 sections 6.2 to 6.7 as changed by
-`docs/decisions.md` (D1 to D19). `sim/src/vigil.ts` and `sim/src/pool.ts` compute
+`docs/decisions.md` (D1 to D26). `sim/src/vigil.ts` and `sim/src/pool.ts` compute
 the same arithmetic in plaintext, for the equivalence test T-24.
 
-Things that are **not decided** are marked **[C*n*]** and listed at the end. Where
-a step needs an answer to be written at all, a proposed default is given and
-labelled so. Confirm these before building on them.
+Every point that was open is decided. One gap found afterwards is in section 7.
 
 ## 1. Units and state
 
@@ -23,8 +21,10 @@ labelled so. Confirm these before building on them.
 
 Constants: `LT = 7000`, `MAX_SELL = 500`, `EMERGENCY_HF = 10500`,
 `DIV = 10000 * 31536000 = 315_360_000_000`,
-`cooldown = demoMode ? 120 : 1800`, `spread` = market-maker discount in bps (public,
-value not fixed [C12]).
+`cooldown = demoMode ? 120 : 1800`, `SPREAD = 50` (the market maker buys at
+oracle price minus 50 bps), `MAX_PLAN_AGE = 120` s, `MAX_PLAN_DRIFT = 200` bps,
+`KEEPER_FEE = 20_000` (0.02 cUSDC), daily limits `5_000_000` per address and
+`50_000_000` in total.
 
 Per caution choice (`select` on the encrypted choice):
 
@@ -38,10 +38,10 @@ Lock trigger `{11000, 12000, 13000}` (price multiple in bps), lock share
 `{2000, 3000, 5000}`.
 
 Position: `open`, `stock`, `debt`, `savingsShares`, `anchorPrice`, `lastSellAt`,
-`borrowSnap`, three choices, `lastAction`, `lastTick`.
+`borrowSnap`, `version`, `phase`, the plan (4.1), three choices, `lastAction`, `lastTick`.
 Lender: `balance`, `lenderSnap`.
 Pool: `totalDebt`, `totalSupplied`, `reserveFund`, `keeperFund`, `poolShares`
-(all pool cash, held in the savings ledger [C10]), `borrowApr`, `lenderApr`,
+(all pool cash, held in the savings ledger), `borrowApr`, `lenderApr`,
 `borrowAcc`, `lenderAcc`, `lastCheckpoint` (public).
 
 At deployment: `borrowApr = 500`, `lenderApr = 325`, accumulators 0,
@@ -54,18 +54,22 @@ Never add two user-controlled encrypted amounts before range-checking them
 
 ## 2. Rules that hold everywhere
 
-- Every owner call below that touches a position also bumps its `version` and
-  cancels a pending tick plan (4.1).
+- Every owner call below that touches a position bumps its `version`. That cancels
+  only the profit lock of a pending plan, **never a sale** (4.1, D20).
 - Every transaction that changes pool totals runs CHECKPOINT first and
-  REFRESH_RATE last [C21].
+  REFRESH_RATE last.
+- **No admin or other account may decrypt any pool value** (D23): no
+  `FHE.allow` of `totalDebt`, `totalSupplied`, `reserveFund`, `keeperFund` or
+  `poolShares` to anyone but the vault (and the ledger where it must use a handle).
+  The current rates are allowed to the account being touched, as before.
 - Branch with `if` only on **public** values (price, flags, calendar, time,
   `demoMode`). Everything that depends on an encrypted value uses `FHE.select`.
 - Token and ledger calls happen whether the amount is zero or not, so events and
   calls do not show what was done.
 - After any token transfer use the **returned** amount. A short balance moves 0.
 - A refused amount becomes 0; the transaction succeeds.
-- Every new handle: `allowThis` plus `allow(owner)`; pool handles as in spec 6.4.
-  The current rate is allowed to the account being touched.
+- Every new position handle: `allowThis` plus `allow(owner)`; lender balances the
+  same for the lender.
 - Pause blocks only `borrow` and `supply`.
 
 ### Price flags per step
@@ -73,13 +77,14 @@ Never add two user-controlled encrypted amounts before range-checking them
 | Step | `valid` | `confirmed` | not `possiblyStale` | market |
 |---|---|---|---|---|
 | accrual, rate refresh, `repay`, `supply`, `withdrawSupply` | | | | |
-| `deposit`: update anchor [C6] | yes | yes | | |
+| `deposit`: update anchor | yes | yes | | |
 | tick layer 1 (savings) | yes | | | any |
 | tick layers 2 and 3 (sell) | yes | yes | (if stale: cap and cooldown apply to layer 3) | open |
 | tick profit lock | yes | yes | yes | open |
 | tick bad-debt cover | yes | yes | | open |
 | `borrow` | yes | yes | yes | open and not `inPreCloseWindow()` |
-| `withdrawStock` [C8] | yes | yes | yes | |
+| `withdrawStock` with debt | yes | yes | yes | any |
+| `withdrawStock` with zero debt | | | | any |
 
 ## 3. Building blocks
 
@@ -126,85 +131,105 @@ lenderApr = select(b2,  700, select(b1, 450, 325))
 `floor(a * 1e9 / I)` shares. Removing amount `a` burns
 `select(a == value, shares, ceil(a * 1e9 / I))`, so a full withdrawal leaves no
 dust. `TBillLedger` is not written yet; it needs exactly this interface, an index
-that compounds, and real funds behind the yield [C13].
+that compounds, and real funds behind the yield: deployment pre-funds it.
 
 **Pool cash** = `floor(poolShares * I / 1e9)`.
 
 ## 4. tick
 
 One tick does not fit in one transaction (gate G4). It is a sequence of
-**phases**, one transaction each, per position. The current grouping is below;
-**the boundaries may still move** with the HCU measurement [C1]. Whatever the
-grouping, the rules in 4.1 and 4.2 hold. All phases are permissionless and never
-paused.
+**phases**, one transaction each, per position. All are permissionless and never
+paused. **The boundaries may still move with the final G4 result.** To keep that
+easy, write each step as an internal function and let the external phase calls only
+combine them.
 
-| Phase | Call | Steps | Moves tokens or balances |
-|---|---|---|---|
-| 1 accrue | `tickAccrue(user)` | P1 | accrual only |
-| 2 defend | `tickDefend(user)` | P2: layer 1, sale plan | layer 1 (savings to debt) |
-| 3 lock plan | `tickLockPlan(user)` | P3 | nothing |
-| 4 execute and finish | `tickSettle(user)` | P4: sale, bad debt, code, keeper pay | yes |
+| Step group | Current phase | Call | Moves tokens or balances | May it move to another phase? |
+|---|---|---|---|---|
+| accrue (P1) | 1 | `tickAccrue(user)` | accrual | first |
+| layer 1 and sale plan (P2) | 2 | `tickDefend(user)` | savings to debt | yes, after P1 |
+| lock plan (P3) | 3 | `tickLockPlan(user)` | nothing | yes, after P2 |
+| **re-check and sale** (P4a) | 4 | `tickSettle(user)` | yes | **must stay in one transaction** |
+| bad debt, code, keeper pay (P4b) | 4 | `tickSettle(user)` | yes | yes, after P4a |
+
+The one fixed rule: **the re-check of the vault and the transfer that sells happen
+in the same transaction.** An owner call between them would otherwise be ignored.
+If P4a does not fit the limit, move work out of it, not the re-check.
 
 ### 4.1 Phase state
 
-Per position, public: `version` (uint32), `phase` (0 idle, 1 accrued, 2 defended,
-3 lock planned), and the plan's `version`, `price`, `valid`, `confirmed`,
+Per position, public: `version` (uint32), `phase` (0 idle, then the last
+completed phase), and the plan's `version`, `price`, `confirmed`,
 `possiblyStale`, `open`, `strict`, `startedAt`.
-Per position, encrypted: the plan values (`safe`, `uncapped`, `sellAmount`,
-`lockAmount`, `safeDef`, `stillUnsafe`) and `paidSinceCode` (ebool: savings were
-used since the last recorded code).
+Per position, encrypted: the plan values (`safeDef`, `uncapped`, `sellAmount`,
+`lockAmount`) and `paidSinceCode` (ebool: savings were used since the last
+recorded code).
 
-**Owner calls win.** `borrow`, `repay`, `deposit`, `withdrawStock` and choice
-changes never look at `phase`. Each one bumps `version` and sets `phase = 0`,
-which cancels the pending plan. This happens even when the encrypted amount turns
-out to be 0, which the contract cannot know.
+**Owner calls (D20).** `borrow`, `repay`, `deposit`, `withdrawStock` and choice
+changes never look at `phase`, never change it and never cancel a sale. Each bumps
+`version`. A version that differs from the plan's sets the **lock** amount to 0, a
+public check. The sale is re-checked against the vault as it then is.
 
-**A plan is stale** when any of these is true:
+**A plan is stale** (D25) when any of these is true:
 
-- `plan.version != pos.version`
-- `now - plan.startedAt > MAX_PLAN_AGE` (proposed 120 s [C19])
+- `now - plan.startedAt > 120` seconds
 - `priceSource.peek()` says not `valid`
-- the plan allowed a sale or lock (`open && confirmed`) and now the market is
-  closed or the price is unconfirmed
-- `possiblyStale` is set now and was not when the plan was made
+- `open && confirmed` now differs from what it was for the plan
+- `possiblyStale` is set now and was not for the plan
 - `strictTargetActive()` differs from `plan.strict`
-- the price moved more than `MAX_PLAN_DRIFT` from `plan.price` (proposed 100 bps
-  [C19])
+- the price differs from `plan.price` by more than 200 bps
+
+Owner calls are not in this list.
 
 **Who may call what.**
 
-- Phase *n* (2 to 4) requires `phase == n - 1` and a plan that is not stale,
-  otherwise it reverts. Nothing is ever sold on an old plan.
-- `tickAccrue` requires `phase == 0` **or** a stale plan. It starts a new plan.
-  A keeper therefore cannot restart another keeper's fresh plan, only continue it.
-- Each phase advances `phase`, so two keepers cannot run the same phase twice:
-  the second call reverts.
-- Any keeper may continue or restart. An abandoned plan locks nothing: owner,
-  lender and pool calls ignore it, and it expires after `MAX_PLAN_AGE`.
+- A later phase requires the previous phase and a plan that is not stale,
+  otherwise it reverts. Nothing is sold on an old plan.
+- `tickAccrue` requires `phase == 0` **or** a stale plan. It starts a new plan. A
+  keeper therefore cannot restart another keeper's fresh plan, only continue it.
+- Each phase advances `phase`, so two keepers cannot run the same phase twice.
+- Any keeper may continue or restart. An abandoned plan locks nothing.
 
-**Keeper pay** is due once per completed tick, in phase 4, to its sender. Cancelled
-and expired plans pay nothing [C20].
+**Keeper pay** is due once per completed tick, to the sender of the last phase.
+Expired plans pay nothing.
 
-**Restarts are safe.** Nothing is sold before phase 4. Layer 1 runs in phase 2
-against the current debt, so running it again after a restart only pays what is
-still needed. `lastSellAt` changes only when a sale executes.
+**Restarts are safe.** Nothing is sold before the last phase. Layer 1 runs against
+the current debt, so running it again only pays what is still needed.
+`lastSellAt` changes only when a sale executes.
 
-### 4.2 What an observer learns
+### 4.2 Who can stop, delay or enlarge a sale
+
+| Actor | What they can do | Limit |
+|---|---|---|
+| Owner | Stop it by making the vault safe (repay, deposit, or a choice whose guard the vault already meets) | That is the point. Every guard is at least 1.4 |
+| Owner | Shrink an emergency sale to the 5% cap by lifting HF to 1.05 or more | Needs a real repayment or deposit |
+| Owner | Cannot enlarge it | The planned amount is the ceiling. `borrow` only succeeds if health ends at the target or better, `withdrawStock` likewise |
+| Owner | Small repeated calls | No effect on the sale |
+| Any keeper | Delay: start a plan at a moment when nothing needs selling | At most 120 s, then anyone restarts. It cannot be restarted while fresh, so it cannot be held longer |
+| Any keeper | Choose the price inside the 200 bps band at which it settles | The amount never exceeds the plan; proceeds move with the price |
+| Any keeper | Take the fee by sending only the last phase | No effect on the sale |
+| Anyone, testnet only | Expire plans by switching the demo price or session | `demoMode` only; mainnet cannot |
+| Anyone | Use up the daily keeper limits | Ticks still run, unpaid |
+| The market | A move over 200 bps within 120 s expires the plan | The next tick plans on the new price. In a very fast market a plan can expire more than once |
+| The market maker | Pays 0 if it lacks cUSDC while the shares still move | Deployment keeps it funded, and it accepts calls only from the vault |
+
+A repay that leaves the vault just below the guard does not shrink the planned
+sale. It stays at or below the plan and never takes more than clears the debt.
+
+### 4.3 What an observer learns
 
 Visible: which positions are ticked, the time and sender of every phase, the
-public price, flags and session, whether a plan was completed, cancelled or
-expired, and the owner call that cancelled it (visible anyway).
+public price, flags and session, whether a plan was completed or expired, and
+owner calls (visible anyway).
 
 Not visible: anything about the position. To keep it that way:
 
 - every position goes through **the same phases with the same calls**, whether or
   not anything happens: zero transfers to the market, zero ledger moves, zero
   keeper fee are still made;
-- a phase may skip work only on **public** values, which are the same for every
-  position at that moment;
+- a phase may skip work only on **public** values (price, flags, session, version);
 - no phase reverts, or returns early, because of an encrypted value.
 
-### 4.3 The phases
+### 4.4 The phases
 
 **P1, accrue**
 
@@ -213,13 +238,13 @@ require pos.open && (phase == 0 || planIsStale)
 (price, valid, confirmed, stale) = priceSource.read()
 CHECKPOINT; ACCRUE_BORROWER(p)                 // needs no price
 REFRESH_RATE
-if !valid: lastAction = 0; phase = 0; stop     // [C11]
+if !valid: lastAction = 0; phase = 0; stop     // no keeper pay
 store plan: version, price, flags, open = calendar.isOpen(),
             strict = calendar.strictTargetActive(), startedAt = now
 phase = 1
 ```
 
-**P2, defend** (uses the plan's price and flags)
+**P2, layer 1 and sale plan** (uses the plan's price and flags)
 
 ```
 CHECKPOINT
@@ -240,10 +265,10 @@ paidSinceCode = paidSinceCode || pay > 0
 rest  = select(safe, 0, need - pay)
 
 // layers 2 and 3: plan only (D12, D13); 0 unless open && confirmed
-net       = floor(price * (10000 - spread) / 10000)              // public
+net       = floor(price * (10000 - 50) / 10000)                  // public
 factor_c  = ceil(T_c * 100 * 1e6 / (T_c * net - 7000 * price))   // public, per choice
 want      = min(ceil(rest * select(factor_c) / 1e6), p.stock)
-emergency = w < p.debt * 10500                                   // debt after layer 1 [C18]
+emergency = w < p.debt * 10500                                   // debt AFTER layer 1
 uncapped  = stale ? false : emergency                            // D4, stale is public
 cooled    = p.lastSellAt <= now - cooldown                       // enc vs scalar
 cap       = floor(p.stock * 500 / 10000)
@@ -254,11 +279,11 @@ REFRESH_RATE
 phase = 2
 ```
 
-**P3, lock plan** (D15, D16). Lock values are 0 unless `open && confirmed && !stale`.
+**P3, lock plan** (D15, D16). The lock amount is 0 unless
+`open && confirmed && !stale` and `pos.version == plan.version`.
 
 ```
-stillUnsafe = w < p.debt * guard               // debt after layer 1 [C3]
-p.anchorPrice = select(p.anchorPrice == 0, price, p.anchorPrice)          // [C6]
+p.anchorPrice = select(p.anchorPrice == 0, price, p.anchorPrice)   // a zero anchor is set, nothing locked
 up     = safe && p.anchorPrice <= select(floor(price * 10000 / k)),
                                   k in {11000, 12000, 13000}
 gain   = floor(p.stock * (price - min(p.anchorPrice, price)) / 100)
@@ -269,72 +294,116 @@ lockAmount = floor(lockV * 100 / price)
 phase = 3
 ```
 
-`safe` implies `pay = 0` and `sellAmount = 0`, so `value` and `p.stock` are still
-current. At most one of `sellAmount` and `lockAmount` is non-zero.
-
-**P4, execute and finish**
+**P4a, re-check and sale** (D20). Uses the **current** price, stock, debt and
+choice. One transaction.
 
 ```
 CHECKPOINT
-price = current price; net = floor(price * (10000 - spread) / 10000)      // within MAX_PLAN_DRIFT
-amount = select(safe, lockAmount, sellAmount)
+price = current price; net = floor(price * 9950 / 10000)          // within 200 bps of the plan
+value = floor(p.stock * price / 100);  w = value * 7000
+safe  = w >= p.debt * (plan.strict ? select(Fw) : select(Fd))
+
+stillUncapped = uncapped && w < p.debt * 10500                    // never widens the plan
+allowed = select(stillUncapped, p.stock,
+            select(p.lastSellAt <= now - cooldown, floor(p.stock * 500 / 10000), 0))
+clears  = ceil(p.debt * 100 / net)                                // shares that repay all debt
+sell    = select(safe, 0, min(sellAmount, allowed, clears))       // allowed <= p.stock
+
+lockOk  = pos.version == plan.version && price >= plan.price      // public
+lock    = lockOk ? select(safe, min(lockAmount, p.stock), 0) : 0
+amount  = select(safe, lock, sell)
+
 moved  = cTSLAB transfer of amount to the market
-paid   = market pays floor(moved * net / 100)                              // [C14]
+paid   = market pays floor(moved * net / 100)
 repaid = select(safe, 0, min(paid, p.debt))
 p.stock -= moved
 p.debt  -= repaid;  totalDebt -= repaid;  repaid goes to poolShares
 p.savingsShares += floor((paid - repaid) * 1e9 / I)
 sold   = !safe && moved > 0
 locked = safe && moved > 0
-p.lastSellAt  = select(sold, now, p.lastSellAt)                            // [C15]
-p.anchorPrice = select(locked, price, p.anchorPrice)                       // [C7]
+p.lastSellAt  = select(sold, now, p.lastSellAt)                   // an emergency sale restarts it too
+p.anchorPrice = select(locked, price, p.anchorPrice)
+```
 
+`sell` can be below the plan and never above it. The lock needs a price at or
+above the planned one so that the health limit computed in P3 still holds.
+
+**P4b, bad debt, action code, keeper pay, finish**
+
+```
 // bad debt (D17), only if open && confirmed
 none   = p.stock == 0 && p.savingsShares == 0
 cover  = select(none, min(p.debt, reserveFund), 0)
-p.debt -= cover;  totalDebt -= cover;  reserveFund -= cover     // no tokens move
+p.debt -= cover;  totalDebt -= cover;  reserveFund -= cover       // no tokens move
 
-// action code (D18)
-p.lastAction = select(sold,          select(uncapped, 5, 4),
-               select(stillUnsafe,   6,                                   // [C3]
+// action code (D21): priority 5, 4, then 6 or 7, then 3 or 2, then 1
+w2          = floor(p.stock * price / 100) * 7000
+unsafeNow   = w2 < p.debt * (plan.strict ? select(Fw) : select(Fd))
+belowDefend = w2 < p.debt * select(Fd)
+waitCode    = calendar.isOpen() ? 7 : select(belowDefend, 6, 7)
+p.lastAction = select(sold,          select(stillUncapped, 5, 4),
+               select(unsafeNow,     waitCode,
                select(paidSinceCode, select(safeDef, strict ? 3 : 2, 2),
                select(locked,        1, 0))))
 paidSinceCode = false
 
-// keeper pay (F-18)
-fee = select(keeperFund >= FEE, FEE, 0), within public daily limits counted per attempt
-take fee from poolShares, subtract from keeperFund, transfer to msg.sender   // [C12]
+// keeper pay (D24)
+day      = block.timestamp / 86400                                // UTC, public counters
+eligible = runs[day][msg.sender] < 250                            // 5 cUSDC / 0.02
+runs[day][msg.sender] += 1
+if eligible: eligible = totalRuns[day] < 2500; totalRuns[day] += 1  // 50 cUSDC
+fee = eligible ? select(keeperFund >= KEEPER_FEE, KEEPER_FEE, 0) : 0
+take fee from poolShares, subtract from keeperFund, transfer to msg.sender (also when 0)
 
 lastTick = now; REFRESH_RATE; allow handles; emit Ticked
 phase = 0
 ```
 
-The 10% and 5% of interest may instead be collected in an encrypted
-`pendingInterest` at accrual and split by a separate permissionless call, as the
-gate prototype does. The floors then apply to the sum, not to each accrual, and
-`reserveFund` lags until that call.
+The limits count completed runs, since whether a run was paid is secret. If
+phases are regrouped, `sold`, `locked` and `stillUncapped` must be stored for
+P4b, and an owner call between P4a and P4b is harmless: nothing more is sold.
+
+The 10% and 5% of interest may be collected in an encrypted `pendingInterest` at
+accrual and split by a separate permissionless call, as the gate prototype does.
+The floors then apply to the sum and `reserveFund` lags until that call.
 
 Between phases, layer 1 and the sale lower the debt without accruing the seconds
-since phase 1. The amount is bounded by `MAX_PLAN_AGE` and comes out of the
-buffer.
+since P1. The amount is bounded by 120 seconds and comes out of the buffer.
 
-### 4.4 Invariants that must hold between phases
+Where the gate prototype differs (emergency judged before layer 1, code 6
+condition, rounding of the lock limit, rate refresh only at the end, fee of 0.01),
+this document is the rule.
 
-"Between phases" means after every single transaction, including one whose plan
-is never completed. Numbers are spec 6.8.
+### 4.5 Action codes and their text
+
+| Code | When | Text on `/history` |
+|---|---|---|
+| 0 | Nothing to do | "All safe." |
+| 1 | Profit lock | "Price rose — part of the gain was saved." |
+| 2 | Debt reduced from savings | "Price fell — debt reduced from savings." |
+| 3 | Same, only because of the strict target (D5) | "Long market close ahead or under way — vault made safer." |
+| 4 | Capped sale | "Savings short — a small slice of shares sold while the market is open." |
+| 5 | Emergency sale | "Emergency — shares sold to bring the vault back to safety, no penalty." |
+| 6 | Below the normal defend health **and** the market is closed | "Danger — not enough savings and the market is closed." |
+| 7 | Any other unsafe vault that must wait | "Not at target yet — the guardian will act as soon as the rules allow." |
+
+### 4.6 Invariants that must hold between phases
+
+"Between phases" means after every single transaction, including one whose plan is
+never completed. Numbers are spec 6.8.
 
 | 6.8 | Between phases |
 |---|---|
-| 1 | No phase sends anything to `msg.sender` except phase 4's keeper fee |
-| 2 | After phase 2, `stock` is unchanged; only savings, debt and pool values moved |
-| 3 | Shares move only in phase 4, only if the market is open **then**; 5% cap and emergency rule as planned on the same `stock` |
-| 4 | No phase raises debt except the accrual in phase 1 |
+| 1 | No phase sends anything to `msg.sender` except the keeper fee of the last one |
+| 2 | Layer 1 leaves `stock` unchanged; only savings, debt and pool values move |
+| 3 | Shares move only in P4a, only with the market open then; at most 5% of the current stock unless HF < 1.05 then |
+| 4 | No phase raises debt except the accrual in P1 |
 | 5, 6 | Phases never borrow or change choices |
 | 7 | No phase makes anything publicly decryptable, plan values included |
 | 8 | pool cash + sum(debt) >= lender balances + reserve + keeper fund |
-| 9 | The reserve pays only in phase 4; lender balances are never written down |
-| 11 | An invalid price stops at phase 1 or makes the plan stale; no sale |
-| 12 | Pause does not stop any phase or any owner call that cancels a plan |
+| 9 | The reserve pays only in P4b; lender balances are never written down |
+| 11 | An invalid price stops at P1 or makes the plan stale; no sale |
+| 12 | Pause does not stop any phase or any owner call |
 
 And, added by the split: `totalDebt` equals the sum of position debts; a plan is
 completed at most once; `keeperFund` drops at most once per plan; `phase != 0`
@@ -342,28 +411,39 @@ never makes an owner, lender or pool call fail.
 
 **Tests**
 
-- Interrupt after phase 1, 2 and 3 (stop calling): check the table above, then
-  for each of `repay`, `deposit`, `withdrawStock`, choice change and `borrow`:
-  the call works, `version` rises, the next phase reverts, `tickAccrue` restarts.
-- Interrupt after phase 1, 2 and 3, then continue with a **different** keeper:
-  same result as an uninterrupted tick.
-- Interrupt after each phase, wait past `MAX_PLAN_AGE`: the next phase reverts,
-  `tickAccrue` restarts, nothing was sold.
-- After each phase, change one stale condition at a time (price invalid,
-  unconfirmed, drifted, market closed, strict switched, `possiblyStale` set).
+- **Required (D20):** an unsafe vault has a pending sale; the owner calls `repay`
+  with tiny amounts between every phase, many times. The tick completes, shares are
+  sold, no more than planned, than 5% (or the emergency amount), than the stock, or
+  than clears the debt.
+- Same with `deposit`, `borrow` (moves 0), and choice changes.
+- Owner makes the vault safe before the last phase: nothing is sold.
+- Owner lifts an emergency above 1.05: the sale is capped at 5%, or 0 during the
+  cooldown with code 7.
+- Any owner call cancels a pending lock; a lower price at settlement does too.
+- Interrupt after each phase, continue with a **different** keeper: same result.
+- Interrupt after each phase, wait 121 s: the next phase reverts, `tickAccrue`
+  restarts, nothing was sold.
+- After each phase, change one stale condition at a time: price invalid,
+  unconfirmed or confirmed again, moved 201 bps (200 is allowed), market opened or
+  closed, strict switched, `possiblyStale` set.
 - Call each phase twice, and `tickAccrue` on a fresh plan: all revert.
-- Restart after layer 1 paid: savings are not used twice beyond the need, and the
-  code of the completed tick is 2 or 3 even if the second plan paid nothing.
+- Restart after layer 1 paid: savings are not used beyond the need, and the code
+  of the completed tick is 2 or 3 even if the second plan paid nothing.
 - Same position, safe and unsafe cases: identical call trace, events and token
   calls in every phase.
-- Keeper fee: paid once for a completed tick, never for a cancelled one.
+- One test per code 0 to 7.
+- Keeper fee: once per completed tick, 0.02; 251st run of one address and 2501st
+  run of the day unpaid; empty fund pays 0 and the tick still completes.
+
+`sim/test/phases.test.ts` holds the plaintext versions of the sale, lock, expiry,
+code and withdrawal cases.
 
 ## 5. Owner and lender calls
 
 ### openVault(encChoices)
 
 `CHECKPOINT`; set all amounts, `anchorPrice` and `lastSellAt` to 0;
-`borrowSnap = borrowAcc`; store choices (an index above 2 falls to Balanced
+`borrowSnap = borrowAcc`; `version = 0`, `phase = 0`; store choices (an index above 2 falls to Balanced
 through the `select` default); `REFRESH_RATE`. Revert if already open.
 Changing choices later: owner only, `CHECKPOINT`, `ACCRUE_BORROWER`, store,
 `REFRESH_RATE`.
@@ -377,7 +457,7 @@ CHECKPOINT; ACCRUE_BORROWER
 (price, valid, confirmed, stale) = priceSource.read()
 amt   = select(amount <= 1e10 - min(p.stock, 1e10), amount, 0)     // 10,000 shares
 moved = cTSLAB confidentialTransferFrom(owner, vault, amt)
-if valid && confirmed:                                              // [C6]
+if valid && confirmed:                                              // a deposit itself never needs a price
     p.anchorPrice = select(moved > 0, max(p.anchorPrice, price), p.anchorPrice)
 p.stock += moved
 REFRESH_RATE
@@ -420,17 +500,22 @@ REFRESH_RATE
 
 ### withdrawStock(encAmount)
 
-The safety limit is **not decided** [C8]. Proposed: the same health as a new loan.
+Keeps the target health of the chosen caution (D22). Works while the market is
+closed. **Never reverts because of the price.**
 
 ```
 (price, valid, confirmed, stale) = priceSource.read()
-require valid && confirmed && !stale
+usable = valid && confirmed && !stale                               // public
 CHECKPOINT; ACCRUE_BORROWER
-after = floor((p.stock - min(amount, p.stock)) * price / 100)
-ok    = amount <= p.stock && p.debt * select(T) <= after * 7000     // euint128
-out   = select(ok, amount, 0)
+if usable:
+    after = floor((p.stock - min(amount, p.stock)) * price / 100)
+    safe  = p.debt * select(T) <= after * 7000                      // euint128
+else:
+    safe  = p.debt == 0                                             // only a debt-free owner gets shares out
+out   = select(amount <= p.stock && safe, amount, 0)
 moved = cTSLAB transfer to owner
 p.stock -= moved
+version++
 REFRESH_RATE
 ```
 
@@ -463,6 +548,13 @@ REFRESH_RATE
 
 Permissionless: `CHECKPOINT; ACCRUE_LENDER; REFRESH_RATE`.
 
+### seedKeeperFund(encAmount)
+
+Only when `demoMode`; on mainnet the fund fills only from the 5% share. Pull cUSDC
+from the caller; `keeperFund += moved`; `moved` goes to `poolShares`. The testnet
+deployment seeds about 20 mock cUSDC, labelled "demo seed" in
+`docs/evidence/testnet-run.json` and on `/mainnet`.
+
 ## 6. Solvency check (T-27, mock decryption)
 
 ```
@@ -471,29 +563,14 @@ pool cash + sum(debt) >= sum(lender balances) + reserveFund + keeperFund
 
 The difference is the unbooked buffer (D10). It must never be negative.
 
-## 7. Not decided, or in conflict
+## 7. Open items
 
-| # | Issue | What this document does |
-|---|---|---|
-| C1 | A tick does not fit in one transaction. Reported by the gate worker (not measured here): four transactions, limits 20M total and 5M depth per transaction, defend at 4.88M depth; a cheaper variant is being measured. If it still does not fit, D7 says to drop to two tiers first; which two is not defined. | Four phases, boundaries may move |
-| C2 | **D13 with D18.** While the cooldown runs, an unsafe vault has nothing that can be sold, so the next keeper run writes 6 over the 4 it just wrote. The text for 6 says the market is closed, which is false then. A new code for "waiting before the next sale", or keeping the previous code, would fix it. | Writes 6, as D18 reads |
-| C3 | **D18.** Savings can pay part of the need and leave the vault unsafe with nothing to sell: both "3 or 2" and "6" apply. | 6 wins |
-| C4 | **D18 with D5.** Over a weekend a vault between the defend and weekend health, without savings, shows 6 ("Danger") although it is above the normal threshold. | Writes 6 |
-| C5 | **D18 with D2.** An unconfirmed price blocks the sale, so 6 appears with a text about savings and a closed market. | Writes 6 |
-| C6 | **D15** does not say which price flags a deposit needs. Requiring a confirmed price for the deposit itself would block adding collateral during a crash. A vault funded while the price is unusable has no anchor, and a zero anchor would lock a share of the whole position. | Deposit always works; anchor updates only on a confirmed price; a zero anchor is set, without locking, at the next lock check |
-| C7 | **D15 with D16.** When the health limit cuts a lock short, "the anchor becomes the current price" gives up the unlocked part of the gain. | Anchor moves if anything was sold |
-| C8 | **`withdrawStock` has no health limit** in the spec or the decisions, and no rule for a closed market. With a looser limit than D14 a user could borrow and then withdraw past the borrow limit. It is also blocked by an unusable price even with no debt, since the contract cannot know the debt is zero. | Proposed: target health, market may be closed |
-| C9 | **D11's claim** "no pool number is ever published or decrypted" conflicts with spec 6.4 and 8, where the admin may decrypt `reserveFund` and `keeperFund`. Either remove that permission or narrow the claim. | Nothing |
-| C10 | **Spec 6.7** puts `totalSupplied - totalDebt` in the ledger. With the surplus kept in the pool (D10) the cash is larger than that. | All pool cash is held as `poolShares` |
-| C11 | Spec 6.6 returns before accrual on a bad price; D7 puts the checkpoint first. Whether a keeper is paid for such a tick is not said. | Accrue, then stop; no pay |
-| C12 | Market-maker spread, keeper fee and daily limits have no values. | Parameters |
-| C13 | The ledger yield of a mock has no source of funds. | Deployment must pre-fund it |
-| C14 | If `DemoMarketMaker` lacks cUSDC, its payment moves 0 while the shares are already gone. It cannot revert on an encrypted amount. | Deployment must keep it funded; consider paying first |
-| C15 | **D13** does not say whether an emergency sale restarts the cooldown. | It does |
-| C16 | **D17.** If the reserve is smaller than the bad debt, the rest stays on the books, keeps accruing, and is counted as pool income and split. Lenders are never written down. | Nothing; the buffer absorbs it on paper only |
-| C17 | `lastSellAt` must be encrypted, so the demo countdown of D13 can be shown only to the owner after decryption. | Owner only |
-| C18 | The gate prototype differs from this order: it judges `emergency` on the debt **before** layer 1 (spec 6.6 reads the debt after it), so savings that pay part of the need can still allow an uncapped sale; it sets code 6 when the need is not met rather than when the vault is below the guard health; and it rounds the lock's health limit down. Doing it as written here adds depth to the defend step. | The rules above |
-| C19 | `MAX_PLAN_AGE` and `MAX_PLAN_DRIFT` are not decided. A tight drift limit can keep a tick from completing exactly when the price moves fast; a loose one sizes the sale on an old price. | 120 s and 100 bps, as parameters |
-| C20 | Only the sender of phase 4 is paid. Another keeper can wait for phases 1 to 3 and take the fee. Paying each phase needs stored addresses and more transfers. | Phase 4 only |
-| C21 | D7 asks for checkpoint and refresh in every state-changing call. The gate prototype refreshes only in the last transaction. Skipping it after layer 1 can leave the higher tier in force when use has dropped, for as long as a plan is abandoned (tier 1 stays solvent only down to about 41% use). | CHECKPOINT and REFRESH_RATE in phases 1, 2 and 4; cost not measured |
-| C22 | **An owner can block sales on their own vault** by sending any small owner call before phase 4, again and again. The pool carries the bad-debt risk. The rule that owner calls are never blocked creates this. | Nothing; needs a decision (for example, a sale path that fits in one transaction for emergencies) |
+All earlier points are decided: see D20 to D26 in `docs/decisions.md`.
+
+**One gap, found while writing this, is not covered by any decision.** Neither the
+spec nor a decision gives the owner a way to take money **out of savings**. The
+profit lock and over-sized sales put money there, and it can only leave by layer 1.
+An owner with no debt cannot get it back. A `withdrawSavings(encAmount)` that
+redeems from the ledger to the owner would close it (never paused, no price needed,
+since savings are not counted as collateral; it would bump `version`). It is **not**
+part of this order of steps until decided.

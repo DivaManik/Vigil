@@ -22,8 +22,12 @@ export const LOCK_TRIGGER_BPS = [1_000n, 2_000n, 3_000n] as const;
 export const LOCK_SHARE_BPS = [2_000n, 3_000n, 5_000n] as const;
 
 export type Choice = 0 | 1 | 2;
-/** lastAction codes of spec 6.4, priority as in D18. */
-export type ActionCode = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+/** D25: a plan lives this long and survives this much price movement. */
+export const MAX_PLAN_AGE = 120n;
+export const MAX_PLAN_DRIFT_BPS = 200n;
+
+/** lastAction codes: 0-6 of spec 6.4, 7 added by D21. Priority: 5, 4, 6/7, 3/2, 1. */
+export type ActionCode = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 export interface Rules {
   /** Borrower APR in force. In the contract it is secret and set by utilisation. */
@@ -60,6 +64,10 @@ export interface Vault {
   savingsShares: bigint;
   anchorPriceCents: bigint;
   lastSellAt: bigint;
+  /** Bumped by every owner call; cancels only the profit lock of a pending plan. */
+  version: bigint;
+  /** Savings were used since the last recorded action code. */
+  paidSinceCode: bigint;
   trigger: Choice;
   share: Choice;
   caution: Choice;
@@ -83,6 +91,8 @@ export function openVault(start: { stock: bigint; debt: bigint; priceCents: bigi
     savingsShares: 0n,
     anchorPriceCents: start.priceCents,
     lastSellAt: 0n,
+    version: 0n,
+    paidSinceCode: 0n,
     trigger: 1,
     share: 1,
     caution: 0,
@@ -114,8 +124,44 @@ export function maxBorrow(v: Vault, priceCents: bigint): bigint {
   return satSub(min(byTarget, byLtv), v.debt);
 }
 
+export function borrow(v: Vault, amount: bigint, market: Market): bigint {
+  const usable = market.valid && market.confirmed && !market.possiblyStale && market.open;
+  const lent = usable && amount <= maxBorrow(v, market.priceCents) ? amount : 0n;
+  v.debt += lent;
+  v.version++;
+  return lent;
+}
+
+export function repay(v: Vault, amount: bigint): bigint {
+  const paid = min(amount, v.debt);
+  v.debt -= paid;
+  v.version++;
+  return paid;
+}
+
+export function setCaution(v: Vault, caution: Choice): void {
+  v.caution = caution;
+  v.version++;
+}
+
+/**
+ * D22: keeps the target health of the chosen caution; the market may be closed. With an unusable price
+ * shares are released only when there is no debt.
+ */
+export function withdrawStock(v: Vault, amount: bigint, market: Market): bigint {
+  const usable = market.valid && market.confirmed && !market.possiblyStale;
+  const safe = usable
+    ? v.debt * CAUTION[v.caution].target <= valueOf(satSub(v.stock, amount), market.priceCents) * LT_BPS
+    : v.debt === 0n;
+  const out = amount <= v.stock && safe ? amount : 0n;
+  v.stock -= out;
+  v.version++;
+  return out;
+}
+
 /** D15: a deposit raises the anchor to the current price, never lowers it. */
 export function deposit(v: Vault, amount: bigint, market: Market): void {
+  v.version++;
   v.stock += amount;
   if (amount > 0n && market.valid && market.confirmed && market.priceCents > v.anchorPriceCents) {
     v.anchorPriceCents = market.priceCents;
@@ -141,39 +187,114 @@ function intoSavings(v: Vault, amount: bigint, index: bigint): void {
   v.savingsShares += (amount * INDEX_ONE) / index;
 }
 
-export function tick(v: Vault, market: Market, rules: Rules): TickEvent {
-  const { priceCents, open, confirmed, possiblyStale, savingsIndex } = market;
-  const event: TickEvent = { code: 0, paidFromSavings: 0n, sold: 0n, locked: 0n, covered: 0n };
+/** What phases 1 to 3 leave behind for the settlement. */
+export interface Plan {
+  priceCents: bigint;
+  open: boolean;
+  confirmed: boolean;
+  possiblyStale: boolean;
+  strict: boolean;
+  madeAt: bigint;
+  version: bigint;
+  /** Unsafe only under the strict target (code 3 rather than 2). */
+  safeAtDefend: boolean;
+  uncapped: boolean;
+  sellAmount: bigint;
+  lockAmount: bigint;
+}
 
-  // Accrual needs no price, so it comes before the price check (D7).
+function accrue(v: Vault, market: Market, rules: Rules): void {
   v.debt += ceilDiv(v.debt * rules.borrowAprBps * market.dt, BPS * YEAR);
-  if (!market.valid) return event;
+}
+
+/** Phases 1 to 3: accrual, layer 1, and the sizes of a sale or lock. Needs a valid price. */
+export function planTick(v: Vault, market: Market, rules: Rules): Plan {
+  const { priceCents, open, confirmed, possiblyStale, strict, savingsIndex } = market;
+  accrue(v, market, rules);
 
   const value = valueOf(v.stock, priceCents);
   const hf = CAUTION[v.caution];
-  const guardHf = market.strict ? hf.weekend : hf.defend;
+  const guardHf = strict ? hf.weekend : hf.defend;
   const safe = value * LT_BPS >= v.debt * guardHf;
   const safeAtDefend = value * LT_BPS >= v.debt * hf.defend;
   const need = satSub(v.debt, (value * LT_BPS) / hf.target);
 
   // Layer 1: savings. Needs only a valid price.
   const available = savingsValue(v, savingsIndex);
-  event.paidFromSavings = safe ? 0n : min(need, available);
-  v.savingsShares =
-    event.paidFromSavings === available
-      ? 0n
-      : v.savingsShares - ceilDiv(event.paidFromSavings * INDEX_ONE, savingsIndex);
-  v.debt -= event.paidFromSavings;
-  const rest = safe ? 0n : need - event.paidFromSavings;
+  const paid = safe ? 0n : min(need, available);
+  v.savingsShares = paid === available ? 0n : v.savingsShares - ceilDiv(paid * INDEX_ONE, savingsIndex);
+  v.debt -= paid;
+  v.paidSinceCode += paid;
+  const rest = safe ? 0n : need - paid;
 
   // Layers 2 and 3.
-  const emergency = value * LT_BPS < v.debt * EMERGENCY_HF_BPS;
-  const uncapped = emergency && !possiblyStale;
+  const uncapped = value * LT_BPS < v.debt * EMERGENCY_HF_BPS && !possiblyStale;
+  let sellAmount = 0n;
   if (!safe && open && confirmed) {
     const wanted = min(sharesToSell(rest, priceCents, hf.target, rules), v.stock);
     const cooled = market.now >= v.lastSellAt + rules.cooldownSeconds;
-    if (uncapped) event.sold = wanted;
-    else if (cooled) event.sold = min(wanted, (v.stock * MAX_SELL_BPS) / BPS);
+    if (uncapped) sellAmount = wanted;
+    else if (cooled) sellAmount = min(wanted, (v.stock * MAX_SELL_BPS) / BPS);
+  }
+
+  // Profit lock (D15, D16).
+  let lockAmount = 0n;
+  if (safe && open && confirmed && !possiblyStale) {
+    // A vault opened while the price was not usable has no anchor yet: set it, lock nothing.
+    if (v.anchorPriceCents === 0n) v.anchorPriceCents = priceCents;
+    if (priceCents * BPS >= v.anchorPriceCents * (BPS + LOCK_TRIGGER_BPS[v.trigger])) {
+      const gain = valueOf(v.stock, priceCents - v.anchorPriceCents);
+      const wanted = (gain * LOCK_SHARE_BPS[v.share]) / BPS;
+      const room = satSub(value, ceilDiv(v.debt * hf.target, LT_BPS));
+      lockAmount = (min(wanted, room) * 100n) / priceCents;
+    }
+  }
+
+  return {
+    priceCents,
+    open,
+    confirmed,
+    possiblyStale,
+    strict,
+    madeAt: market.now,
+    version: v.version,
+    safeAtDefend,
+    uncapped,
+    sellAmount,
+    lockAmount,
+  };
+}
+
+/** D25. Owner calls do not make a plan stale. */
+export function planIsStale(plan: Plan, market: Market): boolean {
+  const move = market.priceCents > plan.priceCents ? market.priceCents - plan.priceCents : plan.priceCents - market.priceCents;
+  return (
+    market.now - plan.madeAt > MAX_PLAN_AGE ||
+    !market.valid ||
+    (market.open && market.confirmed) !== (plan.open && plan.confirmed) ||
+    (market.possiblyStale && !plan.possiblyStale) ||
+    market.strict !== plan.strict ||
+    move * BPS > plan.priceCents * MAX_PLAN_DRIFT_BPS
+  );
+}
+
+/** Phase 4: check the vault again as it is now, then sell, cover bad debt and record the code. */
+export function settleTick(v: Vault, plan: Plan, market: Market, rules: Rules): TickEvent {
+  if (planIsStale(plan, market)) throw new Error("stale plan");
+  const { priceCents, open, confirmed, savingsIndex } = market;
+  const event: TickEvent = { code: 0, paidFromSavings: v.paidSinceCode, sold: 0n, locked: 0n, covered: 0n };
+  const hf = CAUTION[v.caution];
+  const guardHf = plan.strict ? hf.weekend : hf.defend;
+  const value = valueOf(v.stock, priceCents);
+  const safe = value * LT_BPS >= v.debt * guardHf;
+
+  // D20: never more than planned, than the shares held, than clears the debt, or than the rules allow now.
+  const uncapped = plan.uncapped && value * LT_BPS < v.debt * EMERGENCY_HF_BPS;
+  if (!safe && plan.sellAmount > 0n) {
+    const cooled = market.now >= v.lastSellAt + rules.cooldownSeconds;
+    const allowed = uncapped ? v.stock : cooled ? (v.stock * MAX_SELL_BPS) / BPS : 0n;
+    const netPrice = (priceCents * (BPS - rules.spreadBps)) / BPS;
+    event.sold = min(min(plan.sellAmount, allowed), ceilDiv(v.debt * 100n, netPrice));
   }
   if (event.sold > 0n) {
     const got = proceeds(event.sold, priceCents, rules);
@@ -184,20 +305,13 @@ export function tick(v: Vault, market: Market, rules: Rules): TickEvent {
     v.lastSellAt = market.now;
   }
 
-  // Profit lock (D15, D16).
-  if (safe && open && confirmed && !possiblyStale) {
-    // A vault opened while the price was not usable has no anchor yet: set it, lock nothing.
-    if (v.anchorPriceCents === 0n) v.anchorPriceCents = priceCents;
-    if (priceCents * BPS >= v.anchorPriceCents * (BPS + LOCK_TRIGGER_BPS[v.trigger])) {
-      const gain = valueOf(v.stock, priceCents - v.anchorPriceCents);
-      const wanted = (gain * LOCK_SHARE_BPS[v.share]) / BPS;
-      const room = satSub(value, ceilDiv(v.debt * hf.target, LT_BPS));
-      event.locked = (min(wanted, room) * 100n) / priceCents;
-      if (event.locked > 0n) {
-        v.stock -= event.locked;
-        intoSavings(v, proceeds(event.locked, priceCents, rules), savingsIndex);
-        v.anchorPriceCents = priceCents;
-      }
+  // The lock is cancelled by any owner call, and by a price below the one it was sized at.
+  if (safe && plan.version === v.version && priceCents >= plan.priceCents) {
+    event.locked = min(plan.lockAmount, v.stock);
+    if (event.locked > 0n) {
+      v.stock -= event.locked;
+      intoSavings(v, proceeds(event.locked, priceCents, rules), savingsIndex);
+      v.anchorPriceCents = priceCents;
     }
   }
 
@@ -207,11 +321,23 @@ export function tick(v: Vault, market: Market, rules: Rules): TickEvent {
     v.debt -= event.covered;
   }
 
-  // D18. "Still unsafe and nothing sold" ranks above the savings codes: see vault-spec.md.
+  // D21.
+  const weighted = valueOf(v.stock, priceCents) * LT_BPS;
   if (event.sold > 0n) event.code = uncapped ? 5 : 4;
-  else if (valueOf(v.stock, priceCents) * LT_BPS < v.debt * guardHf) event.code = 6;
-  else if (event.paidFromSavings > 0n) event.code = market.strict && safeAtDefend ? 3 : 2;
+  else if (weighted < v.debt * guardHf) event.code = weighted < v.debt * hf.defend && !open ? 6 : 7;
+  else if (v.paidSinceCode > 0n) event.code = plan.strict && plan.safeAtDefend ? 3 : 2;
   else if (event.locked > 0n) event.code = 1;
+  v.paidSinceCode = 0n;
 
   return event;
+}
+
+/** A tick with nothing happening between its phases. */
+export function tick(v: Vault, market: Market, rules: Rules): TickEvent {
+  if (!market.valid) {
+    accrue(v, market, rules);
+    return { code: 0, paidFromSavings: 0n, sold: 0n, locked: 0n, covered: 0n };
+  }
+  const plan = planTick(v, market, rules);
+  return settleTick(v, plan, { ...market, dt: 0n }, rules);
 }

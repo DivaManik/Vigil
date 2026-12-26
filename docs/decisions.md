@@ -172,7 +172,7 @@ Same authority as D1 to D6 (project decisions, 2026-12-26). "Why" lines marked *
 
 **Changes spec:** 1.3, 4 F-15, 8, README, `docs/privacy.md`.
 
-**Open:** see `docs/vault-spec.md` item C9 (admin decryption of the reserve and keeper funds against the claim).
+**Settled by D23:** no admin may decrypt the reserve or keeper funds.
 
 ## D12. Gross-up sale
 
@@ -278,4 +278,92 @@ D17:
 - Cover happens only with zero shares, zero savings, confirmed price and open market.
 
 D18:
-- One test per code, plus the pairs 5 over 3, 4 over 2, 6 over 2 (see `docs/vault-spec.md` C3).
+- One test per code, plus the pairs 5 over 3, 4 over 2, and 6 or 7 over 2 (codes as changed by D21).
+
+# D20 to D26
+
+Same authority as above (2026-12-26). They settle the points that `docs/vault-spec.md` had listed as open (C1 to C22).
+
+## D20. Owner calls never cancel a sale
+
+**Decision.** `repay`, `deposit`, `borrow`, `withdrawStock` and choice changes never cancel a sale plan. The last phase checks again whether the vault is still unsafe with the current stock, debt and choice, sells 0 if it is safe, and clamps to the shares and debt that exist then. Owner calls cancel only the profit-lock part of a plan (public version check, lock amount 0).
+
+**Why.** *(implementer)* Cancelling on any owner call would let a borrower block every sale with small repeated calls, leaving the pool with the bad debt.
+
+**Two rules the implementer added so that the decision cannot break D13, D16 or 6.8 item 3:**
+- A plan made as an emergency (uncapped) is cut to the 5% cap and cooldown if HF is 1.05 or more at the last phase.
+- A lock is also skipped if the price is below the plan's price, since its health limit was computed there.
+
+**Consequences.**
+- The re-check and the selling transfer must be in one transaction.
+- A vault that layer 1 lifts back above the guard health is not sold toward the target any more. Spec 6.6 did sell there. This moved a few simulation rows (`sim/README.md`).
+- A repay that leaves the vault just below the guard does not shrink the planned sale.
+
+**Changes spec:** 6.6, 6.8 item 3. **Test:** an unsafe vault with a pending sale, an owner spamming small repays; the sale still completes, clamped (`sim/test/phases.test.ts`).
+
+## D21. Codes 6 and 7
+
+**Decision.** Code 6 only when the vault is below the normal defend health and the market is closed. New code 7 for every other unsafe vault that must wait: "Not at target yet — the guardian will act as soon as the rules allow." Priority: 5, 4, then 6 or 7, then 3 or 2, then 1.
+
+**Why.** *(implementer)* Code 6 talks about a closed market and was also shown during a cooldown, an unconfirmed price or a weekend.
+
+**Changes spec:** 6.4, 6.6, 10 `/history`, 11 T-12. Replaces the last sentence of D18.
+
+## D22. `withdrawStock` limit
+
+**Decision.** `withdrawStock` needs the target health of the chosen caution and works while the market is closed. With an unusable price the call still succeeds but releases shares only if debt is zero, checked in encrypted form.
+
+**Why.** *(implementer)* The same limit as borrowing, so that borrow-then-withdraw cannot go further than borrow alone; a debt-free owner is never stuck behind the oracle.
+
+**Changes spec:** 4 F-13, 6.8 item 11 (a withdrawal with zero debt needs no price), 11 T-21. Replaces the `withdrawStock` row of D2 for a debt-free vault.
+
+## D23. No admin permission on pool values
+
+**Decision.** No admin permission on `reserveFund`, `keeperFund` or any other pool value. `docs/mainnet-plan.md` will say that the reserve is calibrated by simulation, and list auditing it without breaking the claim as an open design question.
+
+**To do:**
+- [ ] `docs/mainnet-plan.md`: the reserve is calibrated by simulation.
+- [ ] `docs/mainnet-plan.md`, open design question: how to audit the reserve without breaking "no pool number is ever published or decrypted".
+
+**Changes spec:** 6.4 (no admin `allow`), 8 (reserve and keeper fund: visible to no one).
+
+## D24. Buyer discount and keeper pay
+
+**Decision.** Buyer discount 50 bps. Keeper fee 0.02 cUSDC per completed run; at most 5 cUSDC per address and 50 cUSDC in total per day. On testnet the keeper fund is seeded with about 20 mock cUSDC, labelled "demo seed" in `testnet-run.json` and on `/mainnet`; on mainnet it fills only from the 5% share.
+
+**What the numbers mean** *(implementer, arithmetic only)*:
+- A position ticked every 5 minutes is 288 runs, 5.76 cUSDC, a day. One keeper address is paid for 250 of them.
+- The seed of 20 cUSDC pays 1,000 runs: about 3.5 days for one position.
+- For the 5% share to cover one position at that rate, it must pay about 115 cUSDC of interest a day (about $600,000 borrowed at 7%). Below that, many ticks run unpaid, which F-18 allows.
+
+**Changes spec:** 4 F-18, 6.1 (`DemoMarketMaker` spread).
+
+## D25. Plan expiry
+
+**Decision.** A plan expires after 120 seconds or a price move over 200 bps.
+
+**Why.** *(implementer)* Long enough for four transactions; wide enough that ordinary movement does not restart every tick.
+
+**Changes spec:** 6.6.
+
+## D26. Accepted as `docs/vault-spec.md` had them
+
+- A deposit always works; the anchor updates only on a confirmed price; a zero anchor is set, without locking, at the next lock check (was C6).
+- A lock cut short by the health limit still moves the anchor if anything was sold (C7).
+- All pool cash is held as savings-ledger shares (C10).
+- On an invalid price the tick accrues, then stops; no keeper pay (C11).
+- Deployment pre-funds the mock ledger's yield (C13) and keeps the market maker funded (C14).
+- An emergency sale restarts the cooldown (C15).
+- Bad debt above the reserve stays on the books; lenders are not written down (C16).
+- The demo countdown is shown only to the owner, since `lastSellAt` is encrypted (C17).
+- Where the gate prototype differs from the order of steps, the document is the rule (C18): emergency is judged after layer 1, and the rate is refreshed in every transaction that changes totals (C21).
+- Only the sender of the last phase is paid (C20).
+
+The phase boundaries (was C1) may still change with the final G4 result.
+
+## Vault tests D20 to D26 need
+
+See the test list in `docs/vault-spec.md` section 4.6, plus:
+- No address other than the vault can decrypt any pool value (D23).
+- `seedKeeperFund` reverts when `demoMode` is false (D24).
+- `withdrawStock`: closed market with a usable price; each unusable-price case with debt 1 (nothing released) and debt 0 (released) (D22).
