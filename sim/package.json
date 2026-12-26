@@ -1,0 +1,13 @@
+{
+  "name": "vigil-sim",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.ts\"",
+    "solvency": "node src/solvency-report.ts",
+    "simulate": "node src/run-scenarios.ts"
+  }
+}
