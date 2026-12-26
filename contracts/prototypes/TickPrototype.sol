@@ -37,6 +37,12 @@ contract ProtoMarket is ZamaMultiChainConfig {
         return _pay(FHE.div(FHE.mul(stockReceived, netPrice), 100));
     }
 
+    /// The same payment with no division: price folded into a 2^14 fixed-point factor.
+    function settleShifted(euint64 stockReceived, uint64 priceCents) external returns (euint64) {
+        uint64 factor = uint64((uint256((priceCents * 9950) / 10_000) << 14) / 100);
+        return _pay(FHE.shr(FHE.mul(stockReceived, factor), 14));
+    }
+
     function _pay(euint64 proceeds) private returns (euint64 paid) {
         FHE.allowTransient(proceeds, address(money));
         paid = money.confidentialTransfer(msg.sender, proceeds);
