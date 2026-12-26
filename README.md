@@ -1,0 +1,176 @@
+# Vigil
+
+**Vigil replaces liquidation with a guardian: no penalty, no seizure, and profit banked on the way up.**
+
+A confidential vault for tokenised stock on BNB Smart Chain, built on the Zama Protocol. You pledge shares and
+borrow test dollars; collateral, debt, savings and your robot's settings stay encrypted. A keeper that can read
+none of it keeps watch. Elsewhere the keeper profits when you fail; at Vigil the keeper is paid to keep you safe.
+
+> **Status, 2026-12-26.** The contracts are written in this repository and **not deployed to any network**. The
+> website therefore runs on a **preview adapter**: the same rules in your browser, nothing on chain, and every
+> page says so. The screens for the deployed contracts are built and have been run against a local mock chain with
+> a stand-in vault, not yet against `VigilVault`.
+> <!-- TODO: rewrite this block after the testnet deployment -->
+
+| | |
+|---|---|
+| Live website | TODO: link |
+| Video (3 minutes) | TODO: link |
+| X post or thread | TODO: link |
+| Repository | TODO: public link |
+| Contracts on BSC testnet | TODO: addresses and verification links |
+| CI badge | TODO: badge (workflow: `.github/workflows/ci.yml`) |
+| Tests | TODO: "N passing" from a clean run of `npm test` |
+
+## Try it without a wallet
+
+Open the website (TODO: link) or [run it locally](#run-it-locally). No extension, no faucet, no sign-up. The
+expected results below are the preview's; prices are relative to $400.
+
+| Step | Do | Expected |
+|---|---|---|
+| 1 | Press **Try as guest** | A guest wallet appears under the menu |
+| 2 | **Demo** → **Force market open** | The market shows as open, marked "forced by demo". The override ends after 1 hour |
+| 3 | **Borrow** → **Get 10 test TSLAB**, **Wrap** 10, **Open vault**, **Deposit** 10 | A vault exists; its values are sealed |
+| 4 | **Borrow** 5000 | "Nothing moved (quietly refused)": over the limit, and no error gives the limit away |
+| 5 | **Borrow** 1600, then **Reveal** | 10 TSLAB collateral, $1,600 debt, status Safe |
+| 6 | **Try to read the debt as a stranger** | Refused. In the preview this is simulated; on chain Zama's access list decides |
+| 7 | **Demo** → **+25%** → **Run keeper now**, then **History** → **Reveal** | "Price rose — part of the gain was saved." About 0.6 share became about $298 of savings |
+| 8 | **Demo** → **−30%** → **Run keeper now**, then **History** → **Reveal** | "Price fell — debt reduced from savings." Debt about $1,300, savings $0, no shares sold, no penalty |
+| 9 | **Lend** → **Get 1,000 test dollars**, **Supply** 400, **Reveal** | $400 in the pool and your lender rate, 3.25% a year |
+| 10 | **Demo** → **End scenario** | Real price and session again |
+
+## The five judging criteria
+
+Zama's criteria for this track, as written in
+[Zama Developer Program Season 6: Build on BNB Chain](https://www.zama.org/post/zama-developer-program-mainnet-season-6-build-confidential-finance-on-bnb-chain)
+(the [hackathon page](https://www.hackquest.io/hackathons/BNB-Privacy-Hackathon) lists the same five; both read
+on 2026-12-26; no weights are given for this track):
+
+| Criterion, quoted | Where to see it | Not there yet |
+|---|---|---|
+| "Use case: Does confidentiality unlock something that wasn't possible before?" | A loan whose liquidation point nobody can hunt, and a keeper that protects a position it cannot read. [Comparison](#how-vigil-differs), `/simulate` | |
+| "Confidentiality design: What stays encrypted, and who can decrypt it?" | [Privacy table](#privacy), `/privacy`, [`docs/privacy.md`](docs/privacy.md), [`docs/threat-model.md`](docs/threat-model.md) | No check on a block explorer |
+| "Functionality: Does it work end-to-end on BNB Smart Chain testnet?" | `contracts/VigilVault.sol`, `keeper/`, `web/`; local mock and fork evidence in [`docs/gates.md`](docs/gates.md) | **Not on testnet yet.** TODO: deployment, run evidence, real gas and FHE costs |
+| "UX: Does it make working with encrypted state feel simple?" | The steps above: sealed values with one **Reveal**, one signature for many values, a guest wallet, plain sentences for refusals | Not tried with Zama's live relayer or a real wallet extension |
+| "Mainnet readiness: Is the code clean, well-tested, and documented?" | `test/`, `sim/`, `keeper/test/`, `web/test/`, CI workflow, [`docs/slither.md`](docs/slither.md), [`docs/mainnet-plan.md`](docs/mainnet-plan.md), [`docs/runbook.md`](docs/runbook.md), a read-only run against BSC mainnet in [`docs/evidence/mainnet-dryrun.json`](docs/evidence/mainnet-dryrun.json) | No audit. TODO: test count and coverage figure |
+
+## How Vigil differs
+
+Vigil's column describes its design.
+
+| | Typical public lending | Liquidation-based lending | **Vigil** |
+|---|---|---|---|
+| Collateral, debt and liquidation point | Public | Varies | **Encrypted** |
+| Health status | Anyone can work it out | Varies | **No health bit is decrypted** |
+| Pool figures | Public | Varies | **No pool number is ever published; participants can probe the tier and free cash** |
+| When the price falls | Liquidation | Liquidation | **Repay from savings, then sell a slice, then sell what is needed. No penalty** |
+| Banks profit on the way up | No | No | **Yes** |
+| Private robot settings | No | No | **Yes** |
+| Idle money earns | Varies | Varies | **Yes (savings ledger, a mock here)** |
+| Paid to watch the loan | A liquidator, when you fail | A liquidator, when you fail | **A keeper, from a share of borrower interest** |
+
+## Privacy
+
+| Data | Status | Who can read it |
+|---|---|---|
+| Shares, debt, savings, price anchor | Encrypted | The vault owner |
+| Robot settings, robot action codes | Encrypted | The vault owner |
+| A lender's balance | Encrypted | That lender |
+| Interest rate applying now | Encrypted | A borrower or lender, once their position is touched |
+| Total debt, total supplied, share of the pool in use | Encrypted | Nobody |
+| Reserve fund, keeper fund, pool savings | Encrypted | Nobody, the admin included |
+| Rate rules, limits, price, market session, keeper fee | Public | Everyone |
+| Which addresses have a vault or lend; time, sender and function of every call | Public | Everyone |
+
+**What leaks:**
+
+- **Wrap and unwrap amounts are public**, by the token standard. A wrap is an upper bound on a deposit, and a
+  strong hint if the deposit follows at once.
+- **A participant who moves enough money can learn the pool's rate tier** (above 50% or 80% used) and, with many
+  paid and visible probes, estimate the totals. A cut-short withdrawal reveals how much cash is free.
+- **Behaviour shows.** A repayment right after a price fall suggests the vault was close to a limit.
+- **We depend on Zama's coprocessor and key management**, which we have not audited. A stolen wallet key reads
+  everything that wallet may read.
+
+## What is mock
+
+| Part | What it is here |
+|---|---|
+| Preview adapter | Until deployment, the website keeps everything in the browser tab |
+| Share buyer (`DemoMarketMaker`) | A mock that buys at the oracle price minus 0.5% |
+| Savings (`TBillLedger`) | A mock standing in for short-term US government bonds, 3.5% a year |
+| Demo switches | Public buttons that move the price or force the market session for 1 hour. A deployment with `demoMode = false` has none |
+| Test money | Venus's test TSLAB and a USDC mock. No value |
+| Testnet price | Venus's testnet oracle returns a fixed $400, so staleness cannot be detected there |
+| Encryption in local tests | The fhevm cleartext mock: no real FHE |
+| Website chain tests | A stand-in vault (`web/chain/contracts/Stubs.sol`), test only |
+
+This is a hackathon prototype, not a licensed financial product.
+
+## Simulation: Vigil and a typical liquidation-based loan
+
+Daily TSLA closes, 100 shares, debt of 30% of the share value on both sides, 7% borrow interest. The typical loan
+is liquidated above 70% with a 10% penalty. Figures are final equity as a share of starting equity. This is a
+plaintext model of the rules, not the contracts; method and every row in [`sim/README.md`](sim/README.md).
+
+| Period (TSLA close) | Vigil | Typical loan | Difference |
+|---|---|---|---|
+| 2022 crash, $409.97 to $108.10 | 8.9% | 1.9% | Vigil ahead by $1,994 |
+| **Crash and recovery, $479.86 to $221.86 to $449.72** | 74.9% | 87.8% | **Vigil behind by $4,343** |
+| **2023 rally, $108.10 to $293.34** | 312.9% | 343.2% | **Vigil behind by $2,287** |
+
+**Vigil does not protect against the price falling.** In 2022 it keeps about a tenth of the starting equity; what
+it avoids is the penalty and the forced seizure. It does worse when the price rises (it sold some shares on the
+way up) and when a fall stops short of liquidating the other loan and then recovers (Vigil had already sold).
+Much of the difference comes from repaying early, which a careful borrower could also do by hand.
+
+Price data: the DoltHub database `post-no-preference/stocks`, CC BY-SA 4.0 ([`sim/data/README.md`](sim/data/README.md)).
+
+## Run it locally
+
+The website alone (Node 22.18 or later):
+
+```sh
+cd web && npm ci && npm run build && npm start   # http://localhost:3000
+```
+
+Everything (Node 22.24.0, see `.nvmrc`; we use Linux under WSL2):
+
+```sh
+npm run setup   # root and web packages
+npm test        # contracts, simulation, keeper, website    TODO: "N passing"
+```
+
+Other commands: `npm run lint`, `npm run coverage`, `npm run slither`, `npm run secrets`. The website's local
+chain and browser tests are described in [`web/README.md`](web/README.md), the keeper in
+[`keeper/README.md`](keeper/README.md). Nothing above sends a transaction to a public network.
+
+## Architecture in short
+
+```
+browser (web/)  --encrypted input, user decryption-->  Zama relayer
+      |                                                     |
+      v                                                     v
+  VigilVault  <---- five tick steps ----  keeper/ (reads public data only)
+      |
+      +-- cTSLAB, confidential dollars   ERC-7984 wrappers
+      +-- VenusPriceSource               Venus oracle, with price guards
+      +-- UsEquityCalendar               New York session, holidays, DST
+      +-- TBillLedger (mock)             savings yield
+      +-- DemoMarketMaker (mock)         buys the shares a tick sells
+```
+
+- **Blind keeper.** Anyone may tick any vault. Every decision is taken inside the encryption (compare and select),
+  so each vault goes through the same calls whether or not anything happens. One tick is five transactions,
+  because one does not fit the FHE cost limit ([`docs/gates.md`](docs/gates.md), G4).
+- **What a tick does.** Adds interest; banks part of a gain; on a fall repays from savings, then sells at most 5%
+  while the market is open, then in an emergency as much as needed; before a long market close asks for more
+  safety; covers bad debt from a reserve before lenders are touched.
+- **Confidential interest curve.** The pool's use picks 5%, 7% or 12% without revealing it; lenders get 3.25%,
+  4.5% or 7%; borrower interest splits 85% lenders, 10% reserve, 5% keeper ([`docs/rates.md`](docs/rates.md)).
+- The vault's logic is in linked libraries (contract size limit). No proxy, nothing upgradeable. The admin can
+  pause new loans and deposits and nothing else; repaying, withdrawing and ticks are never paused.
+- Design and decisions: [`docs/vault-spec.md`](docs/vault-spec.md), [`docs/decisions.md`](docs/decisions.md).
+
+License: BSD-3-Clause-Clear (`package.json`). The price data file has its own licence, above.
