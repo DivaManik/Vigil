@@ -14,6 +14,7 @@ import { createSender, type SenderOptions } from '../deploy/lib/send.ts';
 import type { Fhe } from '../deploy/lib/fhe.ts';
 import { TOKEN_ABI, WRAPPER_ABI } from '../deploy/testnet-core.ts';
 import { keeperFundEstimate } from '../sim/src/pool.ts';
+import { keepKeeperRun } from './keeper-run-core.ts';
 
 export interface StoryContext extends Omit<SenderOptions, 'journal'> {
   journal: string;
@@ -368,7 +369,7 @@ export async function runStory(context: StoryContext) {
   };
   if (context.out) {
     mkdirSync(path.dirname(context.out), { recursive: true });
-    writeFileSync(context.out, JSON.stringify(evidence, null, 2) + '\n');
+    writeFileSync(context.out, JSON.stringify(keepKeeperRun(context.out, evidence), null, 2) + '\n');
     log(`written ${context.out}`);
   }
   return evidence;
