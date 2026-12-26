@@ -1,5 +1,7 @@
-// One pass: find new vaults and lenders, move the ledger index, tick every vault, book some lenders.
+// One pass: find new vaults, lenders and owner actions, tick the vaults that are due (schedule.ts), and once
+// a heartbeat book some lenders. The ledger index is moved only before there is something else to do.
 import type { Address, Chain } from './chain.ts';
+import { completed, due, type Acted, type Reason, type Schedule, type Watch } from './schedule.ts';
 import { tickPosition } from './tick.ts';
 
 /** Blocks looked at again each time, in case the chain reorganised. */
@@ -13,22 +15,48 @@ export interface State {
   lenders: Set<Address>;
   /** Which lender is booked next. */
   cursor: number;
+  watches: Map<Address, Watch>;
+  /** Owners who acted since their vault's last tick. */
+  acted: Map<Address, Exclude<Acted, null>>;
+  /** Vaults first seen after the first look at the events: they were opened since, and are empty. */
+  opened: Set<Address>;
+  started: boolean;
+  /** Owner events already counted, with their block. */
+  seen: Map<string, bigint>;
+  lendersBookedAt: number | null;
 }
 
 export interface CycleOptions {
   /** Most blocks asked for in one log request. */
   logRange: bigint;
   lendersPerCycle: number;
+  /** Seconds without a public change after which a vault is ticked anyway. */
+  heartbeat: number;
+  followUps: number;
 }
 
 export interface CycleResult {
+  /** Why each vault that was due was ticked. */
+  reasons: Reason[];
   completed: number;
   skipped: number;
   errors: string[];
 }
 
 export function newState(fromBlock: bigint): State {
-  return { fromBlock, scannedTo: fromBlock - 1n, positions: new Set(), lenders: new Set(), cursor: 0 };
+  return {
+    fromBlock,
+    scannedTo: fromBlock - 1n,
+    positions: new Set(),
+    lenders: new Set(),
+    cursor: 0,
+    watches: new Map(),
+    acted: new Map(),
+    opened: new Set(),
+    started: false,
+    seen: new Map(),
+    lendersBookedAt: null,
+  };
 }
 
 /** First line of an error, without URLs: an RPC address may carry a key. */
@@ -48,8 +76,18 @@ async function discover(chain: Chain, state: State, logRange: bigint, stopped: (
     const to = from + range - 1n < head ? from + range - 1n : head;
     try {
       const found = await chain.users(from, to);
-      for (const who of found.positions) state.positions.add(who);
+      for (const who of found.positions) {
+        if (state.started && !state.positions.has(who)) state.opened.add(who);
+        state.positions.add(who);
+      }
       for (const who of found.lenders) state.lenders.add(who);
+      for (const action of found.actions) {
+        if (state.seen.has(action.id)) continue;
+        state.seen.set(action.id, action.block);
+        if (action.choices || !state.acted.has(action.user)) {
+          state.acted.set(action.user, action.choices ? 'choices' : 'owner');
+        }
+      }
     } catch (error) {
       if (to === from) throw error;
       range = (to - from + 1n) / 2n;
@@ -59,6 +97,9 @@ async function discover(chain: Chain, state: State, logRange: bigint, stopped: (
     from = to + 1n;
     if (range < logRange) range = range * 2n < logRange ? range * 2n : logRange;
   }
+  if (from > head) state.started = true;
+  // Older events are not read again.
+  for (const [id, block] of state.seen) if (block < state.scannedTo - 2n * OVERLAP) state.seen.delete(id);
 }
 
 export async function runCycle(
@@ -67,7 +108,7 @@ export async function runCycle(
   options: CycleOptions,
   stopped: () => boolean,
 ): Promise<CycleResult> {
-  const result: CycleResult = { completed: 0, skipped: 0, errors: [] };
+  const result: CycleResult = { reasons: [], completed: 0, skipped: 0, errors: [] };
   /** One failure must not keep the others waiting. */
   const attempt = async (what: string, work: () => Promise<void>) => {
     if (stopped()) return;
@@ -79,20 +120,43 @@ export async function runCycle(
   };
 
   await attempt('events', () => discover(chain, state, options.logRange, stopped));
-  await attempt('ledger', async () => {
+  let accrued = false;
+  const accrueFirst = async () => {
+    if (accrued) return;
     if (await chain.ledgerDue()) await chain.accrueLedger();
-  });
+    accrued = true;
+  };
   for (const user of state.positions) {
     await attempt(`tick ${user}`, async () => {
+      const rule: Schedule = { ...options, cooldown: await chain.cooldown() };
+      const { now, ...signals } = await chain.signals();
+      const watch = state.watches.get(user);
+      const { phase } = await chain.position(user);
+      const reason = due(watch, signals, phase, state.acted.get(user) ?? null, now, rule, state.opened.has(user));
+      if (!reason) return;
+      result.reasons.push(reason);
+      await attempt('ledger', accrueFirst);
       const outcome = await tickPosition(chain, user, stopped);
       if (outcome === 'completed') result.completed++;
       if (outcome === 'skipped') result.skipped++;
+      // Anything else leaves the vault due, and so does a skip that the price does not explain.
+      if (outcome === 'completed' || (outcome === 'skipped' && !signals.valid)) {
+        // The signals are those read before the tick: a change during it is still seen next time.
+        state.watches.set(user, completed(watch, signals, reason, (await chain.signals()).now, rule));
+        state.acted.delete(user);
+      }
     });
   }
-  const lenders = [...state.lenders];
-  for (let i = 0; i < Math.min(options.lendersPerCycle, lenders.length) && !stopped(); i++) {
-    const lender = lenders[state.cursor++ % lenders.length]!;
-    await attempt(`lender ${lender}`, () => chain.accrueLender(lender));
-  }
+  await attempt('lenders', async () => {
+    const lenders = [...state.lenders];
+    if (lenders.length === 0) return;
+    const { now } = await chain.signals();
+    if (state.lendersBookedAt !== null && now - state.lendersBookedAt < options.heartbeat) return;
+    state.lendersBookedAt = now;
+    for (let i = 0; i < Math.min(options.lendersPerCycle, lenders.length) && !stopped(); i++) {
+      const lender = lenders[state.cursor++ % lenders.length]!;
+      await attempt(`lender ${lender}`, () => chain.accrueLender(lender));
+    }
+  });
   return result;
 }

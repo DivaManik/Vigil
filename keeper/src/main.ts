@@ -1,5 +1,5 @@
 // Runs the keeper until SIGINT or SIGTERM. Configuration: see README.md.
-import { existsSync, readFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { createPublicClient, createWalletClient, defineChain, http } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { type Deployment, readConfig } from './config.ts';
@@ -25,7 +25,19 @@ const network = defineChain({
 });
 const client = createPublicClient({ chain: network, transport, pollingInterval: 1_000 });
 const wallet = createWalletClient({ account, chain: network, transport });
-const chain = viemChain(client, wallet, config.vault);
+/** One JSON line per event of this run: the evidence of a long run is made from it. */
+function record(entry: Record<string, unknown>) {
+  try {
+    const line = JSON.stringify({ time: new Date().toISOString(), ...entry }, (_, v) =>
+      typeof v === 'bigint' ? v.toString() : v,
+    );
+    appendFileSync(config.logFile, `${line}\n`);
+  } catch (error) {
+    console.error(`log file: ${safeMessage(error)}`);
+  }
+}
+const balance = () => client.getBalance({ address: account.address }).catch(() => null);
+const chain = viemChain(client, wallet, config.vault, (sent) => record({ type: 'sent', ...sent }));
 const state = newState(config.fromBlock);
 
 const stop = new AbortController();
@@ -64,8 +76,21 @@ function report() {
   }
 }
 
-console.log(`keeper ${account.address} on chain ${id}, every ${config.intervalMs / 1000} s`);
+console.log(
+  `keeper ${account.address} on chain ${id}: reads every ${config.intervalMs / 1000} s, heartbeat ${config.heartbeat} s`,
+);
 report();
+record({
+  type: 'start',
+  chainId: id,
+  keeper: account.address,
+  vault: config.vault,
+  pollSeconds: config.intervalMs / 1000,
+  heartbeatSeconds: config.heartbeat,
+  followUps: config.followUps,
+  balance: await balance(),
+});
+let first = true;
 await loop(
   async () => {
     status.lastRunAt = new Date().toISOString();
@@ -75,6 +100,14 @@ await loop(
       status.completed = result.completed;
       status.skipped = result.skipped;
       for (const error of result.errors) console.error(error);
+      record({ type: 'poll', reasons: result.reasons, errors: result.errors.length, balance: await balance() });
+      if (first || result.reasons.length > 0) {
+        first = false;
+        const why = result.reasons.length > 0 ? ` (${[...new Set(result.reasons)].join(', ')})` : '';
+        console.log(
+          `run: ${result.completed} of ${state.positions.size} vaults ticked${why}, ${result.skipped} without a price`,
+        );
+      }
       if (result.errors.length > 0) {
         status.lastError = result.errors.at(-1)!;
         status.lastErrorAt = new Date().toISOString();
@@ -88,10 +121,10 @@ await loop(
     status.positions = state.positions.size;
     status.lenders = state.lenders.size;
     report();
-    console.log(`run: ${status.completed} of ${status.positions} vaults ticked, ${status.skipped} without a price`);
   },
   config.intervalMs,
   stop.signal,
 );
 status.stopped = true;
 report();
+record({ type: 'stop', balance: await balance() });

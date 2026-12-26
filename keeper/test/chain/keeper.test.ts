@@ -15,7 +15,7 @@ import {
   type PublicClient,
   type WalletClient,
 } from 'viem';
-import { ledgerAbi, userEvents, vaultAbi } from '../../src/abi.ts';
+import { actionEvents, calendarAbi, ledgerAbi, priceAbi, userEvents, vaultAbi } from '../../src/abi.ts';
 import type { Address, Chain } from '../../src/chain.ts';
 import { newState, runCycle } from '../../src/cycle.ts';
 import { tickPosition } from '../../src/tick.ts';
@@ -23,7 +23,7 @@ import { viemChain } from '../../src/viem-chain.ts';
 
 const root = fileURLToPath(new URL('../../..', import.meta.url));
 const go = () => false;
-const options = { logRange: 5_000n, lendersPerCycle: 5 };
+const options = { logRange: 5_000n, lendersPerCycle: 5, heartbeat: 21_600, followUps: 15 };
 const user = (n: number) => `0x${n.toString(16).padStart(40, '0')}` as Address;
 
 async function setup() {
@@ -56,7 +56,7 @@ describe('the keeper on a local chain', () => {
     await ledger.write.setPending([1_000_100_000n]);
 
     const result = await runCycle(keeper(), newState(0n), options, go);
-    assert.deepEqual(result, { completed: 2, skipped: 0, errors: [] });
+    assert.deepEqual(result, { reasons: ['new', 'new'], completed: 2, skipped: 0, errors: [] });
     assert.deepEqual(await counts(user(1)), [1, 1, 1, 1, 1]);
     assert.deepEqual(await counts(user(2)), [1, 1, 1, 1, 1]);
     assert.equal(await ledger.read.accruals(), 1n);
@@ -93,7 +93,7 @@ describe('the keeper on a local chain', () => {
     await vault.write.open([user(1)]);
     await vault.write.setPriceValid([false]);
     const result = await runCycle(keeper(), newState(0n), options, go);
-    assert.deepEqual(result, { completed: 0, skipped: 1, errors: [] });
+    assert.deepEqual(result, { reasons: ['new'], completed: 0, skipped: 1, errors: [] });
     assert.deepEqual(await counts(user(1)), [1, 0, 0, 0, 0]);
   });
 
@@ -103,6 +103,7 @@ describe('the keeper on a local chain', () => {
     const a = newState(0n);
     const b = newState(0n);
     for (let round = 0; round < 3; round++) {
+      await vault.write.setPrice([40_100n + BigInt(round)]);
       const results = await Promise.all([runCycle(keeper(), a, options, go), runCycle(keeper(second), b, options, go)]);
       assert.deepEqual(
         results.flatMap((r) => r.errors),
@@ -126,6 +127,19 @@ describe('the keeper on a local chain', () => {
     clearInterval(mine);
     assert.deepEqual(results.map((r) => r.status).sort(), ['fulfilled', 'rejected']);
     assert.deepEqual(await counts(user(1)), [1, 0, 0, 0, 0]);
+  });
+
+  it('reads the price, the session and owner actions from the chain', async () => {
+    const { vault, keeper } = await setup();
+    await vault.write.open([user(1)]);
+    const state = newState(0n);
+    const cycle = async () => (await runCycle(keeper(), state, options, go)).reasons;
+    assert.deepEqual(await cycle(), ['new']);
+    assert.deepEqual(await cycle(), []);
+    await vault.write.repay([user(1)]);
+    assert.deepEqual(await cycle(), ['owner']);
+    await vault.write.setPrice([39_000n]);
+    assert.deepEqual(await cycle(), ['price']);
   });
 
   it('reads events through an RPC that limits the block range', async () => {
@@ -167,6 +181,14 @@ describe('the keeper on a local chain', () => {
     const inLedger = new Set<string>(selectors(JSON.parse(readFileSync(ledgerFile, 'utf8')).abi));
     for (const s of selectors([...vaultAbi, ...userEvents])) assert.ok(inVault.has(s), s);
     for (const s of selectors(ledgerAbi)) assert.ok(inLedger.has(s), s);
+    for (const s of selectors(actionEvents)) assert.ok(inVault.has(s), s);
+    for (const [name, abi] of [
+      ['IPriceSource', priceAbi],
+      ['IUsEquityCalendar', calendarAbi],
+    ] as const) {
+      const known = new Set<string>(selectors(JSON.parse(readFileSync(artifact(`${name}.sol`, name), 'utf8')).abi));
+      for (const s of selectors(abi)) assert.ok(known.has(s), s);
+    }
   });
 
   it('the program runs from the environment, writes its status and stops cleanly', async () => {
@@ -207,6 +229,7 @@ describe('the keeper on a local chain', () => {
           VAULT_ADDRESS: vault.address,
           FROM_BLOCK: '0',
           STATUS_FILE: statusFile,
+          LOG_FILE: path.join(dir, 'log.jsonl'),
         },
       });
       let output = '';
@@ -222,6 +245,12 @@ describe('the keeper on a local chain', () => {
       assert.equal(status.completed, 1);
       assert.equal(status.lastError, null);
       assert.equal(status.stopped, true);
+      const lines = readFileSync(path.join(dir, 'log.jsonl'), 'utf8').trim().split('\n');
+      const entries = lines.map((l) => JSON.parse(l));
+      assert.equal(entries[0].type, 'start');
+      assert.equal(entries.at(-1).type, 'stop');
+      assert.equal(entries.filter((e) => e.type === 'sent' && e.ok).length, 5);
+      assert.ok(!lines.join('').includes(key.slice(2)));
       assert.ok(!output.includes(key.slice(2)) && !readFileSync(statusFile, 'utf8').includes(key.slice(2)));
     } finally {
       await server.close();

@@ -1,5 +1,6 @@
 // An in-memory vault with the tick rules of docs/vault-spec.md 4.1, for the keeper's unit tests.
 import type { Address, Chain, Position, Step } from '../src/chain.ts';
+import type { Signals } from '../src/schedule.ts';
 
 export const USER = '0x0000000000000000000000000000000000000001' as Address;
 
@@ -13,7 +14,18 @@ export class FakeVault implements Chain {
   broken: string | null = null;
   /** Runs before each call, as another keeper's transaction landing first would. */
   before: ((call: string) => void) | null = null;
-  logs: { block: bigint; kind: 'position' | 'lender'; who: Address }[] = [];
+  logs: { block: bigint; kind: 'position' | 'lender' | 'action' | 'choices'; who: Address }[] = [];
+  /** The chain's clock, in seconds. */
+  now = 1_000_000;
+  market: Signals = {
+    cents: 40_000n,
+    valid: true,
+    confirmed: true,
+    possiblyStale: false,
+    open: true,
+    preClose: false,
+    strict: false,
+  };
   headBlock = 0n;
   /** Largest block span one log request may cover. */
   maxRange = 1_000_000n;
@@ -31,7 +43,23 @@ export class FakeVault implements Chain {
     return {
       positions: hit.filter((l) => l.kind === 'position').map((l) => l.who),
       lenders: hit.filter((l) => l.kind === 'lender').map((l) => l.who),
+      actions: hit
+        .filter((l) => l.kind === 'action' || l.kind === 'choices')
+        .map((l) => ({
+          id: `${l.block}:${l.who}:${l.kind}`,
+          block: l.block,
+          user: l.who,
+          choices: l.kind === 'choices',
+        })),
     };
+  }
+
+  async signals() {
+    return { ...this.market, valid: this.priceValid && this.market.valid, now: this.now };
+  }
+
+  async cooldown() {
+    return 1_800;
   }
 
   async position(): Promise<Position> {

@@ -12,9 +12,12 @@ const VAULT = `0x${'22'.repeat(20)}`;
 const ENV = { KEEPER_PRIVATE_KEY: KEY, RPC_URL: 'http://127.0.0.1:8545', VAULT_ADDRESS: VAULT, FROM_BLOCK: '12' };
 
 describe('configuration', () => {
-  it('comes from the environment, with a five minute default', () => {
+  it('comes from the environment: public data read every minute, a heartbeat every six hours', () => {
     const config = readConfig(ENV);
-    assert.equal(config.intervalMs, 300_000);
+    assert.equal(config.intervalMs, 60_000);
+    assert.equal(config.heartbeat, 21_600);
+    assert.equal(config.followUps, 15);
+    assert.equal(config.logFile, 'keeper-log.jsonl');
     assert.equal(config.fromBlock, 12n);
     assert.equal(config.statusFile, 'status.json');
   });

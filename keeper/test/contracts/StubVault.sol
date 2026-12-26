@@ -21,6 +21,14 @@ contract StubLedger {
 }
 
 contract StubVault {
+    // Its own price source and calendar.
+    address public immutable priceSource = address(this);
+    address public immutable calendar = address(this);
+    bool public constant demoMode = true;
+    uint64 public priceCents = 40_000;
+    bool public constant isOpen = true;
+    bool public constant inPreCloseWindow = false;
+    bool public constant strictTargetActive = false;
     address public immutable ledger;
     bool public priceValid = true;
 
@@ -34,6 +42,7 @@ contract StubVault {
 
     event VaultOpened(address indexed user);
     event Supplied(address indexed lender);
+    event Repaid(address indexed user);
 
     error TickOutOfOrder(uint8 phase);
     error PlanExpired();
@@ -45,6 +54,18 @@ contract StubVault {
 
     function open(address user) external {
         emit VaultOpened(user);
+    }
+
+    function repay(address user) external {
+        emit Repaid(user);
+    }
+
+    function setPrice(uint64 cents) external {
+        priceCents = cents;
+    }
+
+    function peek() external view returns (uint64, bool, bool, bool) {
+        return (priceCents, priceValid, true, false);
     }
 
     function join(address lender) external {

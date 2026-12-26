@@ -1,15 +1,45 @@
 // The Chain the keeper uses, over viem.
 import type { Account, PublicClient, WalletClient } from 'viem';
-import { ledgerAbi, userEvents, vaultAbi } from './abi.ts';
-import type { Address, Chain, Position } from './chain.ts';
+import { actionEvents, calendarAbi, ledgerAbi, priceAbi, userEvents, vaultAbi } from './abi.ts';
+import type { Action, Address, Chain, Position } from './chain.ts';
 
 const RECEIPT_TIMEOUT_MS = 120_000;
 
-export function viemChain(client: PublicClient, wallet: WalletClient, vault: Address): Chain {
+/** One transaction the keeper sent and saw mined. */
+export interface Sent {
+  hash: `0x${string}`;
+  call: string;
+  user: Address | null;
+  ok: boolean;
+  gasUsed: bigint;
+  gasPrice: bigint;
+  block: bigint;
+}
+
+export function viemChain(
+  client: PublicClient,
+  wallet: WalletClient,
+  vault: Address,
+  onSent: (sent: Sent) => void = () => {},
+): Chain {
   const account = wallet.account as Account;
   let ledgerAddress: Address | undefined;
   const ledger = async () =>
     (ledgerAddress ??= await client.readContract({ address: vault, abi: vaultAbi, functionName: 'ledger' }));
+
+  let fixed: Promise<{ price: Address; calendar: Address; cooldown: number }> | undefined;
+  /** What cannot change: the vault is not upgradeable. A failed read is tried again. */
+  const settings = () =>
+    (fixed ??= Promise.all([
+      client.readContract({ address: vault, abi: vaultAbi, functionName: 'priceSource' }),
+      client.readContract({ address: vault, abi: vaultAbi, functionName: 'calendar' }),
+      client.readContract({ address: vault, abi: vaultAbi, functionName: 'demoMode' }),
+    ])
+      .then(([price, calendar, demo]) => ({ price, calendar, cooldown: demo ? 120 : 1_800 }))
+      .catch((error: unknown) => {
+        fixed = undefined;
+        throw error;
+      }));
 
   /** Simulates first, so that a refused call costs nothing, then sends and waits for the result. */
   async function send(call: {
@@ -21,6 +51,15 @@ export function viemChain(client: PublicClient, wallet: WalletClient, vault: Add
     const { request } = await client.simulateContract({ ...call, account } as never);
     const hash = await wallet.writeContract(request as never);
     const receipt = await client.waitForTransactionReceipt({ hash, timeout: RECEIPT_TIMEOUT_MS });
+    onSent({
+      hash,
+      call: call.functionName,
+      user: call.args?.[0] ?? null,
+      ok: receipt.status === 'success',
+      gasUsed: receipt.gasUsed,
+      gasPrice: receipt.effectiveGasPrice,
+      block: receipt.blockNumber,
+    });
     if (receipt.status !== 'success') throw new Error(`${call.functionName} reverted in ${hash}`);
   }
 
@@ -30,19 +69,45 @@ export function viemChain(client: PublicClient, wallet: WalletClient, vault: Add
     async users(from, to) {
       const logs = await client.getLogs({
         address: vault,
-        events: userEvents,
+        events: [...userEvents, ...actionEvents],
         fromBlock: from,
         toBlock: to,
         strict: true,
       });
       const positions: Address[] = [];
       const lenders: Address[] = [];
+      const actions: Action[] = [];
       for (const log of logs) {
         if (log.eventName === 'VaultOpened') positions.push(log.args.user);
-        else lenders.push(log.args.lender);
+        else if (log.eventName === 'Supplied') lenders.push(log.args.lender);
+        else {
+          actions.push({
+            id: `${log.blockHash}:${log.logIndex}`,
+            block: log.blockNumber,
+            user: log.args.user,
+            choices: log.eventName === 'ChoicesUpdated',
+          });
+        }
       }
-      return { positions, lenders };
+      return { positions, lenders, actions };
     },
+
+    async signals() {
+      const { price, calendar } = await settings();
+      // One block for all of them, and its time.
+      const block = await client.getBlock({ blockTag: 'latest' });
+      const at = { blockNumber: block.number };
+      const session = { address: calendar, abi: calendarAbi, ...at } as const;
+      const [[cents, valid, confirmed, possiblyStale], open, preClose, strict] = await Promise.all([
+        client.readContract({ address: price, abi: priceAbi, functionName: 'peek', ...at }),
+        client.readContract({ ...session, functionName: 'isOpen' }),
+        client.readContract({ ...session, functionName: 'inPreCloseWindow' }),
+        client.readContract({ ...session, functionName: 'strictTargetActive' }),
+      ]);
+      return { cents, valid, confirmed, possiblyStale, open, preClose, strict, now: Number(block.timestamp) };
+    },
+
+    cooldown: async () => (await settings()).cooldown,
 
     async position(user): Promise<Position> {
       // One block for all three, so that they describe the same state.

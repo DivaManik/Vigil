@@ -6,7 +6,7 @@ import { FakeVault } from './fake.ts';
 
 const who = (n: number) => `0x${n.toString(16).padStart(40, '0')}` as Address;
 const go = () => false;
-const options = { logRange: 5_000n, lendersPerCycle: 2 };
+const options = { logRange: 5_000n, lendersPerCycle: 2, heartbeat: 21_600, followUps: 15 };
 
 function vaultWith(positions: number, lenders: number) {
   const vault = new FakeVault();
@@ -57,14 +57,19 @@ describe('a cycle', () => {
     await runCycle(vault, state, options, go);
     assert.equal(vault.calls[0], 'ledger.accrue');
     vault.calls = [];
+    vault.market.cents += 1n;
     await runCycle(vault, state, options, go);
+    assert.ok(vault.calls.includes('tickFinish'));
     assert.ok(!vault.calls.includes('ledger.accrue'));
   });
 
   it('books lenders in turns', async () => {
     const vault = vaultWith(0, 3);
     const state = newState(0n);
-    for (let i = 0; i < 3; i++) await runCycle(vault, state, options, go);
+    for (let i = 0; i < 3; i++) {
+      await runCycle(vault, state, options, go);
+      vault.now += options.heartbeat;
+    }
     assert.deepEqual(
       vault.calls,
       ['65', '66', '67', '65', '66', '67'].map((s) => `accrueLender ${s}`),
@@ -88,5 +93,67 @@ describe('a cycle', () => {
   it('keeps addresses of an RPC, which may carry a key, out of error messages', () => {
     const message = safeMessage(new Error('HTTP request failed. URL: https://rpc.example/v3/SECRET\nmore'));
     assert.ok(!message.includes('SECRET') && !message.includes('\n'), message);
+  });
+});
+
+describe('event-driven ticks', () => {
+  /** One vault, already ticked once. */
+  async function watched() {
+    const vault = vaultWith(1, 0);
+    const state = newState(0n);
+    await runCycle(vault, state, options, go);
+    vault.calls = [];
+    const cycle = async (after = 60) => {
+      vault.now += after;
+      return runCycle(vault, state, options, go);
+    };
+    return { vault, state, cycle };
+  }
+
+  it('sends nothing, not even the ledger accrual, while nothing public changes', async () => {
+    const { vault, cycle } = await watched();
+    vault.ledgerBehind = true;
+    for (let i = 0; i < 3; i++) assert.deepEqual((await cycle()).reasons, []);
+    assert.deepEqual(vault.calls, []);
+  });
+
+  it('ticks on a new price, and says why', async () => {
+    const { vault, cycle } = await watched();
+    vault.market.cents = 41_000n;
+    assert.deepEqual((await cycle()).reasons, ['price']);
+    assert.equal(vault.calls.length, 5);
+  });
+
+  it('ticks once for an owner action, although the overlap reads its event again', async () => {
+    const { vault, cycle } = await watched();
+    vault.headBlock += 1n;
+    vault.logs.push({ block: vault.headBlock, kind: 'action', who: who(1) });
+    assert.deepEqual((await cycle()).reasons, ['owner']);
+    assert.deepEqual((await cycle()).reasons, []);
+  });
+
+  it('ticks a vault opened while it runs once, with nothing to follow up', async () => {
+    const { vault, cycle } = await watched();
+    vault.headBlock += 1n;
+    vault.logs.push({ block: vault.headBlock, kind: 'position', who: who(2) });
+    assert.deepEqual((await cycle()).reasons, ['opened']);
+  });
+
+  it('tries again next time after a tick that failed', async () => {
+    const { vault, cycle } = await watched();
+    vault.market.cents = 39_000n;
+    vault.broken = 'tickDefend';
+    assert.equal((await cycle()).errors.length, 1);
+    vault.broken = null;
+    assert.deepEqual((await cycle()).reasons, ['pending']);
+    assert.equal(vault.phase, 0);
+  });
+
+  it('follows up a fall after the cooldown', async () => {
+    const { vault, cycle } = await watched();
+    vault.market.cents = 30_000n;
+    await cycle();
+    assert.deepEqual((await cycle(1_000)).reasons, []);
+    assert.deepEqual((await cycle(1_200)).reasons, ['follow-up']);
   });
 });

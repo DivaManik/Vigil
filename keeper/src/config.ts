@@ -8,7 +8,12 @@ export interface Config {
   vault: Address;
   /** Block the vault was deployed in: events are read from here. */
   fromBlock: bigint;
+  /** How often public data is read. */
   intervalMs: number;
+  /** Seconds. */
+  heartbeat: number;
+  followUps: number;
+  logFile: string;
   logRange: bigint;
   lendersPerCycle: number;
   statusFile: string;
@@ -47,7 +52,10 @@ export function readConfig(env: Record<string, string | undefined>, deployment?:
     rpcUrl: need('RPC_URL', /^https?:\/\/\S+$/),
     vault: need('VAULT_ADDRESS', /^0x[0-9a-fA-F]{40}$/) as Address,
     fromBlock: BigInt(need('FROM_BLOCK', /^\d+$/)),
-    intervalMs: whole('INTERVAL_SECONDS', 300) * 1000,
+    intervalMs: whole('INTERVAL_SECONDS', 60) * 1000,
+    heartbeat: whole('HEARTBEAT_SECONDS', 21_600),
+    followUps: whole('FOLLOW_UPS', 15),
+    logFile: env.LOG_FILE || 'keeper-log.jsonl',
     logRange: BigInt(whole('LOG_RANGE', 5000)),
     lendersPerCycle: whole('LENDERS_PER_CYCLE', 5),
     statusFile: env.STATUS_FILE || 'status.json',
