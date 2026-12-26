@@ -191,25 +191,63 @@
     }
   },
   "tbnb": {
+    "label": "Fork and mock figures, not testnet. Intervals are final only after live gas per tick is measured.",
     "deploymentAndSeeds": 0.0029619198,
     "evidenceRun": 0.014569979,
-    "keeper20Days": {
-      "1 open vaults": 16.973216064,
-      "5 open vaults": 76.739280192,
-      "20 open vaults": 300.862020672
-    },
-    "guestGrants20DaysAtTheDailyLimit": 4,
     "perGuestGrant": 0.004,
-    "guestJourneyCost": 0.0015015079
-  },
-  "totalTbnb": {
-    "today price, 5 open vaults, 100 guests": 77.1568120908,
-    "recommended: 3x price for our own transactions, 5 open vaults, 100 guests": 230.6704362724,
-    "worst case: 3x price, 20 open vaults, the guest limit used every day": 906.6386577124
+    "guestJourneyCost": 0.0015015079,
+    "guestGrants20DaysAtTheDailyLimit": 4,
+    "keeperRule": {
+      "heartbeatSeconds": 21600,
+      "followUps": 15,
+      "cooldownSeconds": 120
+    },
+    "keeperByPrice": {
+      "price unchanged": {
+        "ticksPerVaultDay": 17.7,
+        "evidenceRun24h1Vault": 0.0484,
+        "keeper20Days": {
+          "1 open vaults": 0.9676,
+          "5 open vaults": 4.7497,
+          "20 open vaults": 18.9324
+        },
+        "total": {
+          "today price, 5 open vaults, 100 guests": 5.1672,
+          "3x price for our own transactions, 5 open vaults, 100 guests": 14.7016
+        }
+      },
+      "price moves hourly in market hours": {
+        "ticksPerVaultDay": 52.7,
+        "evidenceRun24h1Vault": 0.1419,
+        "keeper20Days": {
+          "1 open vaults": 2.8373,
+          "5 open vaults": 14.098,
+          "20 open vaults": 56.3258
+        },
+        "total": {
+          "today price, 5 open vaults, 100 guests": 14.5155,
+          "3x price for our own transactions, 5 open vaults, 100 guests": 42.7466
+        }
+      },
+      "price moves every 5 minutes in market hours": {
+        "ticksPerVaultDay": 170.6,
+        "evidenceRun24h1Vault": 0.4568,
+        "keeper20Days": {
+          "1 open vaults": 9.1354,
+          "5 open vaults": 45.5886,
+          "20 open vaults": 182.2881
+        },
+        "total": {
+          "today price, 5 open vaults, 100 guests": 46.0061,
+          "3x price for our own transactions, 5 open vaults, 100 guests": 137.2183
+        }
+      }
+    }
   },
   "confidence": [
     "Gas was measured on forks, not on testnet: deployment as chain 97 against the real FHE host contracts and on the mock; ticks and the guest only on the mock, which also does cleartext bookkeeping.",
-    "Gas price is what testnet asked at the time of this run; it is the largest uncertainty.",
-    "The keeper grows with every open vault it ticks every 5 minutes, idle or not, so the number of guests who open a vault decides the total."
+    "On the tick prototype the mock used about 1.9 times the gas of the real host contracts, so the keeper figures are likely too high; that ratio was not measured on the vault.",
+    "Tick counts come from running the keeper schedule over a simulated week, not from a run. How often the testnet oracle moves is not known, so three cases are shown.",
+    "Gas price is what testnet asked when the gas was measured; it can change."
   ]
 }

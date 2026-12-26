@@ -7,7 +7,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
-import { encodeFunctionData, formatEther, createPublicClient, http, parseEther, type Hex } from 'viem';
+import { encodeFunctionData, createPublicClient, http, parseEther, type Hex } from 'viem';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 
 import { artifact } from '../deploy/lib/artifacts.ts';
@@ -15,17 +15,10 @@ import { createSender } from '../deploy/lib/send.ts';
 import { deployVigil, EXTERNAL, TOKEN_ABI, WRAPPER_ABI } from '../deploy/testnet-core.ts';
 import { forkBlock, forkSetup, RPC } from '../deploy/test/fork.ts';
 import { fork97Setup, NO_RELAYER } from '../deploy/test/fork97.ts';
+import { CONFIDENCE, tbnbEstimate } from './keeper-cost-core.ts';
 import { runStory } from './story.ts';
 
 const OUT = 'docs/evidence/gas-estimate.json';
-const KEEPER_DAYS = 20;
-const CYCLES_PER_DAY = 288; // one every 300 s
-/** web/src/lib/guest/shared.ts and limits: what one guest is sent, and the default grants a day. */
-const GAS_GRANT = parseEther('0.004');
-const GUESTS_PER_DAY = 50;
-/** Testnet gas is cheap and has moved before; the recommendation is for this many times today's price. */
-const PRICE_MARGIN = 3n;
-
 const gasOfJournal = (file: string): Record<string, number> => {
   const { steps } = JSON.parse(readFileSync(file, 'utf8')) as { steps: Record<string, { done?: Hex }> };
   return Object.fromEntries(Object.entries(steps).flatMap(([key, s]) => (s.done ? [[key, s.done]] : []))) as never;
@@ -131,16 +124,11 @@ delete keeperGas.session;
 
 const tick = sum(keeperGas) - keeperGas.accrueLedger! - keeperGas.accrueLender!;
 const perCycle = keeperGas.accrueLedger! + keeperGas.accrueLender!; // once per cycle, one lender
-const wei = (gas: number) => BigInt(Math.round(gas)) * gasPrice;
-const eth = (value: bigint) => Number(formatEther(value));
-const keeperFor = (vaults: number) => wei(KEEPER_DAYS * CYCLES_PER_DAY * (vaults * tick + perCycle));
-const grantTotal = GAS_GRANT * BigInt(GUESTS_PER_DAY * KEEPER_DAYS);
 const deployGas = sum(deployment);
 const storyGas = sum(story);
-const total = (vaults: number, guests: bigint) => wei(deployGas + storyGas) + keeperFor(vaults) + guests;
 
 const compared = Object.keys(real97).filter((k) => deployment[k] !== undefined);
-const estimate = {
+const measured = {
   generatedAt: new Date().toISOString(),
   script: 'scripts/gas-estimate.ts',
   forkBlock: await forkBlock(),
@@ -154,30 +142,9 @@ const estimate = {
     byStep: { deployment, evidenceRun: story, guest: guestGas, keeper: keeperGas },
     asChain97: Object.fromEntries(compared.map((k) => [k, { chain97: real97[k], mock: deployment[k] }])),
   },
-  tbnb: {
-    deploymentAndSeeds: eth(wei(deployGas)),
-    evidenceRun: eth(wei(storyGas)),
-    keeper20Days: Object.fromEntries([1, 5, 20].map((n) => [`${n} open vaults`, eth(keeperFor(n))])),
-    guestGrants20DaysAtTheDailyLimit: eth(grantTotal),
-    perGuestGrant: eth(GAS_GRANT),
-    guestJourneyCost: eth(wei(sum(guestGas))),
-  },
-  totalTbnb: {
-    'today price, 5 open vaults, 100 guests': eth(total(5, GAS_GRANT * 100n)),
-    'recommended: 3x price for our own transactions, 5 open vaults, 100 guests': eth(
-      total(5, 0n) * PRICE_MARGIN + GAS_GRANT * 100n,
-    ),
-    'worst case: 3x price, 20 open vaults, the guest limit used every day': eth(
-      total(20, 0n) * PRICE_MARGIN + grantTotal,
-    ),
-  },
-  confidence: [
-    'Gas was measured on forks, not on testnet: deployment as chain 97 against the real FHE host contracts and on the mock; ticks and the guest only on the mock, which also does cleartext bookkeeping.',
-    'Gas price is what testnet asked at the time of this run; it is the largest uncertainty.',
-    'The keeper grows with every open vault it ticks every 5 minutes, idle or not, so the number of guests who open a vault decides the total.',
-  ],
 };
+const estimate = { ...measured, tbnb: tbnbEstimate(measured.gas, gasPrice), confidence: CONFIDENCE };
 mkdirSync('docs/evidence', { recursive: true });
 writeFileSync(OUT, JSON.stringify(estimate, null, 2) + '\n');
-console.log(JSON.stringify({ tbnb: estimate.tbnb, total: estimate.totalTbnb }, null, 2));
+console.log(JSON.stringify(estimate.tbnb, null, 2));
 console.log(`written ${OUT}`);

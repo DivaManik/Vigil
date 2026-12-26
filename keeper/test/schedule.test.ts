@@ -114,6 +114,15 @@ describe('follow-ups after a capped sale, which leaves no public trace', () => {
     assert.equal(due(watch, with_({ cents: 31_000n }), 0, null, 100 + COOLDOWN + ROUNDING, rule), 'follow-up');
   });
 
+  it('a follow-up that falls due together with another event still counts and goes on', () => {
+    const risen = with_({ cents: 31_000n });
+    const when = falls().at[0]!;
+    const watch = completed(falls(), risen, 'price', when, rule);
+    assert.equal(watch.left, 14);
+    assert.equal(watch.at.length, 1);
+    assert.ok(watch.at[0]! >= when + COOLDOWN, String(watch.at));
+  });
+
   it('a later event never postpones a follow-up that was already due, and gets its own', () => {
     // A sale may have happened at 100 (first fall) or at 1600 (second): both are followed up.
     const again = with_({ cents: 29_000n });

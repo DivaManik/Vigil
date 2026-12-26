@@ -166,6 +166,10 @@ browser (web/)  --encrypted input, user decryption-->  Zama relayer
 - **Blind keeper.** Anyone may tick any vault. Every decision is taken inside the encryption (compare and select),
   so each vault goes through the same calls whether or not anything happens. One tick is five transactions,
   because one does not fit the FHE cost limit ([`docs/gates.md`](docs/gates.md), G4).
+- **When it ticks.** On testnet the keeper ticks a vault when public data changes (price, market session, an owner's
+  call, an unfinished plan), follows up possible capped sales a cooldown apart, and otherwise once every 6 hours. The
+  mainnet design is a tick every 5 minutes, with the gas covered by the fee from the keeper fund
+  ([`keeper/README.md`](keeper/README.md)).
 - **What a tick does.** Adds interest; banks part of a gain; on a fall repays from savings, then sells at most 5%
   while the market is open, then in an emergency as much as needed; before a long market close asks for more
   safety; covers bad debt from a reserve before lenders are touched.

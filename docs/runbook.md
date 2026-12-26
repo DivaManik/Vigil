@@ -1,6 +1,6 @@
 # Runbook
 
-**Status, 2026-12-26.** The vault, the keeper and the deployment scripts are written.
+**Status, 2026-12-27.** The vault, the keeper and the deployment scripts are written.
 **Nothing has been deployed or sent to any network.** The deployment has run only on local
 forks of BSC testnet. Only commands whose script is in the repository are written out.
 Everything else is marked **TO DO**.
@@ -18,6 +18,8 @@ Everything else is marked **TO DO**.
 | Evidence run (M-13) | `node scripts/evidence.ts` | sends real testnet transactions |
 | Deployment tests on forks (WSL) | `VIGIL_FORK=1 npx hardhat test nodejs deploy/test/<name>.test.ts` | slow: every read is remote. No transaction leaves the machine |
 | tBNB estimate from forks (WSL) | `VIGIL_FORK=1 npx hardhat run scripts/gas-estimate.ts` | writes `docs/evidence/gas-estimate.json` |
+| Reprice the estimate after a keeper rule change | `node scripts/keeper-cost.ts` | uses the gas already measured; no network |
+| Record the continuous keeper run | `node scripts/keeper-run.ts` | reads the keeper log only |
 | Read-only mainnet check of price and calendar | `npm run build && node deploy/mainnet-dryrun.ts` | **overwrites** `docs/evidence/mainnet-dryrun.json` |
 
 ## Live checks before deployment
@@ -136,38 +138,44 @@ price it read, 0.1 gwei:
 | One guest grant (the journey itself costs 0.0015) | 0.004 |
 | 100 guest grants | 0.4 |
 | Guest grants at the limit of 50 a day for 20 days | 4 |
-| Keeper, 20 days, 1 open vault | 17 |
-| Keeper, 20 days, 5 open vaults | 77 |
-| Keeper, 20 days, 20 open vaults | 301 |
+| Deployment and evidence run together | 0.018 |
 
-| Total | tBNB |
-| --- | --- |
-| Deployment and evidence run only | 0.018 |
-| Today's price, 5 open vaults, 100 guests | 77 |
-| 3 times the price for our own transactions, 5 open vaults, 100 guests | 231 |
-| 3 times the price, 20 open vaults, guest limit used every day | 907 |
+**Keeper.** These are fork and mock figures for the event rule below, on the testnet vault
+(demo mode, 2 minutes between capped sales). The tick counts come from running the keeper's
+own schedule over a simulated week. How often the testnet price moves is not known.
 
-**The keeper does not fit the faucet.** The faucet page shows 0.3 tBNB a request, and one
-open vault ticked every 5 minutes is estimated at up to 17 tBNB over 20 days. Deployment and
-the evidence run are cheap; continuous ticking is not. A longer `INTERVAL_SECONDS`, or
-running the keeper only around demos, would cut the cost in proportion.
+| Price in market hours | Ticks per vault a day | One 24 h run, 1 vault | 20 days, 1 vault | 20 days, 5 vaults | 20 days, 20 vaults |
+| --- | --- | --- | --- | --- | --- |
+| Unchanged | 17.7 | 0.05 | 0.97 | 4.7 | 19 |
+| Moves every hour | 52.7 | 0.14 | 2.8 | 14 | 56 |
+| Moves every 5 minutes | 170.6 | 0.46 | 9.1 | 46 | 182 |
+
+| Total with 5 open vaults and 100 guests, 20 days | Today's price | 3 times the price for our own transactions |
+| --- | --- | --- |
+| Price unchanged | 5.2 | 15 |
+| Moves every hour | 15 | 43 |
+| Moves every 5 minutes | 46 | 137 |
+
+The faucet page shows 0.3 tBNB a request. A single 24 hour run with one vault fits one
+request if the price moves about hourly or less. Keeping several guest vaults ticked for 20
+days does not fit.
 
 How sure this is:
 
 - Gas was measured on forks, not on testnet. Ticks and the guest journey were measured on
   the local mock only, which also does cleartext bookkeeping. On the tick prototype the
   mock used about 1.9 times the gas of the real host contracts (38.4M against 20.4M), so
-  the real keeper cost is likely near half the figures above. That ratio was not measured
-  on the vault itself.
-- The gas price is what testnet asked at the time of the run. It can change.
-- The keeper cost grows with every open vault, idle or not.
-- The live checks will give the first real testnet gas figures.
+  the real keeper cost is likely lower. That ratio was not measured on the vault itself.
+- The gas price is what testnet asked when the gas was measured. It can change.
+- The keeper cost grows with every open vault.
+- The live checks will give the first real testnet gas per tick. Intervals are final only
+  after that.
 
 ## Run the keeper
 
-`keeper/` (see its README). It has run against a stub vault on a local chain, and its tick
-logic against the real vault inside the evidence test on a fork. The
-keeper is permissionless, so anyone can run it; on mainnet there are at least two
+`keeper/` (see its README). It has run against a stub vault on a local chain, and against
+the real vault on the local FHEVM mock (`deploy/test/keeper-events.test.ts`). It has not run
+on any network. It is permissionless, so anyone can run it; on mainnet there are at least two
 independent operators.
 
 ```
@@ -178,9 +186,43 @@ KEEPER_PRIVATE_KEY=... node src/main.ts
 Vault, start block and RPC come from the deployment file; `VAULT_ADDRESS`, `FROM_BLOCK` and
 `RPC_URL` overrule it.
 
-Every 5 minutes it calls `accrue` on the ledger, runs the five tick steps for every vault
-and `accrueLender` for lenders in turn. It keeps running when the fee is 0 (D28). Use a
-testnet-only key from the environment, never committed.
+**What it does on testnet.** It reads public data every 60 s (`INTERVAL_SECONDS`), which
+costs no gas, and ticks a vault only when:
+
+- the price or one of its flags changed, or a market session started or ended, including
+  the pre-close windows and a demo override;
+- the vault's owner acted;
+- a plan is unfinished;
+- a capped sale may still be owed: after a price fall, a change of choices, a session change
+  that raises the target or opens the market, or a keeper restart, up to 15 more ticks a
+  cooldown apart;
+- otherwise once every 6 hours (`HEARTBEAT_SECONDS`).
+
+The rule uses public data only and is the same for every vault. A health change from
+interest alone has no public event, so it waits for the heartbeat, at most 6 hours. Lenders
+are booked once a heartbeat. "Run keeper now" on the website is separate and unchanged. The
+keeper keeps running when the fee is 0 (D28). Use a testnet-only key from the environment,
+never committed.
+
+**The mainnet design** is a tick every 5 minutes, with the gas covered by the fee from the
+keeper fund (0.02 cUSDC a run). Whether that fee covers the gas is not calibrated; see
+[mainnet-plan.md](mainnet-plan.md) section 6.
+
+## The continuous 24 hour run
+
+**Not started.** After deployment, and after the live checks have given real gas per tick,
+choose `HEARTBEAT_SECONDS` to fit the wallet, then run the keeper for at least 24 hours
+without a restart:
+
+```
+cd keeper && KEEPER_PRIVATE_KEY=... node src/main.ts     # writes keeper-log.jsonl
+node scripts/keeper-run.ts                               # from the repository root, afterwards
+```
+
+The second command adds the run to `docs/evidence/testnet-run.json` (hours, interval, rule,
+every transaction with its link, tBNB used, balances) and saves the log as
+`docs/evidence/keeper-run.jsonl`. It writes nothing unless the run is on chain 97, at least
+24 hours long and without a hole.
 
 ## Pause
 

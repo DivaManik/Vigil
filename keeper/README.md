@@ -1,6 +1,6 @@
 # Vigil keeper
 
-Ticks every vault, so that the guardian acts without its owner. Anyone can run it, and
+Ticks vaults when public data changes, so that the guardian acts without its owner. Anyone can run it, and
 several can run at once. It reads public views and sends calls that carry no secret: it
 never decrypts anything and never calls the relayer.
 
@@ -20,23 +20,57 @@ KEEPER_PRIVATE_KEY=0x... node src/main.ts
 | `VAULT_ADDRESS` | the vault | from the deployment file |
 | `FROM_BLOCK` | block the vault was deployed in; events are read from here | from the deployment file |
 | `DEPLOYMENT_FILE` | the file `deploy/testnet.ts` writes | `web/src/lib/chain/deployment.json` |
-| `INTERVAL_SECONDS` | start to start | 300 |
+| `INTERVAL_SECONDS` | how often public data is read (no gas) | 60 |
+| `HEARTBEAT_SECONDS` | a vault with no public change is ticked this often | 21600 |
+| `FOLLOW_UPS` | ticks a cooldown apart after something that can start a sale | 15 |
+| `LOG_FILE` | one JSON line per start, read, transaction and stop | `keeper-log.jsonl` |
 | `LOG_RANGE` | most blocks in one log request; halved by itself when the RPC refuses it | 5000 |
-| `LENDERS_PER_CYCLE` | lenders booked with `accrueLender` in each run | 5 |
+| `LENDERS_PER_CYCLE` | lenders booked with `accrueLender` once a heartbeat | 5 |
 | `STATUS_FILE` | where the status is written | `status.json` |
 
-## One run
+## One read
 
-1. New vaults and lenders are read from `VaultOpened` and `Supplied`, with the last 20
+1. New vaults, lenders and owner actions are read from the vault's events, with the last 20
    blocks looked at again. The list is kept in memory: a restart reads from `FROM_BLOCK`.
-2. `ledger.accrue()`, if it has something to send.
-3. Each vault: the five steps of `docs/vault-spec.md` section 4, from wherever it stands.
+2. The price (`peek`), the session (`isOpen`, `inPreCloseWindow`, `strictTargetActive`) and each
+   vault's phase are read. A vault is due as listed below.
+3. Before the first due tick, `ledger.accrue()` if it has something to send.
+4. Each due vault: the five steps of `docs/vault-spec.md` section 4, from wherever it stands.
    An unfinished plan is continued, an expired one started again, and a sale waiting to
    be finished is finished before a fresh tick. With an unusable price only the accrual
    happens.
-4. A few lenders, in turns.
+5. Once a heartbeat, a few lenders, in turns.
 
-One vault that fails does not hold up the others.
+One vault that fails does not hold up the others, and stays due.
+
+## When a vault is due
+
+Only public data decides, by the same rule for every vault (`src/schedule.ts`):
+
+| Reason | When |
+|---|---|
+| `new`, `opened` | first tick after the keeper started; a vault opened since |
+| `price` | the price, or `valid`, `confirmed` or `possiblyStale`, changed |
+| `session` | the market opened or closed, or a pre-close window or the strict target started or ended (demo overrides included) |
+| `choices`, `owner` | the owner changed their choices, or made another call |
+| `pending` | a plan is unfinished |
+| `follow-up` | a capped sale may still be owed |
+| `heartbeat` | nothing of the above for `HEARTBEAT_SECONDS` |
+
+**Follow-ups.** Nobody can see whether a tick sold, and a capped sale takes at most 5% before
+the cooldown (2 minutes in demo mode, else 30). So after a price fall, a change of choices, the
+strict target starting, a sale becoming possible again (market open, price confirmed) or a
+restart, the vault is ticked again a cooldown later, `FOLLOW_UPS` times. 14 is the most capped
+sales a position can need. A new event during such a run adds a second chain rather than
+moving the first, so there are at most two follow-ups in a cooldown.
+
+A guard confirmation shows as `confirmed` turning true, and an expired plan as an unfinished
+one, so neither waits for the heartbeat. A health change from interest alone does wait, at
+most one heartbeat. These cases are tested against the real vault on the local mock in
+`deploy/test/keeper-events.test.ts`.
+
+The mainnet design is a tick every 5 minutes, with the gas covered by the fee from the keeper
+fund; this event rule is what we run on testnet, where we pay the gas.
 
 ## Several keepers
 
@@ -52,7 +86,7 @@ exits; a second signal exits at once. Stopping between any two steps is safe, be
 vault holds the progress.
 
 The status file has `lastRunAt`, `lastRunFinishedAt`, `positions`, `lenders`, `completed`
-and `skipped` of the last run, `lastError` with `lastErrorAt`, and `stopped`. URLs are
+and `skipped` of the last read, `lastError` with `lastErrorAt`, and `stopped`. URLs are
 removed from error messages. Alert when `lastRunFinishedAt` is older than two intervals,
 and watch the gas balance of the keeper address.
 
@@ -67,5 +101,6 @@ npm run test:chain  # against test/contracts/StubVault.sol on a local chain
 ```
 
 `test:chain` checks the calls and events the keeper uses against the artifacts of
-`contracts/interfaces`, so run `npm run build` in the repository root first. The stub is
-not the vault: the keeper has not run against the real one, nor on any network.
+`contracts/interfaces`, so run `npm run build` in the repository root first. The real
+vault is covered by `deploy/test/keeper-events.test.ts` (from the root, local mock). The keeper has
+not run on any network.

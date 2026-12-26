@@ -101,11 +101,13 @@ export function completed(
 
   let left = watch?.left ?? 0;
   let countedAt = watch?.countedAt ?? now;
+  // Whatever the tick was called, it does the work of a follow-up whose time has come.
+  const followedUp = !!watch && watch.at.length > 0 && now >= watch.at[0]!;
   const risk = reason === 'new' || reason === 'choices' || (!!watch && needsSelling(watch.signals, signals));
   if (risk) {
     left = rule.followUps;
     countedAt = now;
-  } else if (reason === 'follow-up' && now - countedAt >= rule.cooldown) {
+  } else if (followedUp && now - countedAt >= rule.cooldown) {
     left -= 1;
     countedAt = now;
   }
@@ -116,7 +118,7 @@ export function completed(
   // the earliest and the latest, so there are never more than two follow-ups in a cooldown.
   const step = Math.max(1, Math.floor(rule.cooldown / 6));
   const at = (watch?.at ?? []).filter((t) => t > now);
-  if (risk || reason === 'follow-up') {
+  if (risk || followedUp) {
     const next = Math.ceil((now + rule.cooldown) / step) * step;
     if (!at.includes(next)) at.push(next);
   }
