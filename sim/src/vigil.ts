@@ -116,6 +116,8 @@ export interface Market {
   reserve: bigint;
   /** capShares minus all savings shares, idle pool cash included (D33). Absent: plenty. */
   shareRoom?: bigint;
+  /** The smaller room a profit lock is held to (the vault's openRoom); sales and repayments use shareRoom. */
+  openRoom?: bigint;
 }
 
 export interface Vault {
@@ -413,7 +415,7 @@ export function planTick(v: Vault, market: Market, rules: Rules): Plan {
     if (safe && priceCents * BPS >= v.anchorPriceCents * (BPS + LOCK_TRIGGER_BPS[v.trigger])) {
       const wanted = lockWanted(v.stock, priceCents, v.anchorPriceCents, LOCK_SHARE_BPS[v.share]);
       const headroom = lockHeadroom(v.stock, v.debt, priceCents, hf.target);
-      lockAmount = min(min(wanted, headroom), lockRoom(v.savingsShares, netPrice(priceCents, rules), market.shareRoom));
+      lockAmount = min(min(wanted, headroom), lockRoom(v.savingsShares, netPrice(priceCents, rules), limited(market.openRoom ?? MAX_POSITION_MONEY, market.shareRoom)));
     }
   }
 

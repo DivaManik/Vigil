@@ -117,6 +117,22 @@ describe("the ledger (D33)", () => {
   });
 });
 
+describe("share room kept for repayments (vault openRoom)", () => {
+  it("leaves room for the debt and a quarter more: a supply that would use it moves 0", () => {
+    const pool = new Pool({ ...SAFE, capShares: 1_000n * USD });
+    pool.supply("a", 600n * USD);
+    pool.borrow("x", 400n * USD); // 200 of shares left, 500 kept for the debt
+    assert.equal(pool.openRoom(), 300n * USD); // 1000 - 200 - 500
+    pool.supply("b", 301n * USD);
+    assert.equal(pool.balanceOf("b"), 0n);
+    pool.supply("b", 300n * USD);
+    assert.equal(pool.balanceOf("b"), 300n * USD);
+    pool.repay("x", 400n * USD); // the repayment still finds its shares
+    assert.equal(pool.cash(), 900n * USD);
+    assert.equal(pool.openRoom(), 100n * USD);
+  });
+});
+
 describe("the yield runs out and comes back (D34)", () => {
   /** A ledger funded for about ten days of 3.5% on $1M of shares. */
   const SHORT = { ...SAFE, capShares: 1_000_000n * USD, yieldFunding: 1_000n * USD };

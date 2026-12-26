@@ -155,10 +155,19 @@ export class Pool {
     return used < this.capShares ? this.capShares - used : 0n;
   }
 
+  /**
+   * Room for money that need not come in, a supply or a profit lock (the vault's openRoom): shares to repay
+   * today's debt, and a quarter more for its interest, stay free.
+   */
+  openRoom(): bigint {
+    const used = this.totalShares() + this.debt + (this.debt >> 2n);
+    return used < this.capShares ? this.capShares - used : 0n;
+  }
+
   supply(who: string, amount: bigint): void {
     this.accrueLedger();
     this.accrueLender(who);
-    const taken = amount <= this.room() ? amount : 0n;
+    const taken = amount <= this.openRoom() ? amount : 0n;
     this.account(this.lenders, who).principal += taken;
     this.supplied += taken;
     this.takeIn(taken);
