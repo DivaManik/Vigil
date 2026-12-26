@@ -22,3 +22,5 @@ ignition/deployments/
 
 # local tool caches (kept off drive C:)
 .cache/
+# submission drafts, private until the owner approves them
+submission/
