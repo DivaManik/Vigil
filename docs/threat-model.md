@@ -16,7 +16,7 @@ Status words:
 - **not tested**: the code is committed and no contract test was found for it;
 - **not tested by us**: it depends on something outside our contracts.
 
-Test files: `positions`, `phases`, `tick`, `rates` and `hcu` are in `test/vault/`.
+Test files: `positions`, `phases`, `tick`, `rates`, `hcu`, `admin` and `checklist` are in `test/vault/`.
 `DemoMarketMaker` and `TBillLedger` are in `test/tokens/`. `VenusPriceSource` and
 `UsEquityCalendar` are in `test/plain/`. Quoted words are test or group names.
 `review` is `test/review/vault-review.test.ts`.
@@ -26,7 +26,7 @@ The plaintext model in `sim/` has its own tests; they do not count here.
 
 | Threat | Protection | Status | Test | What remains |
 |---|---|---|---|---|
-| Hunter looks for vaults near a limit | Positions and settings encrypted; no public liquidation price | tested | `positions`: "lets the owner decrypt the position and nobody else" (T-06), "stores choices the owner alone can read" | Owner calls and wraps are visible ([`privacy.md`](privacy.md)) |
+| Hunter looks for vaults near a limit | Positions and settings encrypted; no public liquidation price | tested | `positions`: "lets the owner decrypt the position and nobody else" (T-06), "stores choices the owner alone can read"; `admin`: "puts no amount in any event", "never marks a value publicly decryptable" | Owner calls and wraps are visible ([`privacy.md`](privacy.md)) |
 | Events and call traces show what happened | The same calls, events and token calls whether or not anything happens | tested | `phases`: "the same calls, events and token calls whether or not anything happens" | `hcu` measures each function ([`hcu-costs.md`](hcu-costs.md)) but no test compares gas between outcomes. Nothing was measured on testnet |
 | Owner griefing: small calls to block a sale | Owner calls never cancel a sale; the last phase re-checks and clamps (D20) | tested | `phases`: "owner calls between steps (D20)" | An owner can stop a sale by making the vault safe, which is intended |
 | Owner empties savings before they repay debt | `withdrawSavings` needs the target health or zero debt, and pays 0 between accrual and layer 1 (D27) | tested | `phases`: "withdrawSavings during a tick (D27)" | Between ticks an owner may lower the caution, withdraw and raise it again; the next tick then sells shares instead |
@@ -71,9 +71,9 @@ It is off (0) on testnet, where the price is fixed.
 | Who | Can | Cannot | Status and test |
 |---|---|---|---|
 | Deployer of `TBillLedger` and `DemoMarketMaker` | set the vault address once | change it later, take funds out | tested: "lets only the deployer set the vault, once" (`TBillLedger`), "lets only the vault sell, and only the deployer set it once" (`DemoMarketMaker`). Check `vault()` after deployment |
-| Vault owner (admin) | pause `borrow` and `supply` | block the last tick step or `withdrawSavings`, or give up ownership while paused | tested: `phases` "while paused", "works while paused". Renouncing while paused is refused: `review` "F-5: a pause does not outlive the owner" (fixed finding F-5). That a pause does block `borrow` and `supply`, and leaves repay and the other withdrawals open, is **not tested** |
-| Vault owner (admin) | hand over ownership in two steps | decrypt a position | tested for decryption: `positions` "lets the owner decrypt the position and nobody else". The two-step handover is **not tested** |
-| Anyone, without demo mode | nothing over price or calendar | override them | tested: `testFuzz_T23_noCallerCanOverrideOutsideDemoMode`, `test_T23_overrideRevertsWhenDemoModeIsOff` |
+| Vault owner (admin) | pause `borrow` and `supply` | block repay, withdrawals or ticks, or give up ownership while paused | tested: `admin` "stops new borrowing and new supply only"; `phases` "while paused", "works while paused"; `review` "F-5: a pause does not outlive the owner" (fixed finding F-5) |
+| Vault owner (admin) | hand over ownership in two steps | change a constant, a rate or an address; decrypt a position or a pool value | tested: `admin` "lets only the owner pause, and hands over in two steps", "has no call that changes a constant, a rate or an address", "lets nobody decrypt a pool value, the admin included"; `positions` "lets the owner decrypt the position and nobody else" |
+| Anyone, without demo mode | nothing over price or calendar | override them | tested: `testFuzz_T23_noCallerCanOverrideOutsideDemoMode`, `test_T23_overrideRevertsWhenDemoModeIsOff`; `admin` "refuses every demo override and the demo seed" |
 | Venus governance | change oracle feeds, bounds and max age; set the testnet price | | outside our contracts |
 | TSLAB issuer | may freeze or restrict holdings (reported by [Binance's FAQ](https://www.binance.com/en/support/faq/detail/f0c03cd6509a4085b4cce1636f16be38), seen only as a search result) | | outside our contracts; not checked on chain |
 | Zama Protocol | runs encryption and decryption services | | trusted, not audited by us |
