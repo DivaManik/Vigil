@@ -5,6 +5,7 @@ import {
   DEFAULT_RULES,
   INDEX_ONE,
   SHARE,
+  ledgerIndex,
   openVault,
   planTick,
   savingsValue,
@@ -18,6 +19,8 @@ import {
 } from "../src/vigil.ts";
 
 const USD = 1_000_000n;
+/** The 5% cap of 100 shares, rounded down by the shifted factor. */
+const CAP_SALE = 4_999_923n;
 const NOW = 1_800_000_000n;
 const OPEN: Market = {
   priceCents: 10_000n,
@@ -64,7 +67,7 @@ describe("D27: withdrawSavings", () => {
   it("pays no more than the savings, leaving no dust", () => {
     const v = vault(0n);
     const index = 1_234_567_891n;
-    assert.equal(withdrawSavings(v, 10_000n * USD, at(10_000n, { savingsIndex: index })), (500n * USD * index) / INDEX_ONE);
+    assert.equal(withdrawSavings(v, 10_000n * USD, at(10_000n, { savingsIndex: index })), (500n * USD * ledgerIndex(index)) >> 19n);
     assert.equal(v.savingsShares, 0n);
   });
 
@@ -110,6 +113,6 @@ describe("D27: withdrawSavings", () => {
     const v = vault(4_000n, 0n); // at $70: HF 1.225
     const plan = planTick(v, at(7_000n), rules);
     assert.equal(withdrawSavings(v, 1n * USD, at(7_000n)), 0n);
-    assert.equal(settleTick(v, plan, at(7_000n), rules).sold, 5n * SHARE);
+    assert.equal(settleTick(v, plan, at(7_000n), rules).sold, CAP_SALE);
   });
 });

@@ -93,9 +93,9 @@ year by `income(u) - L(u)` of the supplied amount:
 | Buffer per year, % of supplied | 0.25 | 0.43 | 0.62 | 0.22 | 0.96 | 1.86 | 3.20 |
 
 Example, checked in `sim/test/pool.test.ts`: 1,000,000 supplied, 900,000 borrowed,
-one year, borrower accrued first. Interest 108,000 plus idle yield 3,500, minus
-70,000 to lenders, 10,800 to the reserve and 5,400 to the keeper fund, leaves a
-buffer of 25,300.
+one year, borrower accrued first. Interest 108,001 plus idle yield about 3,500,
+minus 69,996 to lenders, 10,800 to the reserve and 5,400 to the keeper fund,
+leaves a buffer of 25,305.
 
 The solvency test is therefore: buffer never below zero. The buffer starts at zero
 and absorbs rounding, compounding and, after the reserve, bad debt on paper.
@@ -121,19 +121,19 @@ applies to the whole waiting period. A keeper outage does the same by accident.
 
 ### The rule: two encrypted rate accumulators (D7)
 
-Keep two running totals of rate x time, in bps-seconds:
+Keep two running totals of rate x time, in units of 2^-52 of principal (D33):
 
 ```
 _checkpoint()                      // FIRST step of every state-changing call
-  dt = now - lastCheckpoint        // plaintext
-  borrowAcc += borrowApr * dt      // encrypted rate, plaintext dt
-  lenderAcc += lenderApr * dt
+  span = now - lastCheckpoint      // plaintext
+  borrowAcc += borrowApr * (span * 14281)     // ceil(2^52 / (10000 * 31536000))
+  lenderAcc += lenderApr * (span * 14280)     // floor of the same
   lastCheckpoint = now
 
 accrueBorrower(p)                  // after _checkpoint
-  interest = ceil (p.debt    * (borrowAcc - p.borrowSnap) / (10_000 * 31_536_000))
+  interest = (p.debt    * (borrowAcc - p.borrowSnap) + 2^52 - 1) >> 52      // up
 accrueLender(a)
-  interest = floor(a.balance * (lenderAcc - a.lenderSnap) / (10_000 * 31_536_000))
+  interest = (a.balance * (lenderAcc - a.lenderSnap)) >> 52                 // down
 
 _refreshRate()                     // LAST step, after totals have changed
   borrowApr, lenderApr = select from the same two comparisons
@@ -141,50 +141,50 @@ _refreshRate()                     // LAST step, after totals have changed
 
 - Both rates come from the same comparison of the same totals, so every second is
   charged and paid at the same tier, however late the accrual happens.
-- No division by an encrypted number. The divisor is a public constant.
-- This also answers the `lenderIndex` problem in spec 6.7: a sum of rate x time
-  needs no division by `totalSupplied`.
-- Ranges: `1200 * 100 years` is about 3.8e12, well inside euint64. `debt * delta`
-  must be euint128 (spec 6.2).
-- Cost: two extra accumulator updates per state change and one snapshot per
-  account. HCU is **not measured here**; it belongs to gate G4.
+- No division by any number on a ciphertext: the divisor is folded into the unit.
+- The borrower unit is rounded up and the lender unit down, so both roundings
+  favour the pool. One shared unit would overpay lenders.
+- Ranges: `1200 * 14281 * 100 years` is about 5.4e16, well inside euint64.
+  `debt * delta` stays euint128.
 
 Tier changes between two accruals are then exact: the accumulator already holds
 the time spent in each tier. A tier that drifts over an edge only because
 interest accrued keeps its old rate until the next checkpoint. Both sides keep
 the same old rate, and `_refreshRate` at the end of each accrual closes it.
 
-`sim/test/pool.test.ts` checks 300 random histories of supply, withdraw, borrow,
-repay and accrual with gaps of up to 120 days: surplus never goes below zero. It
-also shows that the "as written" timing ends insolvent on the same code.
+`sim/test/pool.test.ts` checks 300 random histories of lender, borrower, savings
+and harvest operations with gaps of up to 120 days: every savings and pool-cash
+claim has a token behind it, and the buffer is never short by more than one step
+of the ledger index. It also shows that the "as written" timing ends insolvent.
 
 ## Rounding
 
-- Borrower interest rounds **up**, lender interest rounds **down**. In FHE, round
-  up by adding `divisor - 1` before the scalar division.
-- Rounding borrower interest down would lose less than 1 micro-USD per accrual.
-  At one tick per 5 minutes that is under $0.11 per position per year, and a debt
-  of about $2 or less at 5% would never accrue anything.
-- Split: `reserve = floor(10%)`, `keeper = floor(5%)`, `lenders = rest`, so the
-  three parts always add up exactly (T-28).
+Every rounding favours the pool: borrower interest up, lender interest down,
+reserve and keeper shares down, savings values and credits down, savings burns up.
+The factors, bounds and error of each are in `docs/vault-spec.md` section 1.1.
+
+- Borrower interest rounds **up**: rounding down would lose under 1 micro-USD per
+  accrual, and a debt of about $2 or less would never accrue at 5%.
+- Split: `reserve = (i * 104857) >> 20`, `keeper = (i * 52428) >> 20`, `lenders =
+  rest`, so the three parts always add up exactly (T-28).
 
 ## What the margin does not cover
 
 - **The idle yield has to be real.** `TBillLedger` is a mock: an index that rises
-  does not create tokens. Someone must pre-fund it, or withdrawals will fail.
-- **The idle money has to be in the ledger.** At 0% utilisation the 3.25% tier
-  stays solvent only if at least 93% of idle money (3.25 / 3.5) earns the yield.
-  Move it at every supply, withdraw, borrow and repay, not only on `tick`.
-- **The ledger index must compound.** A straight line `1 + 0.035 * t` from
-  deployment pays `3.5% / (1 + 0.035 * t)` on current value, which falls under
-  3.25% after about 2.2 years.
+  does not create tokens. Only cUSDC the vault holds, plus yield it can pull from
+  the ledger's funding, counts (D33). When the funding is used up the index stops
+  and the lender tiers go on: at low use the pool then falls short.
+- **The index moves in steps.** `L` is the ledger index truncated to 2^-19, one
+  step about every 29 minutes at 3.5%. Lenders earn every second, so between steps
+  the buffer can be short by under 2^-19 of the idle cash (under $2 per $1M).
+- **3.5% is the yearly growth of the index**, compounded every second, which is a
+  log rate of 3.44%. The lowest income above is then 3.50% a year against a
+  compounded 3.31% lender tier, and tier 1 earns about 4.70% against 4.61%.
 - **Bad debt.** Lenders are credited interest that has accrued, not interest that
   was paid. A default is covered by the reserve (D17) and by the buffer, both of
   which start at zero.
 - **Cash is not guaranteed.** Solvent does not mean liquid: `withdrawSupply` pays
   `min(amount, balance, cash)`.
-- **A tick split over transactions.** Refreshing the rate has to happen in every
-  transaction that changes totals (`docs/vault-spec.md` section 2).
 
 ## The privacy leak (D11)
 

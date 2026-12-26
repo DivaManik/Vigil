@@ -72,7 +72,7 @@ describe("D13 cooldown", () => {
   it("T-10: layer 2 sells 5%, then waits 30 minutes", () => {
     const v = vault(4_000n);
     assert.equal(tick(v, later(0n), rules()).code, 4);
-    assert.equal(v.stock, 95n * SHARE);
+    assert.equal(v.stock, 95_000_077n); // 5% is floor(2^20 / 20) / 2^20
     assert.equal(tick(v, later(1_799n), rules()).sold, 0n);
     assert.ok(tick(v, later(1_800n), rules()).sold > 0n);
   });
@@ -93,7 +93,7 @@ describe("D13 cooldown", () => {
   it("D4: a possibly stale price keeps the emergency under the 5% cap and the cooldown", () => {
     const v = vault(5_000n);
     assert.equal(tick(v, at(7_000n, { possiblyStale: true }), rules()).code, 4);
-    assert.equal(v.stock, 95n * SHARE);
+    assert.equal(v.stock, 95_000_077n); // 5% is floor(2^20 / 20) / 2^20
     assert.equal(tick(v, at(7_000n, { possiblyStale: true, now: NOW + 60n }), rules()).sold, 0n);
   });
 
@@ -118,7 +118,7 @@ describe("D2 price flags", () => {
     const v = vault(5_000n, 100n);
     const event = tick(v, at(0n, { valid: false, dt: 31_536_000n }), rules({ borrowAprBps: 500n }));
     assert.equal(event.code, 0);
-    assert.equal(v.debt, 5_250n * USD);
+    assert.equal(v.debt, 5_250_003_139n); // 2^-52 units rounded up
     assert.equal(savings(v), 100n * USD);
   });
 });
@@ -159,11 +159,11 @@ describe("D14 borrow limit", () => {
       v.caution = caution;
       return maxBorrow(v, 10_000n);
     });
-    assert.deepEqual(limits, [4_117_647_058n, 3_500_000_000n, 3_043_478_260n]);
+    assert.deepEqual(limits, [4_117_645_263n, 3_500_000_000n, 3_043_475_341n]);
   });
 
   it("subtracts the debt already owed and never goes below zero", () => {
-    assert.equal(maxBorrow(vault(4_000n), 10_000n), 117_647_058n);
+    assert.equal(maxBorrow(vault(4_000n), 10_000n), 117_645_263n);
     assert.equal(maxBorrow(vault(9_000n), 10_000n), 0n);
   });
 });
@@ -188,8 +188,8 @@ describe("D15 anchor price per share", () => {
     const v = vault(2_000n);
     const event = tick(v, at(12_500n), rules());
     assert.equal(event.code, 1);
-    assert.equal(savings(v), 750n * USD);
-    assert.equal(v.stock, 94n * SHARE);
+    assert.equal(savings(v), 749_998_125n); // the lock rounds down
+    assert.equal(v.stock, 94_000_015n);
     assert.equal(v.anchorPriceCents, 12_500n);
   });
 
@@ -246,6 +246,6 @@ describe("accrual", () => {
     const v = vault(1_000n, 1_000n);
     tick(v, at(10_000n, { dt: 1n }), rules({ borrowAprBps: 500n }));
     assert.equal(v.debt, 1_000n * USD + 2n); // 1.58 micro-USD rounded up
-    assert.equal(savingsValue(v, (INDEX_ONE * 1035n) / 1000n), 1_035n * USD);
+    assert.equal(savingsValue(v, (INDEX_ONE * 1035n) / 1000n), 1_034_999_847n); // index truncated to 2^-19
   });
 });

@@ -101,3 +101,7 @@ page should say which it shows.
 Not done: there is no contract yet. Compare `tick(vault, market, rules)`, or
 `planTick` and `settleTick`, in `src/vigil.ts` with a completed tick. Rounding is listed in `docs/vault-spec.md`;
 the savings ledger index is an input (`savingsIndex`, scale 1e9).
+
+The arithmetic is the contract's (D33): multiply and shift, rounding in the pool's
+favour, and every euint64 product checked for overflow (`test/arithmetic.test.ts`).
+A comparison with the contract must be exact, to the unit.

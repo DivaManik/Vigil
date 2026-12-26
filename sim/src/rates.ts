@@ -38,10 +38,30 @@ function floorDiv(a: bigint, b: bigint): bigint {
   return a % b !== 0n && a < 0n !== b < 0n ? q - 1n : q;
 }
 
+/** D33: accumulators count in units of 2^-52 of principal, per bps-second. */
+export const ACC_SHIFT = 52n;
+/** Borrowers are charged the unit rounded up, lenders are paid it rounded down. */
+export const ACC_UNIT_UP = ((1n << ACC_SHIFT) + BPS * YEAR - 1n) / (BPS * YEAR);
+export const ACC_UNIT_DOWN = (1n << ACC_SHIFT) / (BPS * YEAR);
+
+/** `delta`: growth of the borrower accumulator, rate x seconds x ACC_UNIT_UP. Rounds up (euint128). */
+export function borrowInterest(principal: bigint, delta: bigint): bigint {
+  return (principal * delta + (1n << ACC_SHIFT) - 1n) >> ACC_SHIFT;
+}
+
+/** `delta`: growth of the lender accumulator, rate x seconds x ACC_UNIT_DOWN. Rounds down (euint128). */
+export function lenderInterest(balance: bigint, delta: bigint): bigint {
+  return (balance * delta) >> ACC_SHIFT;
+}
+
+/** floor(2^20 / 10) and floor(2^20 / 20): the public divisors of the 10% and 5% shares. */
+const RESERVE_FACTOR = (RESERVE_SHARE_PCT << 20n) / 100n;
+const KEEPER_FACTOR = (KEEPER_SHARE_PCT << 20n) / 100n;
+
 /** Reserve and keeper round down; the lender part takes the remainder, so the sum is exact. */
 export function splitInterest(interest: bigint) {
-  const reserve = (interest * RESERVE_SHARE_PCT) / 100n;
-  const keeper = (interest * KEEPER_SHARE_PCT) / 100n;
+  const reserve = (interest * RESERVE_FACTOR) >> 20n;
+  const keeper = (interest * KEEPER_FACTOR) >> 20n;
   return { lenders: interest - reserve - keeper, reserve, keeper };
 }
 

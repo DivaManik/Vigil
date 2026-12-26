@@ -49,8 +49,7 @@ To give away less: wrap more than you plan to deposit, at another time.
 
 ## Tick phases
 
-A tick runs as several transactions (accrue, repay from savings, plan the profit
-lock, settle). An observer sees which vault is ticked, when, by whom, the price and
+A tick runs as three transactions (accrue, plans, settle; D33). An observer sees which vault is ticked, when, by whom, the price and
 flags the plan uses, and whether the plan finished or expired.
 
 The design keeps the rest hidden:

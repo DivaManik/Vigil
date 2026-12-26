@@ -37,18 +37,20 @@ const OPEN: Market = {
 };
 const at = (priceCents: bigint, more: Partial<Market> = {}): Market => ({ ...OPEN, priceCents, ...more });
 const rules: Rules = { ...DEFAULT_RULES, spreadBps: 0n };
+/** The 5% cap of 100 shares: floor(2^20 / 20) / 2^20, so a little under 5 shares. */
+const CAP_SALE = 4_999_923n;
 const vault = (debtUsd: bigint): Vault => openVault({ stock: 100n * SHARE, debt: debtUsd * USD, priceCents: 10_000n });
 
 describe("D20: owner calls never cancel a pending sale", () => {
   it("still sells, within the cap, after the owner spams small repays", () => {
     const v = vault(4_000n); // at $70: HF 1.225
     const plan = planTick(v, at(7_000n), rules);
-    assert.equal(plan.sellAmount, 5n * SHARE);
+    assert.equal(plan.sellAmount, CAP_SALE);
     for (let i = 0; i < 50; i++) repay(v, 1n * USD);
     const event = settleTick(v, plan, at(7_000n, { now: NOW + 30n }), rules);
-    assert.equal(event.sold, 5n * SHARE);
+    assert.equal(event.sold, CAP_SALE);
     assert.equal(event.code, 4);
-    assert.equal(v.stock, 95n * SHARE);
+    assert.equal(v.stock, 100n * SHARE - CAP_SALE);
   });
 
   it("completes an emergency sale that small repays did not change", () => {
@@ -75,7 +77,7 @@ describe("D20: owner calls never cancel a pending sale", () => {
     const plan = planTick(v, at(7_000n), rules);
     repay(v, 700n * USD); // HF 1.14: unsafe, not an emergency
     const event = settleTick(v, plan, at(7_000n), rules);
-    assert.equal(event.sold, 5n * SHARE);
+    assert.equal(event.sold, CAP_SALE);
     assert.equal(event.code, 4);
   });
 

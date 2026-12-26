@@ -57,7 +57,7 @@ If the calendar says closed on a trading day: no sales and no borrowing. Outside
 | Keeper transactions fail | tBNB of the keeper wallet | Top it up (faucet on testnet). **TO DO: balance alarm** |
 | Keeper is paid 0 | Daily limit reached, or keeper fund empty (cannot be read; use the estimate in `testnet-run.json`) | Testnet: `seedKeeperFund`. **TO DO: vault and script.** Ticks continue either way |
 | Sales move nothing | Market maker's cUSDC (cannot be read by others) | Send or wrap cUSDC to the market maker. **TO DO: script** |
-| Savings stop earning | `accruing()` on the ledger is false | Call `fund` on the ledger with more underlying. **TO DO: script** |
+| Savings stop earning, and the pool starts to fall short of its lender tiers | `accruing()` on the ledger is false | Call `fund` on the ledger with more underlying. **TO DO: script** |
 | Lender or borrower gets less than asked, or 0 | Pool cash, ledger share cap, or a limit | Wait for repayments; cash cannot be read by anyone |
 
 ## A tick is stuck
@@ -70,7 +70,7 @@ If the calendar says closed on a trading day: no sales and no borrowing. Outside
 | Plans keep expiring | Fast market, or phases sent too slowly | Send the phases back to back; check gas price and RPC. A demo override or forced session also expires plans |
 | `tickAccrue` reverts | A fresh plan exists | Continue it with the next phase, or wait 120 s |
 | A phase always fails | Possibly the FHE cost limit, or an outside contract | Record the transaction, stop retrying that vault, fix before going on. The other vaults are unaffected |
-| `withdrawSavings` pays 0 during a tick | Layer 1 still owed (D27) | Run `tickDefend`, then withdraw |
+| `withdrawSavings` pays 0 during a tick | Layer 1 still owed (D27) | Run `tickPlans`, then withdraw |
 | Calendar session wrong on a holiday or halt | Unplanned closures are not known to the contract | Pause borrowing; there is no way to force the mainnet session |
 
 ## After an incident

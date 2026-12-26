@@ -1,8 +1,8 @@
 # Vault order of steps
 
 For the `VigilVault` contract. Applies spec v3 sections 6.2 to 6.7 as changed by
-`docs/decisions.md` (D1 to D28). `sim/src/vigil.ts` and `sim/src/pool.ts` compute
-the same arithmetic in plaintext, for the equivalence test T-24.
+`docs/decisions.md` (D1 to D33). `sim/src/vigil.ts` and `sim/src/pool.ts` compute
+the same arithmetic in plaintext, to the exact unit, for the equivalence test T-24.
 
 Every point is decided.
 
@@ -14,13 +14,14 @@ Every point is decided.
 | money (`debt`, pool totals, lender balance) | euint64 | micro-USD (6 decimals) |
 | `price` | uint64, public | US cents |
 | ratios, APR, HF | bps (10,000 = 1.0) | |
-| `savingsShares` | euint64 | ledger shares; value = `floor(shares * I / 1e9)`, `I` = public ledger index |
+| `savingsShares` | euint64 | vault-internal shares; value = `(shares * L) >> 19` (1.1) |
 | `anchorPrice` | euint64 | cents per share |
 | `lastSellAt` | euint64 | unix seconds |
-| `borrowAcc`, `lenderAcc`, snapshots | euint64 | bps-seconds |
+| `borrowAcc`, `lenderAcc`, snapshots | euint64 | 2^-52 of principal |
 
 Constants: `HISTORY_SIZE = 288`, `LT = 7000`, `MAX_SELL = 500`, `EMERGENCY_HF = 10500`,
-`DIV = 10000 * 31536000 = 315_360_000_000`,
+`K_UP = 14_281`, `K_DOWN = 14_280`, `FACTOR_MAX = 2^20`,
+`DEBT_CAP = SAVINGS_CAP = 2^44 - 1`,
 `cooldown = demoMode ? 120 : 1800`, `SPREAD = 50` (the market maker buys at
 oracle price minus 50 bps), `MAX_PLAN_AGE = 120` s, `MAX_PLAN_DRIFT = 200` bps,
 `KEEPER_FEE = 20_000` (0.02 cUSDC), daily limits `5_000_000` per address and
@@ -43,15 +44,82 @@ Lender: `balance`, `lenderSnap`.
 Per account: `lastMoved` (euint64, 5.1). Per position: `history` and `runCount` (5.1).
 Pool: `totalDebt`, `totalSupplied`, `reserveFund`, `keeperFund`, `poolShares`
 (all pool cash, held in the savings ledger), `borrowApr`, `lenderApr`,
-`borrowAcc`, `lenderAcc`, `lastCheckpoint` (public).
+`borrowAcc`, `lenderAcc`, `totalSavingsShares`, `yieldOwed`, and public
+`lastCheckpoint`, `lastL`.
 
 At deployment: `borrowApr = 500`, `lenderApr = 325`, accumulators 0,
 `lastCheckpoint = now`.
 
-Sizes: products that can pass 2^64 are computed in **euint128**: `debt * delta`,
-`value * 7000`, `debt * HF`, `shares * I`, `rest * factor`, pool total * 10000.
-Never add two user-controlled encrypted amounts before range-checking them
-(overflow wraps silently).
+### 1.1 Arithmetic and bounds (D33)
+
+No encrypted number is ever divided by anything inside the vault. A public divisor
+becomes a **multiplier and a right shift**. All factors below are computed in clear
+from public values.
+
+```
+shiftFor(n, d) = largest s <= 62 with ceil(n * 2^s / d) <= 2^20
+L     = min(floor(index * 2^19 / 1e9), 2^20 - 1)     // public ledger index, below 2.0
+R_up  = ceil(2^38 / L)          R_down = floor(2^38 / L)          // both <= 2^19
+
+value(shares)  = (shares * L) >> 19                                        // down
+credit(amount) = (amount * R_down) >> 19                                   // down
+burn(amount)   = amount == value ? shares
+               : min((amount * R_up + 2^19 - 1) >> 19, shares)             // up
+```
+
+A credit is never worth more than the money, and a burn never removes less value
+than the payment.
+
+**Enforced limits.** Inputs: `stock <= 1e10`, `price <= 1e7` cents, debt borrowed
+and savings bought by a lock `<= 1e13`, pool totals `<= 1e14`, choice index below 2
+or the default. Stored values that can **grow** past an input limit are capped:
+`p.debt <= DEBT_CAP` (interest stops there) and
+`p.savingsShares <= SAVINGS_CAP`.
+
+**Every euint64 product, with its largest value** (2^64 = 1.8447e19):
+
+| Product | Bound |
+|---|---|
+| `stock * (price * 70)` | 1e10 * 7e8 = 7.0e18 |
+| `debt * HF` (HF <= 23000) | 2^44 * 23000 = 4.1e17 |
+| `anchor * {11000, 12000, 13000}` | 1.3e11 |
+| `stock * floor((price*70 << 15) / T)` | 1e10 * 1.35e9 = 1.35e19 |
+| `savingsShares * L` | 2^44 * (2^20 - 1) < 2^64 |
+| `need * R_up`, `amount * R_down` (position amounts <= 2^44) | 2^44 * 2^19 = 2^63 |
+| `rest * factor`, `debt * factor`, `room * factor` | 2^44 * 2^20 < 2^64 |
+| `interest * 104857`, `interest * 52428` | 1.9e18 |
+| `stock * 52428` | 5.3e14 |
+| `stock * (price - anchor)` | 1e17 |
+| `(that >> 20) * lockFactor` (factor <= 1e8) | 9.6e18 |
+
+**euint128, because not proven:** `debt * delta` and `balance * delta` (accrual),
+lender-sized amounts times `R_up`/`R_down`, `poolShares * L`, and
+`(poolShares + totalSavingsShares) * dL`.
+
+**Pool totals** grow with interest and are not capped. The rate tests use no
+product (REFRESH_RATE), and `d + ((d + 3) >> 2)` stays inside 2^64 while total debt
+is below 1.4e19. From the 1e14 borrow cap at 12% a year that takes about 98 years.
+
+**Error of each rounding, all in the pool's favour** (money and share units 1e-6):
+
+| Value | Direction and bound |
+|---|---|
+| borrower interest | up, under 0.0013% of itself plus 1 unit |
+| lender interest | down, under 0.006% of itself plus 1 unit |
+| reserve 10%, keeper 5% | down, under 0.002% of themselves plus 1 unit |
+| largest safe debt | down, under `1 + stock / 2^15` (at most $0.31) |
+| ledger index `L` | down, under 2^-19 of itself |
+| savings value, credit | down, under 1 unit (credit: plus 2^-18 of itself) |
+| savings burn | up, under `1 + amount / 2^18` shares |
+| gross-up sale | up, under about 2 ppm of itself plus 1 unit |
+| shares that clear a debt | up, under about 2 ppm plus 1 unit |
+| 5% cap | down, never above 5% |
+| lock: wanted, headroom, room | down (sells less) |
+| sale proceeds | down, under 1 unit (the market maker divides exactly) |
+| 50% and 80% tests, health tests | exact |
+
+T-20 runs each product at its limit: `sim/test/arithmetic.test.ts` does so in the
+model, where every euint64 product is checked for overflow.
 
 ## 2. Rules that hold everywhere
 
@@ -96,28 +164,32 @@ Never add two user-controlled encrypted amounts before range-checking them
 **CHECKPOINT** (first step of every state-changing call, D7)
 
 ```
-dt = now - lastCheckpoint                     // public
-borrowAcc += borrowApr * dt                   // enc x scalar
-lenderAcc += lenderApr * dt
+span = now - lastCheckpoint                    // public
+borrowAcc += borrowApr * (span * K_UP)         // enc x public scalar, euint64
+lenderAcc += lenderApr * (span * K_DOWN)
 lastCheckpoint = now
+if L != lastL:                                  // public; share totals are unchanged since lastL
+    yieldOwed += ((poolShares + totalSavingsShares) * (L - lastL) + 2^19 - 1) >> 19      // euint128
+    lastL = L
 ```
 
 **ACCRUE_BORROWER(p)** (after CHECKPOINT)
 
 ```
 d = borrowAcc - p.borrowSnap
-i = (p.debt * d + DIV - 1) / DIV              // euint128, rounds UP
+i = (p.debt * d + 2^52 - 1) >> 52              // euint128, rounds UP
+i = min(i, DEBT_CAP - p.debt)
 p.debt     += i
 totalDebt  += i
-reserveFund += floor(i * 10 / 100)
-keeperFund  += floor(i * 5 / 100)
+reserveFund += (i * 104857) >> 20
+keeperFund  += (i * 52428) >> 20
 p.borrowSnap = borrowAcc
 ```
 
 **ACCRUE_LENDER(l)**
 
 ```
-i = floor(l.balance * (lenderAcc - l.lenderSnap) / DIV)   // rounds DOWN
+i = (l.balance * (lenderAcc - l.lenderSnap)) >> 52        // euint128, rounds DOWN
 l.balance     += i
 totalSupplied += i
 l.lenderSnap   = lenderAcc
@@ -126,36 +198,37 @@ l.lenderSnap   = lenderAcc
 **REFRESH_RATE** (last step, after totals changed; D9, D11)
 
 ```
-b1 = totalDebt * 10000 >  totalSupplied * 5000          // euint128, strict
-b2 = totalDebt * 10000 >  totalSupplied * 8000
+b1 = totalDebt > (totalSupplied >> 1)                      // exactly debt*2 > supplied
+b2 = totalDebt + ((totalDebt + 3) >> 2) > totalSupplied    // exactly debt*5 > supplied*4
 borrowApr = select(b2, 1200, select(b1, 700, 500))
 lenderApr = select(b2,  700, select(b1, 450, 325))
 ```
 
-**Savings ledger.** `value = floor(shares * I / 1e9)`. Adding amount `a` credits
-`floor(a * 1e9 / I)` shares. Removing amount `a` burns
-`select(a == value, shares, ceil(a * 1e9 / I))`, so a full withdrawal leaves no
-dust. `TBillLedger` holds these shares. It accepts at most `capShares` (a deposit
-beyond that moves 0, so use the returned amount), and its index compounds only as
-far as the pre-funded yield covers: deployment funds it.
+**Savings ledger (D33).** Savings and idle pool cash are share counts **inside the
+vault**; moving between them moves no token. The vault holds the cUSDC.
+`TBillLedger` is a separate, labelled mock that publishes the compounding index and
+holds the pre-funded yield. The yield accrues in `yieldOwed`; a permissionless
+`harvest()` pulls it from the ledger and reduces `yieldOwed` by what arrived. A
+payment larger than the tokens held moves 0, so use the returned amount and call
+`harvest()` first.
 
-**Pool cash** = `floor(poolShares * I / 1e9)`.
+`TBillLedger` as it stands takes token deposits. It needs a function by which the
+vault, and only the vault, draws yield up to the funding, and its index ceiling
+must count the vault's share total (`capShares` at least the largest possible).
+
+**Pool cash** = `(poolShares * L) >> 19`, in euint128.
 
 ## 4. tick
 
-One tick does not fit in one transaction (gate G4). It is a sequence of
-**phases**, one transaction each, per position. All are permissionless and never
-paused. **The boundaries may still move with the final G4 result.** To keep that
-easy, write each step as an internal function and let the external phase calls only
-combine them.
+One tick does not fit in one transaction (gate G4). It is **three transactions**
+per position (D33). All are permissionless and never paused. Write each step as an
+internal function so that a later measurement can regroup them.
 
-| Step group | Current phase | Call | Moves tokens or balances | May it move to another phase? |
+| Step group | Transaction | Call | `phase` after it | Moves tokens or balances |
 |---|---|---|---|---|
-| accrue (P1) | 1 | `tickAccrue(user)` | accrual | first |
-| layer 1 and sale plan (P2) | 2 | `tickDefend(user)` | savings to debt | yes, after P1 |
-| lock plan (P3) | 3 | `tickLockPlan(user)` | nothing | yes, after P2 |
-| **re-check and sale** (P4a) | 4 | `tickSettle(user)` | yes | **must stay in one transaction** |
-| bad debt, code, keeper pay (P4b) | 4 | `tickSettle(user)` | yes | yes, after P4a |
+| accrue (P1) | 1 | `tickAccrue(user)` | 1 | accrual |
+| layer 1 and sale plan (P2), lock plan (P3) | 2 | `tickPlans(user)` | 2 | savings to debt |
+| **re-check and sale** (P4a), bad debt, code, keeper pay (P4b) | 3 | `tickSettle(user)` | 0 | yes |
 
 The one fixed rule: **the re-check of the vault and the transfer that sells happen
 in the same transaction.** An owner call between them would otherwise be ignored.
@@ -212,7 +285,7 @@ the current debt, so running it again only pays what is still needed.
 | Owner | Cannot enlarge it | The planned amount is the ceiling. `borrow` only succeeds if health ends at the target or better, `withdrawStock` likewise |
 | Owner | Small repeated calls | No effect on the sale |
 | Owner | Take savings out so that layer 1 cannot pay | Not below the target, and never between accrual and layer 1 (section 5, D27) |
-| Any keeper | Delay an owner's `withdrawSavings` by starting a tick | Until layer 1 runs or 120 s pass; anyone, the owner included, may run `tickDefend` |
+| Any keeper | Delay an owner's `withdrawSavings` by starting a tick | Until layer 1 runs or 120 s pass; anyone, the owner included, may run `tickPlans` |
 | Any keeper | Delay: start a plan at a moment when nothing needs selling | At most 120 s, then anyone restarts. It cannot be restarted while fresh, so it cannot be held longer |
 | Any keeper | Choose the price inside the 200 bps band at which it settles | The amount never exceeds the plan; proceeds move with the price |
 | Any keeper | Take the fee by sending only the last phase | No effect on the sale |
@@ -255,39 +328,42 @@ store plan: version, price, flags, open = calendar.isOpen(),
 phase = 1
 ```
 
+**P2 and P3 are one transaction, `tickPlans`.**
+
 **P2, layer 1 and sale plan** (uses the plan's price and flags)
 
 ```
 CHECKPOINT
-value    = floor(p.stock * price / 100)
-w        = value * 7000
-guard    = strict ? select(Fw) : select(Fd)    // strict is public
+w        = p.stock * (price * 70)                              // value * LT, exact
+guard    = strict ? select(Fw) : select(Fd)                    // strict is public
 safe     = w >= p.debt * guard
 safeDef  = w >= p.debt * select(Fd)
-maxDebt  = select(floor(w/17000), floor(w/20000), floor(w/23000))
-need     = p.debt - min(p.debt, maxDebt)
+maxDebt  = (p.stock * select_T(floor((price*70 << 15) / T))) >> 15
+need     = p.debt - maxDebt                                    // wraps only when safe, then unused
 
 // layer 1: needs a valid price only, no cooldown
-avail = value of p.savingsShares
+avail = value(p.savingsShares)
 pay   = select(safe, 0, min(need, avail))
-burn shares for pay; credit floor(pay * 1e9 / I) to poolShares
+b     = burn(pay, avail)                                       // 1.1; 0 when pay is 0
+p.savingsShares -= b;  totalSavingsShares -= b;  poolShares += credit(pay)
 p.debt -= pay;  totalDebt -= pay
 paidSinceCode = paidSinceCode || pay > 0
 rest  = select(safe, 0, need - pay)
 
 // layers 2 and 3: plan only (D12, D13); 0 unless open && confirmed
-net       = floor(price * (10000 - 50) / 10000)                  // public
-factor_c  = ceil(T_c * 100 * 1e6 / (T_c * net - 7000 * price))   // public, per choice
-want      = min(ceil(rest * select(factor_c) / 1e6), p.stock)
-emergency = w < p.debt * 10500                                   // debt AFTER layer 1
-uncapped  = stale ? false : emergency                            // D4, stale is public
-cooled    = p.lastSellAt <= now - cooldown                       // enc vs scalar
-cap       = floor(p.stock * 500 / 10000)
+net       = floor(price * 9950 / 10000)                        // public
+d_c       = T_c * net - 7000 * price                           // public; if d_17000 <= 0 the plan is 0
+s         = shiftFor(17000 * 100, d_17000)                     // one shift for all choices
+factor_c  = ceil(T_c * 100 * 2^s / d_c)
+want      = min(((rest * select(factor_c)) >> s) + min(rest, 1), p.stock)
+emergency = w < p.debt * 10500                                 // debt AFTER layer 1
+uncapped  = stale ? false : emergency                          // D4, stale is public
+cooled    = p.lastSellAt <= now - cooldown                     // enc vs scalar
+cap       = (p.stock * 52428) >> 20
 sellAmount = select(safe, 0,
                select(uncapped, want,
                  select(cooled, min(want, cap), 0)))
 REFRESH_RATE
-phase = 2
 ```
 
 **P3, lock plan** (D15, D16). The lock amount is 0 unless
@@ -295,14 +371,24 @@ phase = 2
 
 ```
 p.anchorPrice = select(p.anchorPrice == 0, price, p.anchorPrice)   // a zero anchor is set, nothing locked
-up     = safe && p.anchorPrice <= select(floor(price * 10000 / k)),
-                                  k in {11000, 12000, 13000}
-gain   = floor(p.stock * (price - min(p.anchorPrice, price)) / 100)
-want   = floor(gain * select(share) / 10000)
-room   = value - min(value, ceil(p.debt * select(T) / 7000))
-lockV  = select(up, min(want, room), 0)
-lockAmount = floor(lockV * 100 / price)
-phase = 3
+up     = safe && p.anchorPrice * select({11000, 12000, 13000}) <= price * 10000
+
+// wanted: share of the gain, in share units
+coarse = (p.stock * (price - min(p.anchorPrice, price))) >> 20
+q      = 20; while (5000 << (q+1)) / (10000 * price) <= 1e8 and q < 60: q += 1
+wanted = (coarse * select(floor((share << q) / (10000 * price)))) >> (q - 20),  share in {2000, 3000, 5000}
+
+// headroom: what may go while the rest still covers the debt at the target
+h        = shiftFor(23000 * 100, 7000 * price)
+keep     = (p.debt * select_T(ceil(T * 100 * 2^h / (7000 * price)))) >> h
+headroom = sat(sat(p.stock - 1) - keep)                             // sat(x - y) = x - min(x, y)
+
+// room: the lock must not take savings past 1e13
+m        = shiftFor(100, net)
+room     = (sat(1e13 - p.savingsShares) * floor(100 * 2^m / net)) >> m
+
+lockAmount = select(up, min(wanted, headroom, room), 0)
+phase = 2
 ```
 
 **P4a, re-check and sale** (D20). Uses the **current** price, stock, debt and
@@ -311,13 +397,14 @@ choice. One transaction.
 ```
 CHECKPOINT
 price = current price; net = floor(price * 9950 / 10000)          // within 200 bps of the plan
-value = floor(p.stock * price / 100);  w = value * 7000
+w     = p.stock * (price * 70)
 safe  = w >= p.debt * (plan.strict ? select(Fw) : select(Fd))
 
 stillUncapped = uncapped && w < p.debt * 10500                    // never widens the plan
 allowed = select(stillUncapped, p.stock,
-            select(p.lastSellAt <= now - cooldown, floor(p.stock * 500 / 10000), 0))
-clears  = ceil(p.debt * 100 / net)                                // shares that repay all debt
+            select(p.lastSellAt <= now - cooldown, (p.stock * 52428) >> 20, 0))
+m       = shiftFor(100, net)
+clears  = ((p.debt * ceil(100 * 2^m / net)) >> m) + 1             // shares that repay all debt
 sell    = select(safe, 0, min(sellAmount, allowed, clears))       // allowed <= p.stock
 
 lockOk  = pos.version == plan.version && price >= plan.price      // public
@@ -329,8 +416,10 @@ amount  = select(safe, lock, sell)
                                                                   // if the market cannot pay
 repaid = select(safe, 0, min(paid, p.debt))
 p.stock -= moved
-p.debt  -= repaid;  totalDebt -= repaid;  repaid goes to poolShares
-p.savingsShares += floor((paid - repaid) * 1e9 / I)
+p.debt  -= repaid;  totalDebt -= repaid;  poolShares += credit(repaid)
+c = credit(paid - repaid)
+c = min(c, SAVINGS_CAP - p.savingsShares)
+p.savingsShares += c;  totalSavingsShares += c
 sold   = !safe && moved > 0
 locked = safe && moved > 0
 p.lastSellAt  = select(sold, now, p.lastSellAt)                   // an emergency sale restarts it too
@@ -349,7 +438,7 @@ cover  = select(none, min(p.debt, reserveFund), 0)
 p.debt -= cover;  totalDebt -= cover;  reserveFund -= cover       // no tokens move
 
 // action code (D21): priority 5, 4, then 6 or 7, then 3 or 2, then 1
-w2          = floor(p.stock * price / 100) * 7000
+w2          = p.stock * (price * 70)
 unsafeNow   = w2 < p.debt * (plan.strict ? select(Fw) : select(Fd))
 belowDefend = w2 < p.debt * select(Fd)
 waitCode    = calendar.isOpen() ? 7 : select(belowDefend, 6, 7)
@@ -366,7 +455,10 @@ eligible = runs[day][msg.sender] < 250                            // 5 cUSDC / 0
 runs[day][msg.sender] += 1
 if eligible: eligible = totalRuns[day] < 2500; totalRuns[day] += 1  // 50 cUSDC
 fee = eligible ? select(keeperFund >= KEEPER_FEE, KEEPER_FEE, 0) : 0
-take fee from poolShares, subtract from keeperFund, transfer to msg.sender (also when 0)
+// the share cost of the fee is public: f = (20_000 * R_up + 2^19 - 1) >> 19
+fee = select(poolShares >= f, fee, 0)            // never let poolShares wrap
+poolShares -= select(fee > 0, f, 0);  keeperFund -= fee
+transfer fee to msg.sender (also when 0)
 
 lastTick = now; REFRESH_RATE; allow handles; emit Ticked
 phase = 0
@@ -383,7 +475,7 @@ The floors then apply to the sum and `reserveFund` lags until that call.
 Between phases, layer 1 and the sale lower the debt without accruing the seconds
 since P1. The amount is bounded by 120 seconds and comes out of the buffer.
 
-Where the gate prototype differs (emergency judged before layer 1, code 6
+Where the gate prototype differs (arithmetic in section 1.1 and `docs/decisions.md` D33, emergency judged before layer 1, code 6
 condition, rounding of the lock limit, rate refresh only at the end, fee of 0.01),
 this document is the rule.
 
@@ -448,14 +540,14 @@ never makes an owner, lender or pool call fail.
 - `withdrawSavings` (D27): below target gives 0; at target pays; zero debt pays
   with an unusable price, debt 1 does not; works while paused; gives 0 between
   accrual and layer 1, also after switching to a lower caution; pays again after
-  `tickDefend` or after 121 s; never changes what a pending sale does.
+  `tickPlans` or after 121 s; never changes what a pending sale does.
 - Keeper fee: once per completed tick, 0.02; 251st run of one address and 2501st
   run of the day unpaid; empty fund pays 0 and the tick still completes.
 
 - Views (5.1): after a refused call `lastMoved` decrypts to 0 for the caller and
   cannot be decrypted by anyone else; a stranger cannot decrypt a history entry;
   the ring overwrites the oldest entry at run 289; `layer1Pending` is true only
-  between `tickAccrue` and `tickDefend` of a fresh plan.
+  between `tickAccrue` and `tickPlans` of a fresh plan.
 
 `sim/test/phases.test.ts` holds the plaintext versions of the sale, lock, expiry,
 code and withdrawal cases, and `sim/test/savings.test.ts` those of
@@ -494,19 +586,19 @@ require valid && confirmed && !stale
 require calendar.isOpen() && !calendar.inPreCloseWindow()           // public reverts
 require !paused
 CHECKPOINT; ACCRUE_BORROWER
-value = floor(p.stock * price / 100)
-limit = min(select(floor(value*7000/17000), .../20000, .../23000), floor(value * 6000 / 10000))
+limit = (p.stock * select_T(floor((price*70 << 15) / T))) >> 15
 room  = min( limit - min(limit, p.debt),
              1e13 - min(1e13, p.debt),                              // $10M per position
              1e14 - min(1e14, totalDebt),                           // $100M pool
-             pool cash )
+             pool cash )                                                // (poolShares * L) >> 19, euint128
 lent  = select(amount <= room, amount, 0)                           // all or nothing
-redeem lent from poolShares; moved = cUSDC transfer to owner
+moved = cUSDC transfer of lent to owner; burn(moved, pool cash) from poolShares
 p.debt += moved;  totalDebt += moved
 REFRESH_RATE
 ```
 
-The 60% term never binds while every target is at least 1.4; keep it as a guard.
+The 60% limit of D14 is not computed: it cannot bind while every target is at
+least 1.4, since the target then allows at most 50%.
 The UI's "Max you can borrow" is `room`.
 
 ### repay(encAmount)
@@ -517,7 +609,7 @@ No price. Never paused.
 CHECKPOINT; ACCRUE_BORROWER
 ask   = min(amount, p.debt)
 moved = cUSDC confidentialTransferFrom(owner, vault, ask)
-p.debt -= moved;  totalDebt -= moved;  moved goes to poolShares
+p.debt -= moved;  totalDebt -= moved;  poolShares += credit(moved)
 REFRESH_RATE
 ```
 
@@ -531,8 +623,7 @@ closed. **Never reverts because of the price.**
 usable = valid && confirmed && !stale                               // public
 CHECKPOINT; ACCRUE_BORROWER
 if usable:
-    after = floor((p.stock - min(amount, p.stock)) * price / 100)
-    safe  = p.debt * select(T) <= after * 7000                      // euint128
+    safe  = p.debt * select(T) <= (p.stock - min(amount, p.stock)) * (price * 70)
 else:
     safe  = p.debt == 0                                             // only a debt-free owner gets shares out
 out   = select(amount <= p.stock && safe, amount, 0)
@@ -555,11 +646,12 @@ the phase or the amount.
 usable = valid && confirmed && !stale                               // public
 held   = pos.phase == 1 && !planIsStale(pos)                        // public: layer 1 still owed
 CHECKPOINT; ACCRUE_BORROWER
-value = floor(p.savingsShares * I / 1e9)
-if usable:  safe = p.debt * select(T) <= floor(p.stock * price / 100) * 7000     // euint128
+value = value(p.savingsShares)
+if usable:  safe = p.debt * select(T) <= p.stock * (price * 70)
 else:       safe = p.debt == 0
 out   = held ? 0 : select(safe, min(amount, value), 0)
-burn shares for out (all of them if out == value); redeem cUSDC to the owner
+moved = cUSDC transfer of out to the owner
+burn(moved, value) from p.savingsShares and totalSavingsShares
 version++
 REFRESH_RATE
 ```
@@ -570,7 +662,7 @@ The transfer is made even when `out` is 0.
 health, which is under the target for every caution, so an unsafe vault gets 0 by
 the health check alone. The check could still be passed between accrual and layer 1
 by switching to a lower caution, withdrawing, and switching back before
-`tickDefend`. So in that window the call pays 0, whatever the choice. The window is
+`tickPlans`. So in that window the call pays 0, whatever the choice. The window is
 "accrued, layer 1 not run" (`phase == 1` today); if the phases are regrouped so
 that both happen in one transaction, the hold is not needed. After layer 1 has run
 there is nothing left to dodge.
@@ -628,7 +720,7 @@ require !paused
 CHECKPOINT; ACCRUE_LENDER          // a new lender starts with lenderSnap = lenderAcc
 amt   = select(amount <= 1e14 - min(1e14, totalSupplied), amount, 0)
 moved = cUSDC confidentialTransferFrom(lender, vault, amt)
-balance += moved;  totalSupplied += moved;  moved goes to poolShares
+balance += moved;  totalSupplied += moved;  poolShares += credit(moved)    // euint128
 REFRESH_RATE
 ```
 
@@ -639,7 +731,7 @@ Never paused.
 ```
 CHECKPOINT; ACCRUE_LENDER
 out   = min(amount, balance, pool cash)
-redeem out from poolShares; moved = cUSDC transfer to lender
+moved = cUSDC transfer of out to lender; burn(moved, pool cash) from poolShares  // euint128
 balance -= moved;  totalSupplied -= moved
 REFRESH_RATE
 ```
@@ -651,7 +743,7 @@ Permissionless: `CHECKPOINT; ACCRUE_LENDER; REFRESH_RATE`.
 ### seedKeeperFund(encAmount)
 
 Only when `demoMode`; on mainnet the fund fills only from the 5% share. Pull cUSDC
-from the caller; `keeperFund += moved`; `moved` goes to `poolShares`. The testnet
+from the caller; `keeperFund += moved`; `poolShares += credit(moved)`. The testnet
 deployment seeds 100 mock cUSDC (D28), labelled "demo seed" in
 `docs/evidence/testnet-run.json` and on `/mainnet`.
 
@@ -671,12 +763,28 @@ the fee is 0. `keeperFundEstimate` in `sim/src/pool.ts` computes this.
 
 ## 6. Solvency check (T-27, mock decryption)
 
+Only tokens the vault **really holds or can really pull** count (D33):
+
 ```
-pool cash + sum(debt) >= sum(lender balances) + reserveFund + keeperFund
+tokens = vault's cUSDC balance + min(yieldOwed, funding left in the ledger)
+
+tokens + sum(debt) >= sum(lender balances) + reserveFund + keeperFund + sum(value(savingsShares))
+tokens             >= value(poolShares) + sum(value(savingsShares))
 ```
 
-The difference is the unbooked buffer (D10). It must never be negative.
+The difference of the first line is the unbooked buffer (D10). The second never
+fails. The first can be short by less than 2^-19 of the idle cash (under $2 per
+$1,000,000) between two steps of `L`, about 29 minutes apart: lenders earn every
+second and the index steps. It also fails if the ledger's funding runs out, since
+lender interest does not stop with it (see section 7).
 
 ## 7. Open items
 
-None: see D20 to D28 in `docs/decisions.md`.
+- **Unfunded yield.** When the ledger's funding is used up the index stops, but the
+  lender tiers go on. At low use the pool then earns less than it owes. Keep it
+  funded; lowering the lender rate while `accruing()` is false is not decided.
+- **To measure (G4).** The bounded arithmetic adds operations the measured
+  prototype did not have: the burn and credit factors, the two caps, the lock room,
+  the yield step (a euint128 product in one transaction each time `L` changes), and
+  the real `DemoMarketMaker`, which divides in euint128.
+- **To build.** `TBillLedger` needs the yield function of section 3.

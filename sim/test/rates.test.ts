@@ -39,8 +39,8 @@ describe("85/10/5 split", () => {
     for (const interest of [0n, 1n, 19n, 99n, 100n, 101n, 12_345_678n]) {
       const p = splitInterest(interest);
       assert.equal(p.lenders + p.reserve + p.keeper, interest);
-      assert.equal(p.reserve, (interest * 10n) / 100n);
-      assert.equal(p.keeper, (interest * 5n) / 100n);
+      assert.equal(p.reserve, (interest * 104_857n) >> 20n);
+      assert.equal(p.keeper, (interest * 52_428n) >> 20n);
     }
   });
 });

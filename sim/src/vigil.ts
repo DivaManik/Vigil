@@ -1,17 +1,66 @@
 // One Vigil position under the decided rules (docs/decisions.md), following the order of steps in
 // docs/vault-spec.md, in contract units. Plaintext only: no FHE, tokens or pool.
-import { BPS, YEAR, ceilDiv } from "./rates.ts";
+// The arithmetic is the contract's (D33): public divisors are a multiplier and a right shift, every
+// rounding goes in the pool's favour, and u64() marks each product done in euint64.
+import { ACC_UNIT_UP, BPS, borrowInterest, ceilDiv } from "./rates.ts";
 
 /** cTSLAB wrapper units per share. Assumes 6 decimals: confirm with decimals() on the deployed wrapper. */
 export const SHARE = 1_000_000n;
 /** Savings ledger index: value = shares x index / INDEX_ONE. */
 export const INDEX_ONE = 1_000_000_000n;
-/** Scale of the public factor that turns a repayment into shares to sell. */
-export const FACTOR_SCALE = 1_000_000n;
+/** Input limits, enforced by the contract (spec 6.2). */
+export const MAX_STOCK = 10_000_000_000n;
+export const MAX_PRICE_CENTS = 10_000_000n;
+export const MAX_POSITION_MONEY = 10_000_000_000_000n; // debt borrowed, savings bought by a lock
+/** Interest and sale remainders can pass the input limit, so the stored values are capped too. */
+export const DEBT_CAP = (1n << 44n) - 1n;
+export const SAVINGS_CAP = (1n << 44n) - 1n;
+/** Public factors are at most this, so that (value <= 2^44) x factor stays below 2^64. */
+export const FACTOR_MAX = 1n << 20n;
+
+function u64(x: bigint): bigint {
+  if (x < 0n || x >> 64n !== 0n) throw new Error(`euint64 overflow: ${x}`);
+  return x;
+}
+
+/** The largest shift (up to 62) for which the factor, rounded up, still fits FACTOR_MAX. */
+function shiftFor(numerator: bigint, divisor: bigint): bigint {
+  let shift = 0n;
+  while (shift < 62n && ceilDiv(numerator << (shift + 1n), divisor) <= FACTOR_MAX) shift++;
+  return shift;
+}
+
+/** The public ledger index truncated to units of 2^-19, below 2.0. */
+export function ledgerIndex(index: bigint): bigint {
+  const l = (index << 19n) / INDEX_ONE;
+  return l < 1n << 20n ? l : (1n << 20n) - 1n;
+}
+
+/** What `shares` are worth, rounded down. */
+export function sharesValue(shares: bigint, index: bigint): bigint {
+  return (shares * ledgerIndex(index)) >> 19n;
+}
+
+/** Shares given for money received, rounded down: their value never exceeds it. */
+export function sharesForCredit(amount: bigint, index: bigint): bigint {
+  return (amount * ((1n << 38n) / ledgerIndex(index))) >> 19n;
+}
+
+/**
+ * Shares taken for paying out `amount` of `shares` worth `value`, rounded up: the value removed is never
+ * less than the amount.
+ */
+export function sharesForDebit(amount: bigint, value: bigint, shares: bigint, index: bigint): bigint {
+  if (amount === value) return shares;
+  const part = ceilDiv(amount * ceilDiv(1n << 38n, ledgerIndex(index)), 1n << 19n);
+  return part < shares ? part : shares;
+}
 
 export const LT_BPS = 7_000n;
 export const OPEN_MAX_LTV_BPS = 6_000n;
 export const MAX_SELL_BPS = 500n;
+/** floor(2^20 / 20): the 5% cap, never above 5%. */
+const fivePercent = (stock: bigint) => u64(stock * ((MAX_SELL_BPS << 20n) / BPS)) >> 20n;
 export const EMERGENCY_HF_BPS = 10_500n;
 export const CAUTION = [
   { target: 17_000n, defend: 14_000n, weekend: 16_000n }, // Balanced
@@ -102,13 +151,19 @@ export function openVault(start: { stock: bigint; debt: bigint; priceCents: bigi
   };
 }
 
+/** stock x price x LT, exact. A vault is at health H or better when this is >= debt x H. */
+function weighted(stock: bigint, priceCents: bigint): bigint {
+  return u64(stock * u64(priceCents * 70n));
+}
+
 /** Stock (6 decimals) x cents -> USD with 6 decimals. */
 export function valueOf(stock: bigint, priceCents: bigint): bigint {
   return (stock * priceCents) / 100n;
 }
 
 export function savingsValue(v: Vault, index: bigint): bigint {
-  return (v.savingsShares * index) / INDEX_ONE;
+  u64(v.savingsShares * ledgerIndex(index));
+  return sharesValue(v.savingsShares, index);
 }
 
 /** Health factor in bps; 2^63 when there is no debt. */
@@ -119,12 +174,18 @@ export function healthBps(v: Vault, priceCents: bigint): bigint {
 const satSub = (a: bigint, b: bigint) => (a > b ? a - b : 0n);
 const min = (a: bigint, b: bigint) => (a < b ? a : b);
 
-/** D14: the most that can still be borrowed. */
+/** The largest debt that leaves the target health, rounded down by under 1 + stock / 2^15. */
+function maxDebt(stock: bigint, priceCents: bigint, targetHf: bigint): bigint {
+  return u64(stock * ((u64(priceCents * 70n) << 15n) / targetHf)) >> 15n;
+}
+
+/**
+ * D14: the most that can still be borrowed. The 60% limit of D14 cannot bind while every target is at
+ * least 1.4 (the target allows at most 41%), so it is not computed.
+ */
 export function maxBorrow(v: Vault, priceCents: bigint): bigint {
-  const value = valueOf(v.stock, priceCents);
-  const byTarget = (value * LT_BPS) / CAUTION[v.caution].target;
-  const byLtv = (value * OPEN_MAX_LTV_BPS) / BPS;
-  return satSub(min(byTarget, byLtv), v.debt);
+  const room = satSub(maxDebt(v.stock, priceCents, CAUTION[v.caution].target), v.debt);
+  return min(room, satSub(MAX_POSITION_MONEY, v.debt));
 }
 
 export function borrow(v: Vault, amount: bigint, market: Market): bigint {
@@ -154,7 +215,7 @@ export function setCaution(v: Vault, caution: Choice): void {
 export function withdrawStock(v: Vault, amount: bigint, market: Market): bigint {
   const usable = market.valid && market.confirmed && !market.possiblyStale;
   const safe = usable
-    ? v.debt * CAUTION[v.caution].target <= valueOf(satSub(v.stock, amount), market.priceCents) * LT_BPS
+    ? u64(v.debt * CAUTION[v.caution].target) <= weighted(satSub(v.stock, amount), market.priceCents)
     : v.debt === 0n;
   const out = amount <= v.stock && safe ? amount : 0n;
   v.stock -= out;
@@ -168,11 +229,11 @@ export function withdrawStock(v: Vault, amount: bigint, market: Market): bigint 
  */
 export function withdrawSavings(v: Vault, amount: bigint, market: Market): bigint {
   const usable = market.valid && market.confirmed && !market.possiblyStale;
-  const safe = usable ? v.debt * CAUTION[v.caution].target <= valueOf(v.stock, market.priceCents) * LT_BPS : v.debt === 0n;
+  const safe = usable ? u64(v.debt * CAUTION[v.caution].target) <= weighted(v.stock, market.priceCents) : v.debt === 0n;
   const held = v.awaitingLayer1 !== null && !planIsStale(v.awaitingLayer1, market);
   const value = savingsValue(v, market.savingsIndex);
   const out = safe && !held ? min(amount, value) : 0n;
-  v.savingsShares = out === value ? 0n : v.savingsShares - ceilDiv(out * INDEX_ONE, market.savingsIndex);
+  burnSavings(v, out, value, market.savingsIndex);
   v.version++;
   return out;
 }
@@ -180,15 +241,21 @@ export function withdrawSavings(v: Vault, amount: bigint, market: Market): bigin
 /** D15: a deposit raises the anchor to the current price, never lowers it. */
 export function deposit(v: Vault, amount: bigint, market: Market): void {
   v.version++;
+  if (amount > satSub(MAX_STOCK, v.stock)) return;
   v.stock += amount;
   if (amount > 0n && market.valid && market.confirmed && market.priceCents > v.anchorPriceCents) {
     v.anchorPriceCents = market.priceCents;
   }
 }
 
-/** What the market maker pays for `shares`: the spread is folded into the public price first. */
+/** The public price the market maker pays: the spread is folded in first. */
+function netPrice(priceCents: bigint, rules: Rules): bigint {
+  return (priceCents * (BPS - rules.spreadBps)) / BPS;
+}
+
+/** What the market maker pays for `shares`. DemoMarketMaker divides exactly (euint128), rounding down. */
 function proceeds(shares: bigint, priceCents: bigint, rules: Rules): bigint {
-  return valueOf(shares, (priceCents * (BPS - rules.spreadBps)) / BPS);
+  return valueOf(shares, netPrice(priceCents, rules));
 }
 
 /**
@@ -196,13 +263,57 @@ function proceeds(shares: bigint, priceCents: bigint, rules: Rules): bigint {
  * collateral and v x (1 - spread) of debt, so v = rest x target / (target x (1 - spread) - LT).
  */
 export function sharesToSell(rest: bigint, priceCents: bigint, targetHf: bigint, rules: Rules): bigint {
-  const netPrice = (priceCents * (BPS - rules.spreadBps)) / BPS;
-  const factor = ceilDiv(targetHf * BPS * 100n * FACTOR_SCALE, targetHf * netPrice * BPS - LT_BPS * priceCents * BPS);
-  return ceilDiv(rest * factor, FACTOR_SCALE);
+  const net = netPrice(priceCents, rules);
+  const divisor = (target: bigint) => target * net - LT_BPS * priceCents;
+  // A price so low that selling cannot raise health (1 cent): nothing is planned.
+  if (divisor(CAUTION[0].target) <= 0n) return 0n;
+  // One shift for all choices, set by the largest factor (Balanced).
+  const shift = shiftFor(CAUTION[0].target * 100n, divisor(CAUTION[0].target));
+  const factor = ceilDiv((targetHf * 100n) << shift, divisor(targetHf));
+  // The shift rounds down; one unit is added when anything is owed, so that the target is reached.
+  return (u64(rest * factor) >> shift) + min(rest, 1n);
 }
 
 function intoSavings(v: Vault, amount: bigint, index: bigint): void {
-  v.savingsShares += (amount * INDEX_ONE) / index;
+  u64(amount * ((1n << 38n) / ledgerIndex(index)));
+  v.savingsShares = min(v.savingsShares + sharesForCredit(amount, index), SAVINGS_CAP);
+}
+
+/** Removes `amount` of the savings, which are worth `value`. */
+function burnSavings(v: Vault, amount: bigint, value: bigint, index: bigint): void {
+  u64(amount * ceilDiv(1n << 38n, ledgerIndex(index)));
+  v.savingsShares -= sharesForDebit(amount, value, v.savingsShares, index);
+}
+
+/** Shares that repay all the debt at the net price, rounded up. */
+function sharesToClear(debt: bigint, net: bigint): bigint {
+  const shift = shiftFor(100n, net);
+  return (u64(debt * ceilDiv(100n << shift, net)) >> shift) + 1n;
+}
+
+/** D15: share of the gain, in share units. Rounds down. */
+function lockWanted(stock: bigint, priceCents: bigint, anchorCents: bigint, shareBps: bigint): bigint {
+  const rise = priceCents - min(anchorCents, priceCents);
+  const coarse = u64(stock * rise) >> 20n;
+  const denominator = BPS * priceCents;
+  let shift = 20n;
+  while ((5_000n << (shift + 1n)) / denominator <= 100_000_000n && shift < 60n) shift++;
+  return u64(coarse * ((shareBps << shift) / denominator)) >> (shift - 20n);
+}
+
+/** D16: shares that may be sold while the rest still covers the debt at the target. Rounds down. */
+function lockHeadroom(stock: bigint, debt: bigint, priceCents: bigint, targetHf: bigint): bigint {
+  const per = LT_BPS * priceCents;
+  const shift = shiftFor(CAUTION[2].target * 100n, per);
+  const keep = u64(debt * ceilDiv((targetHf * 100n) << shift, per)) >> shift;
+  // One unit is set aside so that the floored shift still keeps enough.
+  return satSub(satSub(stock, 1n), keep);
+}
+
+/** Shares whose sale keeps the savings at or below 1e13. Rounds down. */
+function lockRoom(savingsShares: bigint, net: bigint): bigint {
+  const shift = shiftFor(100n, net);
+  return u64(satSub(MAX_POSITION_MONEY, savingsShares) * ((100n << shift) / net)) >> shift;
 }
 
 /** The public market facts a plan is made on. */
@@ -226,7 +337,8 @@ export interface Plan extends Snapshot {
 }
 
 function accrue(v: Vault, market: Market, rules: Rules): void {
-  v.debt += ceilDiv(v.debt * rules.borrowAprBps * market.dt, BPS * YEAR);
+  const interest = borrowInterest(v.debt, rules.borrowAprBps * market.dt * ACC_UNIT_UP);
+  v.debt = min(v.debt + interest, DEBT_CAP);
 }
 
 /** Phase 1 on its own, for calls made before layer 1 runs. Follow it with planTick at dt 0. */
@@ -241,30 +353,30 @@ export function planTick(v: Vault, market: Market, rules: Rules): Plan {
   const { priceCents, open, confirmed, possiblyStale, strict, savingsIndex } = market;
   accrue(v, market, rules);
 
-  const value = valueOf(v.stock, priceCents);
+  const collateral = weighted(v.stock, priceCents);
   const hf = CAUTION[v.caution];
   const guardHf = strict ? hf.weekend : hf.defend;
-  const safe = value * LT_BPS >= v.debt * guardHf;
-  const safeAtDefend = value * LT_BPS >= v.debt * hf.defend;
-  const need = satSub(v.debt, (value * LT_BPS) / hf.target);
+  const safe = collateral >= u64(v.debt * guardHf);
+  const safeAtDefend = collateral >= u64(v.debt * hf.defend);
+  const need = satSub(v.debt, maxDebt(v.stock, priceCents, hf.target));
 
   // Layer 1: savings. Needs only a valid price.
   const available = savingsValue(v, savingsIndex);
   const paid = safe ? 0n : min(need, available);
-  v.savingsShares = paid === available ? 0n : v.savingsShares - ceilDiv(paid * INDEX_ONE, savingsIndex);
+  burnSavings(v, paid, available, savingsIndex);
   v.debt -= paid;
   v.paidSinceCode += paid;
   v.awaitingLayer1 = null;
   const rest = safe ? 0n : need - paid;
 
   // Layers 2 and 3.
-  const uncapped = value * LT_BPS < v.debt * EMERGENCY_HF_BPS && !possiblyStale;
+  const uncapped = collateral < u64(v.debt * EMERGENCY_HF_BPS) && !possiblyStale;
   let sellAmount = 0n;
   if (!safe && open && confirmed) {
     const wanted = min(sharesToSell(rest, priceCents, hf.target, rules), v.stock);
     const cooled = market.now >= v.lastSellAt + rules.cooldownSeconds;
     if (uncapped) sellAmount = wanted;
-    else if (cooled) sellAmount = min(wanted, (v.stock * MAX_SELL_BPS) / BPS);
+    else if (cooled) sellAmount = min(wanted, fivePercent(v.stock));
   }
 
   // Profit lock (D15, D16).
@@ -273,10 +385,9 @@ export function planTick(v: Vault, market: Market, rules: Rules): Plan {
     // A vault opened while the price was not usable has no anchor yet: set it, lock nothing.
     if (v.anchorPriceCents === 0n) v.anchorPriceCents = priceCents;
     if (priceCents * BPS >= v.anchorPriceCents * (BPS + LOCK_TRIGGER_BPS[v.trigger])) {
-      const gain = valueOf(v.stock, priceCents - v.anchorPriceCents);
-      const wanted = (gain * LOCK_SHARE_BPS[v.share]) / BPS;
-      const room = satSub(value, ceilDiv(v.debt * hf.target, LT_BPS));
-      lockAmount = (min(wanted, room) * 100n) / priceCents;
+      const wanted = lockWanted(v.stock, priceCents, v.anchorPriceCents, LOCK_SHARE_BPS[v.share]);
+      const headroom = lockHeadroom(v.stock, v.debt, priceCents, hf.target);
+      lockAmount = min(min(wanted, headroom), lockRoom(v.savingsShares, netPrice(priceCents, rules)));
     }
   }
 
@@ -315,16 +426,15 @@ export function settleTick(v: Vault, plan: Plan, market: Market, rules: Rules): 
   const event: TickEvent = { code: 0, paidFromSavings: v.paidSinceCode, sold: 0n, locked: 0n, covered: 0n };
   const hf = CAUTION[v.caution];
   const guardHf = plan.strict ? hf.weekend : hf.defend;
-  const value = valueOf(v.stock, priceCents);
-  const safe = value * LT_BPS >= v.debt * guardHf;
+  const collateral = weighted(v.stock, priceCents);
+  const safe = collateral >= u64(v.debt * guardHf);
 
   // D20: never more than planned, than the shares held, than clears the debt, or than the rules allow now.
-  const uncapped = plan.uncapped && value * LT_BPS < v.debt * EMERGENCY_HF_BPS;
+  const uncapped = plan.uncapped && collateral < u64(v.debt * EMERGENCY_HF_BPS);
   if (!safe && plan.sellAmount > 0n) {
     const cooled = market.now >= v.lastSellAt + rules.cooldownSeconds;
-    const allowed = uncapped ? v.stock : cooled ? (v.stock * MAX_SELL_BPS) / BPS : 0n;
-    const netPrice = (priceCents * (BPS - rules.spreadBps)) / BPS;
-    event.sold = min(min(plan.sellAmount, allowed), ceilDiv(v.debt * 100n, netPrice));
+    const allowed = uncapped ? v.stock : cooled ? fivePercent(v.stock) : 0n;
+    event.sold = min(min(plan.sellAmount, allowed), sharesToClear(v.debt, netPrice(priceCents, rules)));
   }
   if (event.sold > 0n) {
     const got = proceeds(event.sold, priceCents, rules);
@@ -352,9 +462,9 @@ export function settleTick(v: Vault, plan: Plan, market: Market, rules: Rules): 
   }
 
   // D21.
-  const weighted = valueOf(v.stock, priceCents) * LT_BPS;
+  const after = weighted(v.stock, priceCents);
   if (event.sold > 0n) event.code = uncapped ? 5 : 4;
-  else if (weighted < v.debt * guardHf) event.code = weighted < v.debt * hf.defend && !open ? 6 : 7;
+  else if (after < u64(v.debt * guardHf)) event.code = after < u64(v.debt * hf.defend) && !open ? 6 : 7;
   else if (v.paidSinceCode > 0n) event.code = plan.strict && plan.safeAtDefend ? 3 : 2;
   else if (event.locked > 0n) event.code = 1;
   v.paidSinceCode = 0n;

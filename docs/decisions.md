@@ -426,3 +426,32 @@ D23 is unchanged: no admin or other account is given permission to decrypt a poo
 ## D32. Runbook steps without scripts stay marked
 
 **Decision.** Keeper and deploy steps in `docs/runbook.md` stay marked as to do until the scripts exist.
+
+# D33
+
+Technical choice by the coordinator, from the G4 measurement (2026-12-26).
+
+## D33. Vault arithmetic
+
+**Decision.**
+- A tick is three transactions: accrue, plans (defend and lock plan), settle.
+- Public divisors become a multiplier and a right shift. Every rounding goes in the pool's favour, with its error bound written down.
+- Rate accumulators count in units of 2^-52 of principal.
+- euint64 products only where the largest possible value is proven below 2^64 under enforced limits (stock <= 1e10, price <= 1e7 cents, debt and savings shares <= 1e13, pool totals <= 1e14, choice index < 2 or the default), growth included. Anything else stays euint128. T-20 tests each product at its limits.
+- The savings ledger is an index with share accounting inside the vault. The vault holds the cUSDC. `TBillLedger` stays a separate labelled mock that supplies the public compounding index and the pre-funded yield. The solvency check counts only tokens the vault holds or can pull.
+
+The numbers are in `docs/vault-spec.md` sections 1.1, 3 and 4.4.
+
+**Where the implementer departed from the gate prototypes** (`TickCheap.sol`, `TickPhases.sol`), because a product could overflow or a rounding went against the pool:
+- Interest and savings shares are capped at 2^44 - 1, and factors at 2^20 (not 1,800,000): the prototype's bounds hold for inputs only, not after growth.
+- A profit lock is limited so that savings stay at or below 1e13; its proceeds could otherwise overflow the share credit.
+- Separate accumulator units for borrowers (14281) and lenders (14280).
+- Savings burns use the reciprocal rounded up, credits rounded down.
+- The gross-up factor uses the market's floored net price, and one unit is added after the shift.
+- The keeper fee is paid only if the pool shares cover it.
+- The 80% test needs no product.
+- Health tests are exact (`stock x price x 70` against `debt x HF`).
+
+**Changes spec:** 6.2, 6.4, 6.6, 6.7.
+
+Since D33 layer 1 runs in `tickPlans`, so where D27 names `tickDefend`, read `tickPlans`.

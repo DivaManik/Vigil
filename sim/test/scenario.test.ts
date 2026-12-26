@@ -78,7 +78,7 @@ describe("scenario, decided rules", () => {
   it("accrues interest over calendar days on both sides", () => {
     const data = rows(["2021-01-04", 10_000n], ["2022-01-04", 10_000n]);
     const r = runScenario(data, { ...config, startLtvBps: 1_000n, borrowAprBps: 500n });
-    assert.equal(r.vigil.debt, 1_050n * USD);
+    assert.equal(r.vigil.debt, 1_050_000_628n);
     assert.equal(r.typical.debt, 1_050n * USD);
   });
 
