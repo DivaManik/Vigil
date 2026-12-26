@@ -39,7 +39,8 @@ export interface SenderOptions {
   publicClient: PublicClient;
   account: LocalAccount;
   journal: string;
-  broadcast?: (raw: Hex) => Promise<unknown>;
+  /** Tests replace it to break a run; `key` names the step. */
+  broadcast?: (raw: Hex, key: string) => Promise<unknown>;
   timeoutMs?: number;
   log?: (line: string) => void;
 }
@@ -48,6 +49,9 @@ export interface Sender {
   account: LocalAccount;
   publicClient: PublicClient;
   send(key: string, build: () => Promise<Tx>): Promise<TransactionReceipt>;
+  done(key: string): Promise<boolean>;
+  /** Number of steps sent and mined. */
+  count(): Promise<number>;
   /** A value that must be the same on every run, such as a balance before the first transfer. */
   note<T>(key: string, make: () => Promise<T>): Promise<T>;
   peek<T>(key: string): Promise<T | undefined>;
@@ -116,9 +120,9 @@ export function createSender(options: SenderOptions): Sender {
     return { hash: keccak256(raw), raw, nonce, gasPrice: gasPrice.toString() };
   }
 
-  async function push(sent: Sent): Promise<void> {
+  async function push(key: string, sent: Sent): Promise<void> {
     try {
-      await broadcast(sent.raw);
+      await broadcast(sent.raw, key);
     } catch (error) {
       // The node may have taken it although the reply was lost or reports the revert: the receipt decides.
       if (await receiptOf(sent.hash)) return;
@@ -172,6 +176,14 @@ export function createSender(options: SenderOptions): Sender {
       return (await load()).notes[key] as T | undefined;
     },
 
+    async done(key) {
+      return !!(await load()).steps[key]?.done;
+    },
+
+    async count() {
+      return Object.values((await load()).steps).filter((s) => s.done).length;
+    },
+
     async send(key, build) {
       const { steps } = await load();
       let step = steps[key];
@@ -201,7 +213,7 @@ export function createSender(options: SenderOptions): Sender {
             step.sent.push(await sign(await build(), last.nonce, price > bumped ? price : bumped));
             save();
           }
-          await push(step.sent.at(-1)!);
+          await push(key, step.sent.at(-1)!);
           return settle(key, await wait(key, step.sent));
         }
       }
@@ -210,7 +222,7 @@ export function createSender(options: SenderOptions): Sender {
       steps[key] = { sent: [sent] };
       save();
       log(`${key}: ${sent.hash}`);
-      await push(sent);
+      await push(key, sent);
       return settle(key, await wait(key, steps[key]!.sent));
     },
   };

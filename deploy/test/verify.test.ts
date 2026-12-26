@@ -1,0 +1,72 @@
+// scripts/verify.ts against a fake explorer on this machine: for every contract the plugin must find that
+// the deployed bytecode is ours and submit it with the arguments and libraries. Nothing leaves the machine.
+//   VIGIL_FORK=1 npx hardhat test nodejs deploy/test/verify.test.ts
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { describe, it } from 'node:test';
+
+import { createHardhatRuntimeEnvironment } from 'hardhat/hre';
+
+import config from '../../hardhat.config.ts';
+import { targets, verifyAll } from '../../scripts/verify-core.ts';
+import { deployVigil } from '../testnet-core.ts';
+import { forkSetup } from './fork.ts';
+
+void describe('source verification', { skip: process.env.VIGIL_FORK !== '1' }, () => {
+  void it('submits all ten contracts to both explorers', async () => {
+    const env = await forkSetup();
+    await deployVigil(env.context());
+
+    const submitted: { url: string; body: string }[] = [];
+    const server = createServer((request, response) => {
+      let body = '';
+      request.on('data', (chunk) => (body += chunk));
+      request.on('end', () => {
+        const url = request.url!;
+        const reply = (status: number, value: unknown) => {
+          response.writeHead(status, { 'content-type': 'application/json' });
+          response.end(JSON.stringify(value));
+        };
+        if (request.method === 'POST') {
+          submitted.push({ url, body });
+          // Refuse, so that nothing is polled: the test is about what is submitted.
+          return url.includes('/v2/verify/')
+            ? reply(400, { customCode: 'test', message: 'seen', errorId: 'x' })
+            : reply(200, { status: '0', message: 'NOTOK', result: 'seen' });
+        }
+        if (url.includes('/v2/contract/')) return reply(404, { match: null, creationMatch: null, runtimeMatch: null });
+        return reply(200, { status: '1', message: 'OK', result: [{ SourceCode: '' }] });
+      });
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const address = server.address() as { port: number };
+    const local = `http://127.0.0.1:${address.port}`;
+    const hre = await createHardhatRuntimeEnvironment(
+      {
+        ...config,
+        networks: {},
+        verify: { etherscan: { apiKey: 'test-key' }, sourcify: { apiUrl: local } },
+        chainDescriptors: {
+          31337: { name: 'local', blockExplorers: { etherscan: { url: local, apiUrl: `${local}/api` } } },
+        },
+      },
+      { buildProfile: 'default' },
+    );
+
+    const list = targets(env.out, env.account.address);
+    assert.equal(list.length, 10);
+    const failures = await verifyAll(list, hre, ['etherscan', 'sourcify'], env.provider as never);
+    server.close();
+
+    for (const target of list) {
+      for (const explorer of ['verifysourcecode', '/v2/verify/']) {
+        assert.ok(
+          submitted.some(
+            (s) => s.url.includes(explorer) && (s.url + s.body).toLowerCase().includes(target.address.toLowerCase()),
+          ),
+          `${target.name} was not submitted (${explorer}): ${failures.join(' | ')}`,
+        );
+      }
+    }
+  });
+});
