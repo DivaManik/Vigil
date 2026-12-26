@@ -28,7 +28,6 @@ import {
 const RPC_URL = process.env.BSC_RPC_URL ?? 'https://bsc-rpc.publicnode.com';
 const NYSE_URL = 'https://www.nyse.com/trade/hours-calendars';
 const OUT = 'docs/evidence/mainnet-dryrun.json';
-const PRE_CLOSE_HOURS = 4n;
 const MULTICALL3: Address = '0xcA11bde05977b3631167028862bE2a173976CA11';
 
 const config = JSON.parse(readFileSync('contracts/config/bsc-mainnet.json', 'utf8'));
@@ -163,14 +162,20 @@ function nyseSession(calendar: Awaited<ReturnType<typeof fetchNyseCalendar>>, ti
   const closeHour = early ? 13 : 16;
   const second = Number(parts.hour) * 3600 + Number(parts.minute) * 60 + Number(parts.second);
   const open = !weekend && !holiday && second >= 9.5 * 3600 && second < closeHour * 3600;
-  const closesWithinWindow = open && closeHour * 3600 - second <= Number(PRE_CLOSE_HOURS) * 3600;
+  // A close is long when the next New York day has no session (the next open is > 24 h away).
+  const next = new Date(Date.parse(`${date}T12:00:00Z`) + 86_400_000);
+  const nextDate = next.toISOString().slice(0, 10);
+  const longClose =
+    next.getUTCDay() === 0 || next.getUTCDay() === 6 || calendar.holidays.has(nextDate) || nextDate >= '2028';
+  const windowHours: number = longClose ? config.usEquityCalendar.longCloseWindowH : config.usEquityCalendar.dailyWindowH;
+  const inPreCloseWindow = open && closeHour * 3600 - second <= windowHours * 3600;
   return {
     newYorkDate: date,
     newYorkTime: `${parts.weekday} ${parts.hour}:${parts.minute}:${parts.second}`,
     dayType,
     coreSession: weekend || holiday ? 'none' : `09:30-${closeHour}:00 New York`,
     open,
-    closesWithinWindow,
+    inPreCloseWindow,
   };
 }
 
@@ -246,8 +251,9 @@ async function main(): Promise<void> {
   const [, upper, lower] = await read<readonly [Address, bigint, bigint]>(boundValidator, 'validateConfigs', [tslab]);
   const mainPrice = BigInt(sources[0].price18);
   const pivotPrice = BigInt(sources[1].price18);
-  const mainOverPivot = (mainPrice * 10n ** 18n) / pivotPrice;
-  check('main/pivot ratio within Venus bounds', true, mainOverPivot >= lower && mainOverPivot <= upper);
+  // Same ratio as Venus's BoundValidator: anchor (pivot) over reported (main), bounds inclusive.
+  const pivotOverMain = (pivotPrice * 10n ** 18n) / mainPrice;
+  check('pivot/main ratio within Venus bounds', true, pivotOverMain >= lower && pivotOverMain <= upper);
 
   // A contract cannot read the feeds, so we cannot re-check their timestamps ourselves.
   // Multicall3 is a contract already on BSC, so the feed sees a contract as its caller.
@@ -302,28 +308,38 @@ async function main(): Promise<void> {
     return { address: receipt.contractAddress, abi: artifact.abi as Abi };
   }
 
+  const hours = config.usEquityCalendar;
+  const calendar = await deploy('UsEquityCalendar', [
+    BigInt(hours.dailyWindowH),
+    BigInt(hours.longCloseWindowH),
+    hours.demoMode,
+  ]);
   const params = config.venusPriceSource;
   const source = await deploy('VenusPriceSource', [
     resilient,
     tslab,
+    calendar.address,
     BigInt(params.maxJumpBps),
     BigInt(params.jumpConfirmDelaySeconds),
+    BigInt(params.maxUnchangedOpenSeconds),
     params.demoMode,
   ]);
-  const calendar = await deploy('UsEquityCalendar', [config.usEquityCalendar.demoMode]);
 
   const call = async <T>(c: { address: Address; abi: Abi }, functionName: string, args: readonly unknown[] = []) =>
     (await local.readContract({ ...c, functionName, args })) as T;
 
-  const [priceCents, priceOk] = await call<readonly [bigint, boolean]>(source, 'peek');
-  check('VenusPriceSource ok', true, priceOk);
+  type Quote = readonly [bigint, boolean, boolean, boolean];
+  const [priceCents, valid, confirmed, possiblyStale] = await call<Quote>(source, 'peek');
+  check('VenusPriceSource valid', true, valid);
+  check('VenusPriceSource confirmed', true, confirmed);
+  check('VenusPriceSource not flagged possibly stale', false, possiblyStale);
   check('VenusPriceSource cents = oracle / 1e16', price / 10n ** 16n, priceCents);
 
   const isOpen = await call<boolean>(calendar, 'isOpen');
-  const closesWithin = await call<boolean>(calendar, 'closesWithin', [PRE_CLOSE_HOURS]);
+  const inPreCloseWindow = await call<boolean>(calendar, 'inPreCloseWindow');
   check('calendar covers this year', true, await call<boolean>(calendar, 'isCovered'));
   check('calendar isOpen matches NYSE', expected.open, isOpen);
-  check('calendar closesWithin matches NYSE', expected.closesWithinWindow, closesWithin);
+  check('calendar inPreCloseWindow matches NYSE', expected.inPreCloseWindow, inPreCloseWindow);
 
   // Demo overrides must revert with demoMode = false (M-05).
   const revertsWithDemoDisabled = async (c: { address: Address; abi: Abi }, functionName: string, args: unknown[]) => {
@@ -342,8 +358,8 @@ async function main(): Promise<void> {
   const jumpSeconds = Math.max(...sources.map((s) => s.venusMaxAgeSeconds)) + 1;
   await nextBlockAt(localTime + jumpSeconds);
   await connection.provider.request({ method: 'evm_mine', params: [] });
-  const [agedCents, agedOk] = await call<readonly [bigint, boolean]>(source, 'peek');
-  check('price rejected after Venus max age', false, agedOk);
+  const [agedCents, agedValid] = await call<Quote>(source, 'peek');
+  check('price rejected after Venus max age', false, agedValid);
   await connection.close();
 
   const passed = checks.every((c) => c.pass);
@@ -363,30 +379,41 @@ async function main(): Promise<void> {
       oracleDecimals: 36 - config.tokens.TSLAB.decimals,
       oraclePrice: price.toString(),
       priceCents: Number(priceCents),
-      ok: priceOk,
+      valid,
+      confirmed,
+      possiblyStale,
     },
     staleness: {
       protection: "Venus's own, not ours.",
       statement:
         "IResilientOracle.getPrice returns no timestamp and Venus's TSLAB feeds refuse contract callers, so VenusPriceSource cannot detect a stale price by itself. A stale price is rejected only because Venus reverts past its own max age, which Venus governance can change.",
-      demonstration: { localTimeAdvancedSeconds: jumpSeconds, ok: agedOk, priceCents: Number(agedCents) },
+      heuristic: {
+        maxUnchangedOpenSeconds: params.maxUnchangedOpenSeconds,
+        note: 'VenusPriceSource also flags possiblyStale when the price is unchanged for this much open market time. It is a heuristic, not proof of freshness, and this run does not exercise it.',
+      },
+      demonstration: { localTimeAdvancedSeconds: jumpSeconds, valid: agedValid, priceCents: Number(agedCents) },
     },
     deviation: {
       venus: {
         boundValidator,
         upperBoundRatio18: upper.toString(),
         lowerBoundRatio18: lower.toString(),
-        mainOverPivotRatio18: mainOverPivot.toString(),
+        pivotOverMainRatio18: pivotOverMain.toString(),
       },
       ours: {
         maxJumpBps: params.maxJumpBps,
         jumpConfirmDelaySeconds: params.jumpConfirmDelaySeconds,
-        note: 'Constructor values pending an owner decision. The jump guard is not exercised by this run; see tests T-17.',
+        note: 'The jump guard is not exercised by this run; see tests T-17.',
       },
       sources,
     },
     session: {
-      calendarContract: { isOpen, closesWithinHours: Number(PRE_CLOSE_HOURS), closesWithin },
+      calendarContract: {
+        isOpen,
+        dailyWindowH: hours.dailyWindowH,
+        longCloseWindowH: hours.longCloseWindowH,
+        inPreCloseWindow,
+      },
       nysePublished: { url: published.url, fetchedAt: published.fetchedAt, pageSha256: published.sha256, ...expected },
       scope: `Checks the single instant of this block (${expected.dayType}). Other days, DST and boundaries are covered by test/plain/UsEquityCalendar.t.sol.`,
     },

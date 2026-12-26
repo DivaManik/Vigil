@@ -26,6 +26,7 @@ contract UsEquityCalendar is IUsEquityCalendar {
     uint256 private constant OPEN_AT = 9 hours + 30 minutes;
     uint256 private constant CLOSE_AT = 16 hours;
     uint256 private constant EARLY_CLOSE_AT = 13 hours;
+    uint256 private constant MAX_LOOKBACK = 30 days;
 
     // US daylight saving time: second Sunday of March 07:00 UTC to first Sunday of November 06:00 UTC.
     uint256 private constant DST_2026_START = 1_772_953_200; // 2026-03-08
@@ -33,6 +34,10 @@ contract UsEquityCalendar is IUsEquityCalendar {
     uint256 private constant DST_2027_START = 1_805_007_600; // 2027-03-14
     uint256 private constant DST_2027_END = 1_825_567_200; // 2027-11-07
 
+    /// @notice Hours before an ordinary daily close that count as the pre-close window.
+    uint256 public immutable dailyWindowH;
+    /// @notice Same, before a close that is followed by more than 24 hours without a session.
+    uint256 public immutable longCloseWindowH;
     bool public immutable demoMode;
 
     Forced private _forced;
@@ -49,7 +54,12 @@ contract UsEquityCalendar is IUsEquityCalendar {
         _;
     }
 
-    constructor(bool demoMode_) {
+    error BadConfig();
+
+    constructor(uint256 dailyWindowH_, uint256 longCloseWindowH_, bool demoMode_) {
+        if (dailyWindowH_ == 0 || longCloseWindowH_ < dailyWindowH_ || longCloseWindowH_ > 24) revert BadConfig();
+        dailyWindowH = dailyWindowH_;
+        longCloseWindowH = longCloseWindowH_;
         demoMode = demoMode_;
     }
 
@@ -60,12 +70,33 @@ contract UsEquityCalendar is IUsEquityCalendar {
         return _secondsToClose() != 0;
     }
 
-    /// @inheritdoc IUsEquityCalendar
-    function closesWithin(uint256 hoursAhead) external view returns (bool) {
+    function inPreCloseWindow() external view returns (bool) {
         (Forced mode,) = forcedSession();
-        if (mode != Forced.None) return mode == Forced.ClosingSoon && hoursAhead != 0;
+        if (mode != Forced.None) return mode == Forced.ClosingSoon;
         uint256 left = _secondsToClose();
-        return left != 0 && (left + 1 hours - 1) / 1 hours <= hoursAhead;
+        if (left == 0) return false;
+        // Sessions start at 09:30, so the next open is more than 24 hours after this close
+        // exactly when tomorrow has no session. An unknown tomorrow (2028) counts as long.
+        (uint256 tomorrowOpen,) = _session(_newYorkTime() / 1 days + 1);
+        return left <= (tomorrowOpen == 0 ? longCloseWindowH : dailyWindowH) * 1 hours;
+    }
+
+    /// @inheritdoc IUsEquityCalendar
+    function openSecondsSince(uint256 since) external view returns (uint256 total) {
+        uint256 end = block.timestamp;
+        if (end > MAX_LOOKBACK && since < end - MAX_LOOKBACK) since = end - MAX_LOOKBACK;
+        if (since >= end) return 0;
+        // A session lies within one UTC day (13:30 to 21:00 at the widest).
+        for (uint256 day = since / 1 days; day <= end / 1 days; day++) {
+            (uint256 open, uint256 close) = _session(day);
+            if (open == 0) continue;
+            uint256 offset = _utcOffset(day * 1 days + 17 hours);
+            uint256 from = day * 1 days + open + offset;
+            uint256 to = day * 1 days + close + offset;
+            if (since > from) from = since;
+            if (end < to) to = end;
+            if (to > from) total += to - from;
+        }
     }
 
     /// @notice False when the current New York date is outside the years this calendar knows.
@@ -97,24 +128,34 @@ contract UsEquityCalendar is IUsEquityCalendar {
     /// @dev Seconds until the current session closes; 0 when the market is closed.
     function _secondsToClose() private view returns (uint256) {
         uint256 local = _newYorkTime();
-        uint256 day = local / 1 days;
+        (uint256 open, uint256 close) = _session(local / 1 days);
+        uint256 time = local % 1 days;
+        return open != 0 && time >= open && time < close ? close - time : 0;
+    }
+
+    /// @dev Session of a New York calendar day, as seconds after local midnight; (0, 0) when the
+    /// day has no session or lies outside 2026-2027.
+    function _session(uint256 day) private pure returns (uint256 open, uint256 close) {
         uint256 weekday = (day + 4) % 7; // 1970-01-01 was a Thursday; 0 = Sunday
-        if (weekday == 0 || weekday == 6) return 0;
+        if (weekday == 0 || weekday == 6) return (0, 0);
 
         uint256 date = _yyyymmdd(day);
-        if (date < 2026_01_01 || date > 2027_12_31 || _isHoliday(date)) return 0;
+        if (date < 2026_01_01 || date > 2027_12_31 || _isHoliday(date)) return (0, 0);
 
-        uint256 time = local % 1 days;
-        uint256 close = _isEarlyClose(date) ? EARLY_CLOSE_AT : CLOSE_AT;
-        return time >= OPEN_AT && time < close ? close - time : 0;
+        return (OPEN_AT, _isEarlyClose(date) ? EARLY_CLOSE_AT : CLOSE_AT);
     }
 
     /// @dev `block.timestamp` shifted to New York wall-clock time. Saturates at 0.
     function _newYorkTime() private view returns (uint256) {
         uint256 t = block.timestamp;
-        bool dst = (t >= DST_2026_START && t < DST_2026_END) || (t >= DST_2027_START && t < DST_2027_END);
-        uint256 offset = dst ? 4 hours : 5 hours;
+        uint256 offset = _utcOffset(t);
         return t > offset ? t - offset : 0;
+    }
+
+    /// @dev How far New York is behind UTC at instant `t`.
+    function _utcOffset(uint256 t) private pure returns (uint256) {
+        bool dst = (t >= DST_2026_START && t < DST_2026_END) || (t >= DST_2027_START && t < DST_2027_END);
+        return dst ? 4 hours : 5 hours;
     }
 
     function _isHoliday(uint256 date) private pure returns (bool) {

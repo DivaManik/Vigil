@@ -3,17 +3,17 @@
     "M-03",
     "M-04"
   ],
-  "generatedAt": "2026-12-26T12:59:53.153Z",
+  "generatedAt": "2026-12-26T13:10:28.738Z",
   "script": "deploy/mainnet-dryrun.ts",
   "method": "Reads of BSC mainnet at one block, and our two contracts deployed only into an in-memory local fork of that block. No transaction was sent to any network.",
   "passed": true,
   "chainId": 56,
   "rpc": "https://bsc-rpc.publicnode.com",
   "block": {
-    "number": 141604451,
-    "hash": "0x85735a30e52d4f82018cd403aeb60a0c350b523d15c2918978874cf46528a22d",
-    "timestamp": 1798289916,
-    "utc": "2026-12-26T12:58:36.000Z"
+    "number": 141605860,
+    "hash": "0x7820f3cfb806cfbf4382a0b3946a5be7b4fe4fceee97a6faa180d60ce583344e",
+    "timestamp": 1798290552,
+    "utc": "2026-12-26T13:09:12.000Z"
   },
   "price": {
     "asset": "TSLAB",
@@ -21,14 +21,20 @@
     "oracleDecimals": 18,
     "oraclePrice": "392101897720122011920",
     "priceCents": 39210,
-    "ok": true
+    "valid": true,
+    "confirmed": true,
+    "possiblyStale": false
   },
   "staleness": {
     "protection": "Venus's own, not ours.",
     "statement": "IResilientOracle.getPrice returns no timestamp and Venus's TSLAB feeds refuse contract callers, so VenusPriceSource cannot detect a stale price by itself. A stale price is rejected only because Venus reverts past its own max age, which Venus governance can change.",
+    "heuristic": {
+      "maxUnchangedOpenSeconds": 7200,
+      "note": "VenusPriceSource also flags possiblyStale when the price is unchanged for this much open market time. It is a heuristic, not proof of freshness, and this run does not exercise it."
+    },
     "demonstration": {
       "localTimeAdvancedSeconds": 3901,
-      "ok": false,
+      "valid": false,
       "priceCents": 0
     }
   },
@@ -37,12 +43,12 @@
       "boundValidator": "0x6E332fF0bB52475304494E4AE5063c1051c7d735",
       "upperBoundRatio18": "1050000000000000000",
       "lowerBoundRatio18": "950000000000000000",
-      "mainOverPivotRatio18": "999835421409615890"
+      "pivotOverMainRatio18": "1000164605680955050"
     },
     "ours": {
       "maxJumpBps": 1500,
-      "jumpConfirmDelaySeconds": 3600,
-      "note": "Constructor values pending an owner decision. The jump guard is not exercised by this run; see tests T-17."
+      "jumpConfirmDelaySeconds": 600,
+      "note": "The jump guard is not exercised by this run; see tests T-17."
     },
     "sources": [
       {
@@ -52,7 +58,7 @@
         "price18": "392101897720122011920",
         "venusMaxAgeSeconds": 3800,
         "feedUpdatedAt": 1798288980,
-        "feedAgeSeconds": 936
+        "feedAgeSeconds": 1572
       },
       {
         "role": "pivot",
@@ -61,26 +67,27 @@
         "price18": "392166439920000000000",
         "venusMaxAgeSeconds": 3900,
         "feedUpdatedAt": 1798287858,
-        "feedAgeSeconds": 2058
+        "feedAgeSeconds": 2694
       }
     ]
   },
   "session": {
     "calendarContract": {
       "isOpen": false,
-      "closesWithinHours": 4,
-      "closesWithin": false
+      "dailyWindowH": 1,
+      "longCloseWindowH": 4,
+      "inPreCloseWindow": false
     },
     "nysePublished": {
       "url": "https://www.nyse.com/trade/hours-calendars",
-      "fetchedAt": "2026-12-26T12:58:45.226Z",
+      "fetchedAt": "2026-12-26T13:09:19.991Z",
       "pageSha256": "f9cb331198c913b2d2048ca62392df69112cf219af4d9b2467296d1bef588f21",
       "newYorkDate": "2026-12-26",
-      "newYorkTime": "Saturday 07:58:36",
+      "newYorkTime": "Saturday 08:09:12",
       "dayType": "weekend",
       "coreSession": "none",
       "open": false,
-      "closesWithinWindow": false
+      "inPreCloseWindow": false
     },
     "scope": "Checks the single instant of this block (weekend). Other days, DST and boundaries are covered by test/plain/UsEquityCalendar.t.sol."
   },
@@ -212,7 +219,7 @@
       "pass": true
     },
     {
-      "check": "main/pivot ratio within Venus bounds",
+      "check": "pivot/main ratio within Venus bounds",
       "expected": "true",
       "actual": "true",
       "pass": true
@@ -230,9 +237,21 @@
       "pass": true
     },
     {
-      "check": "VenusPriceSource ok",
+      "check": "VenusPriceSource valid",
       "expected": "true",
       "actual": "true",
+      "pass": true
+    },
+    {
+      "check": "VenusPriceSource confirmed",
+      "expected": "true",
+      "actual": "true",
+      "pass": true
+    },
+    {
+      "check": "VenusPriceSource not flagged possibly stale",
+      "expected": "false",
+      "actual": "false",
       "pass": true
     },
     {
@@ -254,7 +273,7 @@
       "pass": true
     },
     {
-      "check": "calendar closesWithin matches NYSE",
+      "check": "calendar inPreCloseWindow matches NYSE",
       "expected": "false",
       "actual": "false",
       "pass": true

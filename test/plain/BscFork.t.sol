@@ -50,8 +50,10 @@ contract BscForkTest is Test {
         return new VenusPriceSource(
             _addr(".venus.resilientOracle"),
             _addr(".tokens.TSLAB.address"),
+            address(new UsEquityCalendar(1, 4, false)),
             _uint(".venusPriceSource.maxJumpBps"),
             _uint(".venusPriceSource.jumpConfirmDelaySeconds"),
+            _uint(".venusPriceSource.maxUnchangedOpenSeconds"),
             false
         );
     }
@@ -83,10 +85,10 @@ contract BscForkTest is Test {
         _mainnet();
         uint256 raw = IResilientOracle(_addr(".venus.resilientOracle")).getPrice(_addr(".tokens.TSLAB.address"));
         VenusPriceSource source = _source();
-        (uint64 cents, bool ok) = source.read();
+        (uint64 cents, bool ok, bool confirmed,) = source.read();
         console.log("oracle price (18 dec)", raw);
         console.log("price in cents", cents);
-        assertTrue(ok);
+        assertTrue(ok && confirmed);
         assertEq(cents, raw / 1e16);
 
         vm.expectRevert(VenusPriceSource.DemoDisabled.selector);
@@ -101,7 +103,7 @@ contract BscForkTest is Test {
         (bool venusAnswers,) = _addr(".venus.resilientOracle")
             .staticcall(abi.encodeCall(IResilientOracle.getPrice, (_addr(".tokens.TSLAB.address"))));
         assertFalse(venusAnswers);
-        (uint64 cents, bool ok) = source.read();
+        (uint64 cents, bool ok,,) = source.read();
         assertFalse(ok);
         assertEq(cents, 0);
     }
@@ -119,9 +121,9 @@ contract BscForkTest is Test {
 
     function test_fork_mainnetCalendarSession() public {
         _mainnet();
-        UsEquityCalendar calendar = new UsEquityCalendar(false);
+        UsEquityCalendar calendar = new UsEquityCalendar(1, 4, false);
         console.log("NYSE open", calendar.isOpen());
-        console.log("closes within 4h", calendar.closesWithin(4));
+        console.log("in pre-close window", calendar.inPreCloseWindow());
         assertTrue(calendar.isCovered());
     }
 
@@ -130,15 +132,22 @@ contract BscForkTest is Test {
         assertEq(block.chainid, 97);
         console.log("testnet block", block.number);
         VenusPriceSource source = new VenusPriceSource(
-            0x3cD69251D04A28d887Ac14cbe2E14c52F3D57823, 0x10d63B1203E5A0719AbbE927C8BFc87135b2F129, 1500, 3600, true
+            0x3cD69251D04A28d887Ac14cbe2E14c52F3D57823,
+            0x10d63B1203E5A0719AbbE927C8BFc87135b2F129,
+            address(0),
+            1500,
+            600,
+            0,
+            true
         );
-        (uint64 cents, bool ok) = source.read();
+        (uint64 cents, bool ok,,) = source.read();
         console.log("testnet price in cents", cents);
         assertTrue(ok);
         assertEq(cents, 40_000);
         // A year later the same static price is still served: staleness is not detectable here.
         vm.warp(block.timestamp + 365 days);
-        (cents, ok) = source.read();
-        assertTrue(ok);
+        bool stale;
+        (cents, ok,, stale) = source.read();
+        assertTrue(ok && !stale);
     }
 }

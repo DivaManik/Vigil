@@ -24,10 +24,13 @@
   "venusPriceSource": {
     "staleness": "No own check: getPrice has no timestamp and the Venus TSLAB feeds refuse unauthorised contract callers. Only Venus's own max age applies (3800 s main, 3900 s pivot at the checked block).",
     "maxJumpBps": 1500,
-    "jumpConfirmDelaySeconds": 3600,
+    "jumpConfirmDelaySeconds": 600,
+    "maxUnchangedOpenSeconds": 7200,
     "demoMode": false
   },
   "usEquityCalendar": {
+    "dailyWindowH": 1,
+    "longCloseWindowH": 4,
     "demoMode": false
   },
   "zama": {
