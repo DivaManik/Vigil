@@ -239,7 +239,7 @@ library TickPlanLib {
         uint8 shift = VaultCore.shiftFor(100, net);
         uint64 perMoney = uint64((uint256(100) << shift) / net);
         euint64 spare = VaultCore.satSub(VaultCore.MAX_POSITION_MONEY, p.savingsShares);
-        spare = FHE.min(spare, FHE.min(s.shareRoom(), VaultCore.MAX_POSITION_MONEY));
+        spare = FHE.min(spare, FHE.min(s.openRoom(), VaultCore.MAX_POSITION_MONEY));
         return FHE.shr(FHE.mul(spare, perMoney), shift);
     }
 }

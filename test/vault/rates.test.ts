@@ -353,6 +353,23 @@ void describe('capShares', () => {
     return pool;
   }
 
+  void it('keeps room for repayments, so a full ledger cannot strand a lender', async () => {
+    const env = await setup(net, { cap: 30_000n * USD });
+    await env.lender(env.bob, 10_000n * USD);
+    await env.position(env.alice, { shares: 100n, debt: 8_000n });
+    await env.fund(env.dave, { money: 30_000n * USD });
+    await env.call(env.dave, 'supply', 20_000n * USD);
+    assert.equal(await env.moved(env.dave), 0n, 'the room kept for the repayment is not for sale');
+    await env.call(env.dave, 'supply', 17_999n * USD);
+    assert.equal(await env.moved(env.dave), 17_999n * USD);
+    await env.call(env.alice, 'repay', 9_000n * USD);
+    assert.equal((await env.view(env.alice)).debt, 0n);
+    await env.call(env.dave, 'withdrawSupply', 17_999n * USD);
+    await env.call(env.bob, 'withdrawSupply', 10_000n * USD);
+    // Short at most of the ledger index's rounding (D33).
+    assert.ok((await env.moved(env.bob)) >= 9_999n * USD);
+  });
+
   void it('is never passed, whatever tries to create shares', async () => {
     const e = await setup(net, { demoMode: true, cap: CAP, yieldFunding: 0n });
     await e.fund(e.bob, { money: 100_000n * USD });
@@ -364,6 +381,7 @@ void describe('capShares', () => {
     assert.equal(await e.moved(e.bob), 0n);
 
     // Full: a lock finds no room.
+
     await e.position(e.alice, { share: 2 });
     await price(e, 50_000n);
     await e.tick(e.alice);
@@ -371,11 +389,19 @@ void describe('capShares', () => {
     assert.deepEqual([v.stock, v.savings, v.action], [10n * SHARE, 0n, 0]);
     await inside(e, 'lock at the cap');
 
-    // Borrowing frees shares; a lock takes at most those.
+    // Borrowing frees shares, but they are kept for the repayment: still no lock, and no new supply.
     await e.call(e.alice, 'borrow', 100n * USD);
     await e.tick(e.alice);
+    assert.equal((await e.view(e.alice)).savings, 0n);
+    await e.call(e.bob, 'supply', 1n * USD);
+    assert.equal(await e.moved(e.bob), 0n);
+    await inside(e, 'borrowed');
+
+    // Room above what is owed is open: a lock takes at most that.
+    await e.call(e.bob, 'withdrawSupply', 200n * USD);
+    await e.tick(e.alice);
     v = await e.view(e.alice);
-    assert.ok(v.savings > 99n * USD && v.savings <= 100n * USD + 10n, `${v.savings}`);
+    assert.ok(v.savings > 174n * USD && v.savings <= 175n * USD, `${v.savings}`);
     await inside(e, 'lock into the room');
 
     // A repayment with interest into a full pool: the money arrives, the surplus gets no share.

@@ -15,7 +15,7 @@ library LendingLib {
         s.deps.ledger.accrue();
         s.checkpoint();
         Lender storage lender = s.accrueLender(msg.sender);
-        euint64 limit = FHE.min(VaultCore.satSub(VaultCore.MAX_POOL_MONEY, s.pool.totalSupplied), s.shareRoom());
+        euint64 limit = FHE.min(VaultCore.satSub(VaultCore.MAX_POOL_MONEY, s.pool.totalSupplied), s.openRoom());
         euint64 accepted = FHE.select(FHE.le(asked, limit), asked, VaultCore.zero());
         euint64 shares = s.pool.poolShares;
         euint64 more = FHE.add(shares, VaultCore.poolCredit(accepted, s.ledgerIndex()));
@@ -49,11 +49,22 @@ library LendingLib {
         emit IVigilVault.SupplyWithdrawn(msg.sender);
     }
 
-    /// @notice Permissionless: books a lender's interest.
-    function accrueLender(State storage s, address lender) external {
+    /// @notice Permissionless: books a lender's interest. The fraction of a unit that cannot be booked is kept
+    /// for the next call, so calling it often takes nothing from the lender. An address that never supplied
+    /// or withdrew is left alone and learns no rate.
+    function accrueLender(State storage s, address who) external {
         s.checkpoint();
-        s.accrueLender(lender);
-        s.refreshRate(lender);
+        Lender storage lender = s.lenders[who];
+        if (!lender.known) return;
+        euint64 delta = FHE.sub(s.pool.lenderAcc, lender.snapshot);
+        euint128 product = FHE.mul(FHE.asEuint128(lender.balance), FHE.asEuint128(delta));
+        product = FHE.add(product, FHE.asEuint128(lender.carry));
+        euint64 interest = FHE.asEuint64(FHE.shr(product, 52));
+        lender.carry = VaultCore.keep(FHE.asEuint64(FHE.and(product, uint128((1 << 52) - 1))));
+        lender.balance = VaultCore.own(FHE.add(lender.balance, interest), who);
+        s.pool.totalSupplied = VaultCore.keep(FHE.add(s.pool.totalSupplied, interest));
+        lender.snapshot = s.pool.lenderAcc;
+        s.refreshRate(who);
     }
 
     /// @notice Demo mode only (D28). On mainnet the keeper fund fills only from the 5% share.

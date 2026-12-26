@@ -169,6 +169,15 @@ library VaultCore {
         return satSub(s.deps.capShares, FHE.add(s.pool.poolShares, s.pool.totalSavingsShares));
     }
 
+    /// @notice Room for money that need not come in: a supply or a profit lock. Shares to repay today's debt,
+    /// and a quarter more for its interest, stay free: a repayment that found no shares would leave money
+    /// that no lender can withdraw.
+    function openRoom(State storage s) internal returns (euint64) {
+        euint64 taken = FHE.add(s.pool.poolShares, s.pool.totalSavingsShares);
+        euint64 owed = FHE.add(s.pool.totalDebt, FHE.shr(s.pool.totalDebt, 2));
+        return satSub(s.deps.capShares, FHE.add(taken, owed));
+    }
+
     // ---------------------------------------------------------------- accrual and rate (3)
 
     /// @notice First step of every state-changing call (D7, D34).

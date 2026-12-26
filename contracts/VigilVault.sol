@@ -159,6 +159,12 @@ contract VigilVault is IVigilVault, ZamaMultiChainConfig, Ownable2Step, Pausable
         LendingLib.seedKeeperFund(_s, amount, inputProof);
     }
 
+    /// @dev A pause must not outlive the only account that can lift it.
+    function renounceOwnership() public override onlyOwner {
+        if (paused()) revert IVigilVault.ActionPaused();
+        super.renounceOwnership();
+    }
+
     function pause() external onlyOwner {
         _pause();
     }

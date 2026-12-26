@@ -64,6 +64,8 @@ struct Lender {
     bool known;
     euint64 balance;
     euint64 snapshot;
+    /// @dev Interest below one unit, in 2^-52 units, left by the last `accrueLender`.
+    euint64 carry;
 }
 
 /// @dev No account but the vault is ever allowed on these (D23); only the three rates are.
