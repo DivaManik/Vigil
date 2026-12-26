@@ -60,6 +60,9 @@ if (result.error || result.status !== 0 || !existsSync(report)) {
 const found = new Map();
 for (const finding of JSON.parse(readFileSync(report, 'utf8')).results.detectors ?? []) {
   if (finding.impact !== 'High' && finding.impact !== 'Medium') continue;
+  // FHE.allow, allowThis and allowTransient only return the handle they were given.
+  if (finding.check === 'unused-return' && / ignores return value by FHE\.(allow|allowThis|allowTransient)\(/.test(finding.description))
+    continue;
   const element = finding.elements.find((item) => item.type === 'function') ?? finding.elements[0];
   const contract = element.type_specific_fields?.parent?.name ?? '';
   const key = `${finding.check} ${contract}.${element.name}`;

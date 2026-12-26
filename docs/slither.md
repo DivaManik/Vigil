@@ -7,12 +7,16 @@ Scope: every contract in `contracts/` except `contracts/prototypes/`. Findings i
 filtered out. The run fails when a High or Medium finding appears that is not in
 `scripts/quality/slither-accepted.json`, or appears more often than accepted there.
 
+## Ignored by rule
+
+`unused-return` on `FHE.allow`, `FHE.allowThis` and `FHE.allowTransient` is not counted: they return the
+handle they were given.
+
 ## Result on 2026-12-26
 
-52 results from 102 detectors. 32 are High or Medium; none led to a code change. 3 are High (`weak-prng`),
-29 Medium. The other 20 are Low or Informational (`timestamp`, `low-level-calls`) and are not gated: the
-contracts compare `block.timestamp` by design, and the one low-level call is the `staticcall` that turns an
-oracle revert into "price not valid".
+No High or Medium finding led to a code change. After the rule above, 31 High and Medium
+findings remain, all accepted below; the 3 High ones are `weak-prng`. Low and Informational findings
+(`timestamp`, `low-level-calls` and the like) are not gated.
 
 ## High and Medium findings
 
@@ -31,10 +35,14 @@ oracle revert into "price not valid".
 | incorrect-equality | `UsEquityCalendar._isEarlyClose` | 1 | Exact match of a calendar date, weekday or mode; none of these values can be nudged by a balance. |
 | incorrect-equality | `UsEquityCalendar.strictTargetActive` | 1 | Exact match of a calendar date, weekday or mode; none of these values can be nudged by a balance. |
 | incorrect-equality | `UsEquityCalendar._session` | 1 | Exact match of a calendar date, weekday or mode; none of these values can be nudged by a balance. |
-| unused-return | `DemoMarketMaker.sell` | 6 | allowTransient returns its input handle. The refund transfer is at most the amount just received, so an all-or-nothing ERC-7984 transfer of it cannot fail. |
+| unused-return | `DemoMarketMaker.sell` | 1 | The refund transfer is at most the amount just received, so an all-or-nothing ERC-7984 transfer of it cannot fail. |
 | unused-return | `DemoMarketMaker.constructor` | 1 | wrap(this, 0) only initialises the balance; the returned zero is not needed. |
 | unused-return | `DemoMarketMaker.netPriceCents` | 1 | Only price and valid are used. Whether the price may be sold at (confirmed, open market) is the vault's decision. |
-| unused-return | `TBillLedger.accrue` | 2 | allowTransient returns its input handle. The ledger holds everything funded and never owes more than that, so the transfer cannot fail. |
+| unused-return | `TBillLedger.accrue` | 1 | The ledger holds everything funded and never owes more than that, so the transfer to the vault cannot fail. |
 | unused-return | `TBillLedger.fund` | 1 | wrap mints what was just pulled; the returned handle is not needed. |
+| unused-return | `LendingLib.supply` | 1 | ledger.accrue() returns the new index; the vault reads ledger.index() when it needs it. |
+| unused-return | `LendingLib.withdrawSupply` | 1 | ledger.accrue() returns the new index; the vault reads ledger.index() when it needs it. |
+| unused-return | `LendingLib.accrueLender` | 1 | accrueLender books the interest; the returned storage reference is not needed here. |
+| unused-return | `VigilVault.constructor` | 2 | wrap(this, 0) only initialises the balances; the returned zero is not needed. |
 
 These are explanations, not an audit. No contract in this repository has been audited.
