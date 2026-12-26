@@ -1,0 +1,50 @@
+{
+  "network": "bsc-testnet",
+  "chainId": 97,
+  "note": "All tokens here are mocks. Nothing of Vigil is deployed yet; the deploy scripts read their own constants, which these values record.",
+  "checked": {
+    "method": "eth_getCode and eth_call, read-only, no transaction sent",
+    "rpc": "https://bsc-testnet-rpc.publicnode.com",
+    "block": 150760098,
+    "date": "2026-12-26"
+  },
+  "tokens": {
+    "TSLAB": { "address": "0x10d63B1203E5A0719AbbE927C8BFc87135b2F129", "symbol": "TSLAB", "decimals": 18 },
+    "USDC": { "address": "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC", "symbol": "USDCMock", "decimals": 6 },
+    "cUSDC": { "address": "0xbD875FBC6048461f703691793049Da082CeF9e78", "symbol": "cUSDCMock", "decimals": 6 }
+  },
+  "venus": {
+    "resilientOracle": "0x3cD69251D04A28d887Ac14cbe2E14c52F3D57823"
+  },
+  "zama": {
+    "acl": "0x9Adac873Ae2f737AF011f0778305Cff0B220ac36",
+    "fhevmExecutor": "0x24f6bBCd97E2FE90E43cb9C32B89A9828d8Ece08",
+    "inputVerifier": "0xDd378841F0125656b97818d9d371e1027Df4c424",
+    "kmsVerifier": "0x1F7CAD0c05fDED5F988683AdfDB4F242b310cdcB",
+    "hcuLimit": "0x7bDfa66E82659de3e47C6bc69E97B82f7142441E"
+  },
+  "venusPriceSource": {
+    "maxJumpBps": 1500,
+    "jumpConfirmDelaySeconds": 600,
+    "maxUnchangedOpenSeconds": 0,
+    "maxUnchangedOpenSecondsNote": "Off: the testnet oracle keeps no time (docs/decisions.md D3).",
+    "demoMode": true
+  },
+  "usEquityCalendar": {
+    "dailyWindowH": 1,
+    "longCloseWindowH": 4,
+    "demoMode": true
+  },
+  "vault": {
+    "demoMode": true,
+    "libraries": ["PositionLib", "LendingLib", "TickPlanLib", "TickSettleLib"]
+  },
+  "tBillLedger": {
+    "note": "Mock. No T-bills exist behind it.",
+    "capShares": "10000000000000"
+  },
+  "demoMarketMaker": {
+    "note": "Mock buyer.",
+    "spreadBps": 50
+  }
+}
