@@ -12,10 +12,10 @@ export const KEEPER_SHARE_PCT = 5n;
 export type Tiers = readonly [bigint, bigint, bigint];
 
 export const BORROW_TIERS: Tiers = [500n, 700n, 1200n];
-export const SPEC_TIERS: Tiers = [350n, 450n, 700n]; // the spec's example numbers
-export const RECOMMENDED_TIERS: Tiers = [325n, 450n, 700n];
+export const SPEC_TIERS: Tiers = [350n, 450n, 700n]; // the example numbers of spec v3
+export const DECIDED_TIERS: Tiers = [325n, 450n, 700n]; // D8
 
-/** "gte" is the spec 6.7 formula (>=). "gt" matches the spec text (<=50%, 50-80%, >80%). */
+/** "gt" is the rule (D9). "gte" is the formula of spec v3, kept for comparison. */
 export type Comparison = "gt" | "gte";
 
 export function tierIndex(debt: bigint, supplied: bigint, cmp: Comparison): 0 | 1 | 2 {

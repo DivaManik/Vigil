@@ -8,6 +8,7 @@
   "scripts": {
     "test": "node --test \"test/*.test.ts\"",
     "solvency": "node src/solvency-report.ts",
-    "simulate": "node src/run-scenarios.ts"
+    "simulate": "node src/run-scenarios.ts",
+    "export": "node src/export-web.ts"
   }
 }

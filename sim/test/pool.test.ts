@@ -1,11 +1,11 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { Pool, type PoolConfig } from "../src/pool.ts";
-import { RECOMMENDED_TIERS, SPEC_TIERS, YEAR } from "../src/rates.ts";
+import { DECIDED_TIERS, SPEC_TIERS, YEAR } from "../src/rates.ts";
 
 const USD = 1_000_000n;
 const DAY = 86_400n;
-const SAFE: PoolConfig = { tiers: RECOMMENDED_TIERS, cmp: "gt", timing: "accumulator" };
+const SAFE: PoolConfig = { tiers: DECIDED_TIERS, cmp: "gt", timing: "accumulator" };
 
 /** Small deterministic generator, so every failing run can be replayed. */
 function rng(seed: number) {
@@ -75,6 +75,33 @@ describe("pool accrual (T-19, T-28)", () => {
 });
 
 describe("pool solvency over time (T-27)", () => {
+  // Worst case for each tier: the lender compounds daily for a year, the borrower is never accrued.
+  for (const [tier, utilisationBps] of [[0, 0n], [0, 5_000n], [1, 5_001n], [1, 8_000n], [2, 8_001n], [2, 10_000n]] as const) {
+    it(`tier ${tier} at ${utilisationBps} bps stays solvent with daily lender compounding`, () => {
+      const pool = new Pool(SAFE);
+      pool.supply("a", 1_000_000n * USD);
+      if (utilisationBps > 0n) pool.borrow("x", 100n * utilisationBps * USD);
+      for (let d = 0; d < 365; d++) {
+        pool.advance(DAY);
+        pool.accrueLender("a");
+        assert.ok(pool.surplus() >= 0n, `day ${d}`);
+      }
+    });
+  }
+
+  it("D10: only 10% of borrower interest is booked; the rest of the surplus is the buffer", () => {
+    const pool = new Pool(SAFE);
+    pool.supply("a", 1_000_000n * USD);
+    pool.borrow("x", 900_000n * USD);
+    pool.advance(YEAR);
+    pool.accrueBorrower("x"); // 12% of 900,000
+    pool.accrueLender("a"); // at 7% of 1,000,000
+    assert.equal(pool.reserve, 10_800n * USD);
+    assert.equal(pool.keeper, 5_400n * USD);
+    // 108,000 interest + 3,500 idle yield - 70,000 lenders - 16,200 booked
+    assert.equal(pool.surplus(), 25_300n * USD);
+  });
+
   it("stays solvent through random operations and long keeper gaps", () => {
     for (let seed = 1; seed <= 300; seed++) {
       assert.ok(randomRun(SAFE, seed, 200) >= 0n, `seed ${seed}`);
@@ -107,6 +134,6 @@ describe("pool solvency over time (T-27)", () => {
       return pool.surplus();
     };
     assert.ok(run(SPEC_TIERS) < 0n);
-    assert.ok(run(RECOMMENDED_TIERS) > 0n);
+    assert.ok(run(DECIDED_TIERS) > 0n);
   });
 });

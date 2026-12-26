@@ -121,3 +121,161 @@ D5:
 
 - The calendar reports closed outside 2026 and 2027. The coordinator accepted this, and a demo mode for the pre-close window (now two modes, D5).
 - How Venus validates across sources: with an enabled pivot it returns the main price if it validates against the pivot, otherwise the fallback if it validates against the pivot, otherwise the main if it validates against the fallback, otherwise it reverts. Source: https://docs-v4.venus.io/technical-reference/reference-oracle/resilient-oracle
+
+# D7 to D19
+
+Same authority as D1 to D6 (project decisions, 2026-12-26). "Why" lines marked *(implementer)* are the implementer's explanation. The step order that applies these rules is `docs/vault-spec.md`; the numbers behind D7 to D10 are in `docs/rates.md`.
+
+## D7. Two encrypted rate accumulators
+
+**Decision.** Interest uses two encrypted running totals of rate × time, one for borrowers and one for lenders. They are checkpointed first in every state-changing call, and the rate is refreshed last. If this breaks the FHE cost limit, fall back to two tiers before dropping the checkpoint.
+
+**Why.** *(implementer)* Applying today's rate to past time lets a lender wait, push utilisation up and collect the higher tier for the whole wait.
+
+**Changes spec:** 6.4 (two accumulators and a snapshot per account; no `lenderIndex`), 6.6 (checkpoint first, refresh last), 6.7 (accrual), 16 G4 (order of fallbacks).
+
+## D8. Lender tiers 3.25 / 4.5 / 7%
+
+**Decision.** The tiers are 3.25%, 4.5% and 7%. The sentence "3.5% plus a share of borrower interest" is dropped. T-27 tests every tier including compounding.
+
+**Why.** *(implementer)* 3.5% is break-even at 0% use and loses once lender interest compounds.
+
+**Accepted cost.** Below 50% use a lender earns less than the 3.5% the savings ledger pays.
+
+**Changes spec:** 6.7, 11 T-27.
+
+## D9. Strict thresholds
+
+**Decision.** Both utilisation thresholds use `>` (`FHE.gt`).
+
+**Why.** *(implementer)* With `>=` an empty pool reads as above 80%.
+
+**Changes spec:** 6.7 (`b1`, `b2`).
+
+## D10. The surplus stays in the pool
+
+**Decision.** What the pool earns above the lender tier stays in the pool as an unbooked buffer. Only the 10% goes to `reserveFund`. The solvency test counts the buffer.
+
+**Why.** *(implementer)* Booking it would need another encrypted calculation at every checkpoint.
+
+**Changes spec:** 4 F-16, 6.7 option (a) ("selisih positif masuk kas darurat" no longer applies), 6.8 item 8.
+
+## D11. The rate refreshes on every change, and the leak is disclosed
+
+**Decision.** The rate refreshes on every state change.
+- Claim: "No pool number is ever published or decrypted."
+- Leak: "A participant who moves enough of their own money can learn whether use of the pool is above 50% or 80%, and with many probing transactions, estimate the totals. Each probe is a visible, paid transaction."
+- Comparison table, Vigil cell: "None published; tier can be probed by participants".
+- The table compares Vigil only with "Typical public lending" and "Liquidation-based lending". It claims only what holds for that category in general and writes "Varies" where products differ. The leak note describes our own exposure, with no comparison.
+
+**Why.** *(implementer)* The rate is visible to participants by design, so it cannot be hidden from someone willing to move their own funds.
+
+**Changes spec:** 1.3, 4 F-15, 8, README, `docs/privacy.md`.
+
+**Open:** see `docs/vault-spec.md` item C9 (admin decryption of the reserve and keeper funds against the claim).
+
+## D12. Gross-up sale
+
+**Decision.** Sales use `rest × target / (target × (1 − spread) − LT)`, clamped to the shares held.
+
+**Why.** *(implementer)* Selling `rest` dollars of shares also removes collateral and ends far below the target. An ERC-7984 transfer above the balance moves nothing.
+
+**Changes spec:** 4 F-08 and F-09, 6.6 (`sellNeed`).
+
+## D13. 30 minute cooldown on layer 2
+
+**Decision.** Layer 2 has a 30 minute cooldown per vault. Layer 1 is exempt. Layer 3 is exempt only when the price is confirmed and not `possiblyStale`; when `possiblyStale` it follows the cooldown and the 5% cap (D4). With `demoMode` the cooldown is 2 minutes, shown as a countdown labelled demo.
+
+**Why.** *(implementer)* `tick` is permissionless, so a per-tick cap alone limits nothing.
+
+**Changes spec:** 4 F-08 and F-09, 6.4 (an **encrypted** `lastSellAt`: a public one would show that a sale happened), 6.6, 6.8 item 3, 10 `/demo`.
+
+## D14. Borrow limit at the target health factor
+
+**Decision.** A new loan may not take debt above the `targetHF` of the chosen caution (about 41 / 35 / 30% of value), nor above 60% while open. Borrowing is refused while the market is closed or in a pre-close window. The UI shows "Max you can borrow".
+
+**Why.** *(implementer)* A loan at 60% is above the defend threshold and would be sold down at once.
+
+**Changes spec:** 4 F-03, 6.3 (`maxBorrowLTV` 60% / 50% replaced), 10, 11 T-04.
+
+## D15. Anchor price per share
+
+**Decision.** The position stores an anchor price per share. On deposit: `newAnchor = max(oldAnchor, currentPrice)`. After a lock the anchor becomes the current price.
+
+**Why.** *(implementer)* A value anchor treats a deposit as a gain.
+
+**Known cost.** An unlocked gain on older shares is not locked when someone deposits during a rise.
+
+**Changes spec:** 6.4 (`anchorValue` becomes `anchorPrice`), 6.6, 4 F-02 and F-06.
+
+## D16. Profit lock limits
+
+**Decision.** Profit lock runs only while the market is open, and is limited so that HF stays at or above `targetHF`.
+
+**Why.** *(implementer)* The lock sells collateral without repaying, so it lowers HF.
+
+**Changes spec:** 4 F-06, 6.6.
+
+## D17. When the reserve pays bad debt
+
+**Decision.** Only when the vault has no savings and no shares left, with a confirmed price and an open market.
+
+**Changes spec:** 4 F-17, 6.6 (`_coverBadDebtFromReserve`), 6.8 item 9, 11 T-29.
+
+## D18. Action code priority
+
+**Decision.** 5, 4, then 3 or 2, then 1. Code 6 when the vault is still unsafe and nothing can be sold.
+
+**Changes spec:** 6.4, 6.6 (`_code`), 10 `/history`.
+
+## D19. What the simulation and the pitch say
+
+**Decision.** `/simulate` shows the 2022 crash and one losing case, each with an honest caption. Never say Vigil protects against the price falling. Say it avoids penalty and forced seizure and banks profit on the way up.
+- Pitch: "Vigil replaces liquidation with a guardian: no penalty, no seizure, and profit banked on the way up."
+- Second line: "Elsewhere the keeper profits when you fail; at Vigil the keeper is paid to keep you safe."
+- The other side of the simulation is called "typical liquidation-based loan", with its terms listed.
+
+**Naming rule (owner).** No other hackathon project is named anywhere in our repository or public material. Venus is named only as the price oracle and token source we use. Quality targets are described as our own.
+
+**Changes spec:** 1.3, 4 F-20, 10, 12.
+
+## Vault tests D7 to D19 need (for the vault worker)
+
+D7:
+- A year at low use, then use jumps just before an accrual: each account is charged or paid at the old tier for the old time.
+- Every state-changing function moves both accumulators before changing totals.
+
+D8, D10 (T-27, with mock decryption):
+- Each tier, lender accrued often, borrower never: pool assets ≥ lender balances + reserve + keeper.
+- After accrual, `reserveFund` grew by exactly 10% and `keeperFund` by 5% of borrower interest.
+
+D9:
+- Empty pool: lowest tier. Exactly 50% and exactly 80%: the lower tier. One unit above: the higher tier.
+
+D11:
+- No `makePubliclyDecryptable`; a stranger cannot decrypt the rate (T-33).
+
+D12:
+- Emergency sale ends at or just above the target, with and without spread.
+- Debt far above value: all shares sold, none left over, no zero transfer.
+
+D13:
+- Second layer 2 sale refused 29:59 after the first, allowed at 30:00; 2 minutes with `demoMode`.
+- Emergency with a confirmed, fresh price sells during the cooldown; with `possiblyStale` it does not.
+- Layer 1 acts during the cooldown.
+- A tick with and without a sale emits the same events and token calls; only the owner can decrypt `lastSellAt`.
+
+D14:
+- Borrow at the limit succeeds; one unit above moves 0. Check all three caution choices.
+- Borrow reverts while closed and inside a pre-close window.
+
+D15, D16:
+- Deposit above the anchor raises it; deposit below does not; no lock follows a deposit at the current price.
+- Lock sets the anchor to the current price; no lock while closed; HF after a lock ≥ target.
+- HF below target with a price rise: nothing sold, anchor unchanged.
+
+D17:
+- Cover happens only with zero shares, zero savings, confirmed price and open market.
+
+D18:
+- One test per code, plus the pairs 5 over 3, 4 over 2, 6 over 2 (see `docs/vault-spec.md` C3).

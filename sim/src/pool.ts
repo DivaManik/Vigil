@@ -130,7 +130,10 @@ export class Pool {
     return this.account(this.lenders, who).principal;
   }
 
-  /** Pool assets minus everything owed, including interest not yet accrued. Negative = insolvent. */
+  /**
+   * The unbooked buffer (D10): pool assets minus lender balances, reserve and keeper fund, including
+   * interest not yet accrued. Negative = insolvent.
+   */
   surplus(): bigint {
     let assets = this.cash;
     for (const a of this.borrowers.values()) {

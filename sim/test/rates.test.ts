@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   SPEC_TIERS,
-  RECOMMENDED_TIERS,
+  DECIDED_TIERS,
   borrowAprBps,
   splitInterest,
   marginBps,
@@ -58,18 +58,18 @@ describe("lender tier solvency (T-27)", () => {
     );
   });
 
-  it("recommended tiers keep at least 20 bps at every utilisation up to 150%", () => {
+  it("decided tiers keep at least 20 bps at every utilisation up to 150%", () => {
     for (let u = 0n; u <= 15_000n; u++) {
-      const m = marginBps(atU(u), S, RECOMMENDED_TIERS, "gt", { split: true });
+      const m = marginBps(atU(u), S, DECIDED_TIERS, "gt", { split: true });
       assert.ok(m >= 20n, `u=${u} margin=${m}`);
     }
   });
 
-  it("recommended tiers survive lenders compounding while income is simple interest", () => {
-    const w = worstMarginBps(RECOMMENDED_TIERS, "gt", { split: true });
+  it("decided tiers survive lenders compounding while income is simple interest", () => {
+    const w = worstMarginBps(DECIDED_TIERS, "gt", { split: true });
     w.forEach((tier, i) => {
-      const income = RECOMMENDED_TIERS[i]! + tier.marginBps;
-      assert.ok(annualisedCompoundBps(RECOMMENDED_TIERS[i]!) <= income);
+      const income = DECIDED_TIERS[i]! + tier.marginBps;
+      assert.ok(annualisedCompoundBps(DECIDED_TIERS[i]!) <= income);
     });
   });
 

@@ -1,7 +1,7 @@
 # Interest rates and pool solvency
 
-Covers spec 6.7, F-14 to F-17, T-19, T-27, T-28. Every number here is printed or
-asserted by the code in `sim/`:
+Covers spec 6.7 as changed by D7 to D11 (`docs/decisions.md`), F-14 to F-17,
+T-19, T-27, T-28. Every number here is printed or asserted by the code in `sim/`:
 
 ```
 cd sim
@@ -12,28 +12,26 @@ npm run solvency  # the tables below
 This is a plaintext integer model of the arithmetic. It does not run FHE or any
 contract. The contract still needs its own T-27 with mock decryption.
 
-## Result
+## Rules (decided)
 
-| Lender tier (utilisation) | Borrow APR | Spec example | Margin at worst point | **Recommended** | **Margin at worst point** |
-|---|---|---|---|---|---|
-| 0 (up to 50%) | 5% | 3.50% | **0 bps** (at 0%) | **3.25%** | **25 bps** |
-| 1 (50% to 80%) | 7% | 4.50% | 22 bps (just above 50%) | **4.50%** | 22 bps |
-| 2 (above 80%) | 12% | 7.00% | 186 bps (just above 80%) | **7.00%** | 186 bps |
+| Utilisation | Borrow APR | Lender tier | Margin at worst point |
+|---|---|---|---|
+| up to 50% | 5% | **3.25%** | 25 bps (at 0%) |
+| above 50% to 80% | 7% | **4.50%** | 22 bps (just above 50%) |
+| above 80% | 12% | **7.00%** | 186 bps (just above 80%) |
 
 Margins are after the 85/10/5 split, in percentage points of the supplied amount
 per year (100 bps = 1 point).
 
-**Owner decision needed.** Two things, in order of importance:
+- **D7:** two encrypted rate accumulators, checkpointed first, rate refreshed last.
+- **D8:** tiers 3.25 / 4.5 / 7%. Below 50% use a lender earns less than the 3.5%
+  the savings ledger pays.
+- **D9:** both thresholds use strict `>`.
+- **D10:** the surplus above the lender tier stays in the pool, unbooked.
+- **D11:** the rate refreshes on every change; the leak is disclosed (below).
 
-1. **The timing rule matters more than the tier numbers.** As spec 6.6 and 6.7
-   are written, borrowers and lenders are charged at different moments with
-   whatever rate is current then. That is insolvent with any tiers. Use the rate
-   accumulator below.
-2. **Lower the bottom tier from 3.5% to 3.25%.** It is break-even on paper and
-   loses money once lender interest compounds. The cost: below 50% utilisation a
-   lender earns less than the 3.5% the savings ledger pays, which contradicts
-   "3.5% plus a share of borrower interest" in spec 6.7. Keeping 3.5% is possible
-   only if someone funds the gap.
+The example tier of spec v3, 3.5%, is break-even on paper and loses money once
+lender interest compounds.
 
 ## The inequality
 
@@ -51,7 +49,7 @@ the idle yield goes to the lender side.
 Inside one tier `r` is constant and `0.85 * r > 3.5%` (the lowest is 4.25%), so
 income rises with `u`. The worst point of each tier is its lower edge.
 
-| Worst point | Income before split | Income after split | Spec L | Margin | Recommended L | Margin |
+| Worst point | Income before split | Income after split | Spec v3 L | Margin | Decided L | Margin |
 |---|---|---|---|---|---|---|
 | u = 0% | 3.50% | 0 + 3.50 = **3.50%** | 3.50% | 0.00 | 3.25% | 0.25 |
 | u = 50%+ (rate 7%) | 0.5 * 7 + 0.5 * 3.5 = 5.25% | 2.975 + 1.75 = **4.725%** | 4.50% | 0.225 | 4.50% | 0.225 |
@@ -69,16 +67,42 @@ idle yield. Effective lender rate with 5-minute accrual:
 | Tier | Nominal | Compounded (rounded up) | Lowest income |
 |---|---|---|---|
 | spec 0 | 3.50% | 3.57% | 3.50% (**short**) |
-| recommended 0 | 3.25% | 3.31% | 3.50% |
+| decided 0 | 3.25% | 3.31% | 3.50% |
 | 1 | 4.50% | 4.61% | 4.72% |
 | 2 | 7.00% | 7.26% | 8.86% |
 
 The `sim/test/pool.test.ts` counterexample accrues one lender daily for a year at
-0% utilisation: the spec tier ends with a negative surplus, 3.25% does not.
+0% utilisation: the spec v3 tier ends with a negative surplus, 3.25% does not.
+
+T-27 in the model: each decided tier, at both ends of its range, stays solvent for
+a year with the lender accrued daily and the borrower never accrued.
+
+## The unbooked buffer (D10)
+
+```
+pool cash + debts  =  lender balances + reserveFund + keeperFund + buffer
+```
+
+`reserveFund` receives exactly 10% of borrower interest and `keeperFund` 5%.
+Everything else the pool earns above the lender tier is the buffer: it is in the
+pool's cash, belongs to no account, and is not an encrypted variable. It grows each
+year by `income(u) - L(u)` of the supplied amount:
+
+| Utilisation | 0% | 25% | 50% | just above 50% | 80% | just above 80% | 100% |
+|---|---|---|---|---|---|---|---|
+| Buffer per year, % of supplied | 0.25 | 0.43 | 0.62 | 0.22 | 0.96 | 1.86 | 3.20 |
+
+Example, checked in `sim/test/pool.test.ts`: 1,000,000 supplied, 900,000 borrowed,
+one year, borrower accrued first. Interest 108,000 plus idle yield 3,500, minus
+70,000 to lenders, 10,800 to the reserve and 5,400 to the keeper fund, leaves a
+buffer of 25,300.
+
+The solvency test is therefore: buffer never below zero. The buffer starts at zero
+and absorbs rounding, compounding and, after the reserve, bad debt on paper.
 
 ## Timing: delays between ticks and tier changes
 
-### What goes wrong as written
+### What goes wrong as written in spec v3
 
 `tick` multiplies the debt by the current rate and by the whole time since that
 position's last accrual. The rate may have changed many times in between.
@@ -95,7 +119,7 @@ A lender can force it: wait a long time, push utilisation up (borrow from the
 pool with a second address), call their own accrual, then repay. The higher tier
 applies to the whole waiting period. A keeper outage does the same by accident.
 
-### Fix: two encrypted rate accumulators
+### The rule: two encrypted rate accumulators (D7)
 
 Keep two running totals of rate x time, in bps-seconds:
 
@@ -155,31 +179,26 @@ also shows that the "as written" timing ends insolvent on the same code.
   deployment pays `3.5% / (1 + 0.035 * t)` on current value, which falls under
   3.25% after about 2.2 years.
 - **Bad debt.** Lenders are credited interest that has accrued, not interest that
-  was paid. A default is covered by the reserve and by the unbooked surplus, both
-  of which start at zero.
-- **The surplus above the lender tier is not booked anywhere.** Spec 6.7 says it
-  goes to the reserve; computing that amount would need one more encrypted
-  calculation per checkpoint. Recommendation: leave it in the pool as an unbooked
-  buffer and book only the 10% to `reserveFund`.
+  was paid. A default is covered by the reserve (D17) and by the buffer, both of
+  which start at zero.
 - **Cash is not guaranteed.** Solvent does not mean liquid: `withdrawSupply` pays
-  `min(amount, balance, cash)` as spec 6.7 says.
+  `min(amount, balance, cash)`.
+- **A tick split over transactions.** Refreshing the rate has to happen in every
+  transaction that changes totals (`docs/vault-spec.md` C21).
 
-## Problems found in the spec
+## The privacy leak (D11)
 
-1. **Empty pool gives the top rate.** `b1` and `b2` use `>=`. With
-   `totalSupplied = 0` and `totalDebt = 0`, `0 >= 0` is true, so the pool starts
-   at 12% / 7%. Use `FHE.gt`. This also matches the spec text "≤50%, 50–80%,
-   >80%", which the `>=` code contradicts at exactly 50% and 80%. All numbers
-   above assume `gt`; with `gte` the worst points and margins are the same.
-2. **Two different lender formulas.** Spec 6.7 says both "3.5% plus 85% of
-   borrower interest above 3.5%" and "(borrower interest * 85% + idle interest) /
-   totalSupplied". They are not equal. This document uses the tiers of option (a).
-3. **The order in spec 6.6** accrues, then refreshes, and nothing requires
-   `supply`, `withdrawSupply`, `borrow`, `repay` or the sales inside `tick` to
-   checkpoint first. All of them must.
-4. **Privacy leak (not a solvency issue).** Anyone with a small position can read
-   the current rate. By changing their own supply or borrow and watching for the
-   tier to flip, they can search for the exact points where `debt = 50%` and
-   `debt = 80%` of supply, and solve for both totals. This contradicts "no number
-   about the pool is public" (spec 1.3). Possible mitigations, not evaluated:
-   refresh the rate at most once per epoch, or state the leak in `privacy.md`.
+Claim: **no pool number is ever published or decrypted.**
+
+Leak: a participant who moves enough of their own money can learn whether use of
+the pool is above 50% or 80%, and with many probing transactions, estimate the
+totals. Each probe is a visible, paid transaction.
+
+The claim still has to be squared with the admin's permission to decrypt the
+reserve and keeper funds (`docs/vault-spec.md` C9).
+
+## How spec v3 differs
+
+1. `>=` in `b1` and `b2` made an empty pool read as above 80% (now `>`, D9).
+2. It gave two lender formulas; the tiers are the only one now (D8).
+3. Its order accrued before checkpointing anything (now D7).
