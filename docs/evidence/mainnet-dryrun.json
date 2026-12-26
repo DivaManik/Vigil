@@ -3,17 +3,17 @@
     "M-03",
     "M-04"
   ],
-  "generatedAt": "2026-12-26T13:10:28.738Z",
+  "generatedAt": "2026-12-26T13:18:20.341Z",
   "script": "deploy/mainnet-dryrun.ts",
   "method": "Reads of BSC mainnet at one block, and our two contracts deployed only into an in-memory local fork of that block. No transaction was sent to any network.",
   "passed": true,
   "chainId": 56,
   "rpc": "https://bsc-rpc.publicnode.com",
   "block": {
-    "number": 141605860,
-    "hash": "0x7820f3cfb806cfbf4382a0b3946a5be7b4fe4fceee97a6faa180d60ce583344e",
-    "timestamp": 1798290552,
-    "utc": "2026-12-26T13:09:12.000Z"
+    "number": 141606907,
+    "hash": "0x00bcfc22a8f86adb931f104ab6a5c986e77caf2730b76fbcf5a8880133615822",
+    "timestamp": 1798291024,
+    "utc": "2026-12-26T13:17:04.000Z"
   },
   "price": {
     "asset": "TSLAB",
@@ -30,6 +30,7 @@
     "statement": "IResilientOracle.getPrice returns no timestamp and Venus's TSLAB feeds refuse contract callers, so VenusPriceSource cannot detect a stale price by itself. A stale price is rejected only because Venus reverts past its own max age, which Venus governance can change.",
     "heuristic": {
       "maxUnchangedOpenSeconds": 7200,
+      "calibrated": false,
       "note": "VenusPriceSource also flags possiblyStale when the price is unchanged for this much open market time. It is a heuristic, not proof of freshness, and this run does not exercise it."
     },
     "demonstration": {
@@ -58,7 +59,7 @@
         "price18": "392101897720122011920",
         "venusMaxAgeSeconds": 3800,
         "feedUpdatedAt": 1798288980,
-        "feedAgeSeconds": 1572
+        "feedAgeSeconds": 2044
       },
       {
         "role": "pivot",
@@ -67,7 +68,7 @@
         "price18": "392166439920000000000",
         "venusMaxAgeSeconds": 3900,
         "feedUpdatedAt": 1798287858,
-        "feedAgeSeconds": 2694
+        "feedAgeSeconds": 3166
       }
     ]
   },
@@ -76,18 +77,20 @@
       "isOpen": false,
       "dailyWindowH": 1,
       "longCloseWindowH": 4,
-      "inPreCloseWindow": false
+      "inPreCloseWindow": false,
+      "strictTargetActive": true
     },
     "nysePublished": {
       "url": "https://www.nyse.com/trade/hours-calendars",
-      "fetchedAt": "2026-12-26T13:09:19.991Z",
+      "fetchedAt": "2026-12-26T13:17:11.854Z",
       "pageSha256": "f9cb331198c913b2d2048ca62392df69112cf219af4d9b2467296d1bef588f21",
       "newYorkDate": "2026-12-26",
-      "newYorkTime": "Saturday 08:09:12",
+      "newYorkTime": "Saturday 08:17:04",
       "dayType": "weekend",
       "coreSession": "none",
       "open": false,
-      "inPreCloseWindow": false
+      "inPreCloseWindow": false,
+      "strictTargetActive": true
     },
     "scope": "Checks the single instant of this block (weekend). Other days, DST and boundaries are covered by test/plain/UsEquityCalendar.t.sol."
   },
@@ -276,6 +279,12 @@
       "check": "calendar inPreCloseWindow matches NYSE",
       "expected": "false",
       "actual": "false",
+      "pass": true
+    },
+    {
+      "check": "calendar strictTargetActive matches NYSE",
+      "expected": "true",
+      "actual": "true",
       "pass": true
     },
     {

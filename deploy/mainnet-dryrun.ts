@@ -169,6 +169,19 @@ function nyseSession(calendar: Awaited<ReturnType<typeof fetchNyseCalendar>>, ti
     next.getUTCDay() === 0 || next.getUTCDay() === 6 || calendar.holidays.has(nextDate) || nextDate >= '2028';
   const windowHours: number = longClose ? config.usEquityCalendar.longCloseWindowH : config.usEquityCalendar.dailyWindowH;
   const inPreCloseWindow = open && closeHour * 3600 - second <= windowHours * 3600;
+  // Strict target: any day without a session, any gap that touches one, and the long window.
+  const hasSession = (offsetDays: number): boolean => {
+    const day = new Date(Date.parse(`${date}T12:00:00Z`) + offsetDays * 86_400_000);
+    const iso = day.toISOString().slice(0, 10);
+    const inRange = iso >= '2026' && iso < '2028';
+    return inRange && day.getUTCDay() !== 0 && day.getUTCDay() !== 6 && !calendar.holidays.has(iso);
+  };
+  const longWindow = closeHour * 3600 - second <= config.usEquityCalendar.longCloseWindowH * 3600;
+  const strictTargetActive = !hasSession(0)
+    ? true
+    : second < 9.5 * 3600
+      ? !hasSession(-1)
+      : !hasSession(1) && (!open || longWindow);
   return {
     newYorkDate: date,
     newYorkTime: `${parts.weekday} ${parts.hour}:${parts.minute}:${parts.second}`,
@@ -176,6 +189,7 @@ function nyseSession(calendar: Awaited<ReturnType<typeof fetchNyseCalendar>>, ti
     coreSession: weekend || holiday ? 'none' : `09:30-${closeHour}:00 New York`,
     open,
     inPreCloseWindow,
+    strictTargetActive,
   };
 }
 
@@ -337,9 +351,11 @@ async function main(): Promise<void> {
 
   const isOpen = await call<boolean>(calendar, 'isOpen');
   const inPreCloseWindow = await call<boolean>(calendar, 'inPreCloseWindow');
+  const strictTargetActive = await call<boolean>(calendar, 'strictTargetActive');
   check('calendar covers this year', true, await call<boolean>(calendar, 'isCovered'));
   check('calendar isOpen matches NYSE', expected.open, isOpen);
   check('calendar inPreCloseWindow matches NYSE', expected.inPreCloseWindow, inPreCloseWindow);
+  check('calendar strictTargetActive matches NYSE', expected.strictTargetActive, strictTargetActive);
 
   // Demo overrides must revert with demoMode = false (M-05).
   const revertsWithDemoDisabled = async (c: { address: Address; abi: Abi }, functionName: string, args: unknown[]) => {
@@ -389,6 +405,7 @@ async function main(): Promise<void> {
         "IResilientOracle.getPrice returns no timestamp and Venus's TSLAB feeds refuse contract callers, so VenusPriceSource cannot detect a stale price by itself. A stale price is rejected only because Venus reverts past its own max age, which Venus governance can change.",
       heuristic: {
         maxUnchangedOpenSeconds: params.maxUnchangedOpenSeconds,
+        calibrated: false,
         note: 'VenusPriceSource also flags possiblyStale when the price is unchanged for this much open market time. It is a heuristic, not proof of freshness, and this run does not exercise it.',
       },
       demonstration: { localTimeAdvancedSeconds: jumpSeconds, valid: agedValid, priceCents: Number(agedCents) },
@@ -413,6 +430,7 @@ async function main(): Promise<void> {
         dailyWindowH: hours.dailyWindowH,
         longCloseWindowH: hours.longCloseWindowH,
         inPreCloseWindow,
+        strictTargetActive,
       },
       nysePublished: { url: published.url, fetchedAt: published.fetchedAt, pageSha256: published.sha256, ...expected },
       scope: `Checks the single instant of this block (${expected.dayType}). Other days, DST and boundaries are covered by test/plain/UsEquityCalendar.t.sol.`,

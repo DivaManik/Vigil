@@ -25,10 +25,12 @@ import {IUsEquityCalendar} from "./interfaces/IUsEquityCalendar.sol";
 ///   TSLAB source has a max age; its feeds refuse contract callers, so we cannot re-check it. On BSC
 ///   testnet the price is set directly by Venus governance and never expires.
 /// - Heuristic: `possiblyStale` is set when the price has not changed during more than
-///   `maxUnchangedOpenSeconds` of open market time (0 switches it off, as on testnet). A change is
-///   only recorded when someone calls `read()`, so "last changed" means "first seen by this
-///   contract". After a gap in calls, a price that moved meanwhile starts counting from the next
-///   `read()` (the flag can be late), and a price that reads the same counts the whole gap.
+///   `maxUnchangedOpenSeconds` of open market time (0 switches it off, as on testnet). The mainnet
+///   value of 2 hours is UNCALIBRATED: it was not measured against how long the price normally
+///   stays unchanged. A change is only recorded when someone calls `read()`, so "last changed"
+///   means "first seen by this contract". After a gap in calls, a price that moved meanwhile starts
+///   counting from the next `read()` (the flag can be late), and a price that reads the same counts
+///   the whole gap.
 ///
 /// Other limits:
 /// - The jump guard compares with the last confirmed read, however old. Slow drift passes.
@@ -53,6 +55,7 @@ contract VenusPriceSource is IPriceSource {
     IUsEquityCalendar public immutable calendar;
     uint256 public immutable maxJumpBps;
     uint256 public immutable jumpConfirmDelay;
+    /// @notice Limit of the stale-price heuristic; 0 = off. UNCALIBRATED (see contract notes).
     uint256 public immutable maxUnchangedOpenSeconds;
     bool public immutable demoMode;
 

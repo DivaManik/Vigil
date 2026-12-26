@@ -19,7 +19,8 @@ contract UsEquityCalendar is IUsEquityCalendar {
         None,
         Open,
         Closed,
-        ClosingSoon
+        ClosingSoonDaily,
+        ClosingSoonLong
     }
 
     uint64 public constant OVERRIDE_DURATION = 1 hours;
@@ -72,13 +73,28 @@ contract UsEquityCalendar is IUsEquityCalendar {
 
     function inPreCloseWindow() external view returns (bool) {
         (Forced mode,) = forcedSession();
-        if (mode != Forced.None) return mode == Forced.ClosingSoon;
+        if (mode != Forced.None) return mode == Forced.ClosingSoonDaily || mode == Forced.ClosingSoonLong;
         uint256 left = _secondsToClose();
         if (left == 0) return false;
-        // Sessions start at 09:30, so the next open is more than 24 hours after this close
-        // exactly when tomorrow has no session. An unknown tomorrow (2028) counts as long.
-        (uint256 tomorrowOpen,) = _session(_newYorkTime() / 1 days + 1);
-        return left <= (tomorrowOpen == 0 ? longCloseWindowH : dailyWindowH) * 1 hours;
+        bool longClose = !_hasSession(_newYorkTime() / 1 days + 1);
+        return left <= (longClose ? longCloseWindowH : dailyWindowH) * 1 hours;
+    }
+
+    /// @inheritdoc IUsEquityCalendar
+    function strictTargetActive() external view returns (bool) {
+        (Forced mode,) = forcedSession();
+        if (mode != Forced.None) return mode == Forced.ClosingSoonLong;
+
+        uint256 local = _newYorkTime();
+        uint256 day = local / 1 days;
+        (uint256 open, uint256 close) = _session(day);
+        // A day without a session is always inside a long close (and so is anything out of range).
+        if (open == 0) return true;
+
+        uint256 time = local % 1 days;
+        if (time < open) return !_hasSession(day - 1);
+        if (time >= close) return !_hasSession(day + 1);
+        return !_hasSession(day + 1) && close - time <= longCloseWindowH * 1 hours;
     }
 
     /// @inheritdoc IUsEquityCalendar
@@ -131,6 +147,13 @@ contract UsEquityCalendar is IUsEquityCalendar {
         (uint256 open, uint256 close) = _session(local / 1 days);
         uint256 time = local % 1 days;
         return open != 0 && time >= open && time < close ? close - time : 0;
+    }
+
+    /// @dev Sessions start at 09:30, so a close is followed by more than 24 hours without one
+    /// exactly when the next day has none. A day outside 2026-2027 is unknown and has none.
+    function _hasSession(uint256 day) private pure returns (bool) {
+        (uint256 open,) = _session(day);
+        return open != 0;
     }
 
     /// @dev Session of a New York calendar day, as seconds after local midnight; (0, 0) when the

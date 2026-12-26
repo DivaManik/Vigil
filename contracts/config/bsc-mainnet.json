@@ -26,6 +26,7 @@
     "maxJumpBps": 1500,
     "jumpConfirmDelaySeconds": 600,
     "maxUnchangedOpenSeconds": 7200,
+    "maxUnchangedOpenSecondsNote": "UNCALIBRATED. 2 hours of open-market time, not measured against the mainnet feed. See docs/decisions.md D6.",
     "demoMode": false
   },
   "usEquityCalendar": {

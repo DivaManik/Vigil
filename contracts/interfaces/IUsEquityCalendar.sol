@@ -11,6 +11,12 @@ interface IUsEquityCalendar {
     /// False while closed, so callers must check `isOpen()` as well.
     function inPreCloseWindow() external view returns (bool);
 
+    /// @notice True when the stricter (weekend) health target applies: in the last
+    /// `longCloseWindowH` hours before a long close, and for the whole of that close until the
+    /// next open. False on ordinary nights and in the `dailyWindowH` window before them.
+    /// Selling still needs `isOpen()`; borrowing is blocked by `!isOpen() || inPreCloseWindow()`.
+    function strictTargetActive() external view returns (bool);
+
     /// @notice Seconds of real NYSE session between `since` and now, looking back at most
     /// 30 days. Ignores demo overrides.
     function openSecondsSince(uint256 since) external view returns (uint256);

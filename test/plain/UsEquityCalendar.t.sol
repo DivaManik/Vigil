@@ -286,6 +286,96 @@ contract UsEquityCalendarTest is Test {
         if (calendar.inPreCloseWindow()) assertTrue(calendar.isOpen());
     }
 
+    // ---- strict (weekend) health target: the 4 h before a long close, and the long close itself
+
+    function _strictAt(uint256 ts) internal returns (bool) {
+        vm.warp(ts);
+        return calendar.strictTargetActive();
+    }
+
+    function test_strict_ordinaryWeeknightIsOff() public {
+        // Tuesday 2027-01-05 close to Wednesday open, and the 1 h daily window before it.
+        assertFalse(_strictAt(_at(2027, 1, 5, 20, 30)));
+        assertTrue(calendar.inPreCloseWindow());
+        assertFalse(_strictAt(_at(2027, 1, 5, 21, 0)));
+        assertFalse(_strictAt(_at(2027, 1, 6, 5, 0)));
+        assertFalse(_strictAt(_at(2027, 1, 6, 14, 30) - 1));
+    }
+
+    function test_strict_fridayBeforeAndAfterTheClose() public {
+        uint256 close = _at(2027, 1, 8, 21, 0);
+        assertFalse(_strictAt(close - 4 hours - 1));
+        assertTrue(_strictAt(close - 4 hours));
+        assertTrue(_strictAt(close - 1));
+        assertTrue(_strictAt(close));
+        assertTrue(_strictAt(close + 1));
+    }
+
+    function test_strict_theWholeWeekendUntilMondayOpen() public {
+        uint256 mondayOpen = _at(2027, 1, 11, 14, 30);
+        for (uint256 ts = _at(2027, 1, 8, 21, 0); ts < mondayOpen; ts += 1 hours) {
+            assertTrue(_strictAt(ts), "weekend");
+        }
+        assertTrue(_strictAt(mondayOpen - 1));
+        assertFalse(_strictAt(mondayOpen));
+    }
+
+    function test_strict_midWeekHoliday() public {
+        assertTrue(_strictAt(_at(2026, 11, 25, 22, 0))); // Wednesday night before Thanksgiving
+        assertTrue(_strictAt(_at(2026, 11, 26, 16, 0))); // the holiday
+        assertTrue(_strictAt(_at(2026, 11, 27, 14, 0))); // Friday before the open
+    }
+
+    function test_strict_earlyCloseBeforeALongGap() public {
+        // 2026-12-24 closes at 13:00 New York and Christmas follows.
+        assertFalse(_strictAt(_at(2026, 12, 23, 22, 0))); // ordinary Wednesday night
+        assertTrue(_strictAt(_at(2026, 12, 24, 14, 30)));
+        assertTrue(_strictAt(_at(2026, 12, 24, 18, 0)));
+        assertTrue(_strictAt(_at(2026, 12, 28, 14, 30) - 1));
+        assertFalse(_strictAt(_at(2026, 12, 28, 14, 30)));
+    }
+
+    function test_strict_endOfTheCalendarRange() public {
+        assertFalse(_strictAt(_at(2027, 12, 31, 17, 0) - 1));
+        assertTrue(_strictAt(_at(2027, 12, 31, 17, 0))); // next open unknown: long
+        assertTrue(_strictAt(_at(2027, 12, 31, 21, 0)));
+        assertTrue(_strictAt(_at(2028, 1, 3, 16, 0)));
+        assertTrue(_strictAt(_at(2028, 6, 1, 16, 0)));
+    }
+
+    function test_strict_beforeTheCalendarRange() public {
+        assertTrue(_strictAt(0));
+        assertTrue(_strictAt(_at(2025, 6, 3, 16, 0)));
+        assertTrue(_strictAt(_at(2026, 1, 2, 14, 0))); // morning after New Year's Day
+        assertFalse(_strictAt(_at(2026, 1, 2, 16, 0)));
+    }
+
+    /// Every session and every gap between sessions, against the IANA-based vectors.
+    function test_strict_everySessionAndGapOf2026And2027() public {
+        bytes memory data = SessionVectors.DATA;
+        for (uint256 i = 0; i + 1 < SessionVectors.COUNT; i++) {
+            (uint256 open, uint256 close) = _session(data, i);
+            (uint256 nextOpen,) = _session(data, i + 1);
+            bool longClose = nextOpen - close > 24 hours;
+            uint256 windowStart = close - 4 hours;
+            if (windowStart > open) {
+                assertFalse(_strictAt(windowStart - 1), "session before window");
+                assertEq(_strictAt(windowStart), longClose, "window start");
+            } else {
+                assertEq(_strictAt(open), longClose, "open inside window");
+            }
+            assertEq(_strictAt(close - 1), longClose, "last second");
+            assertEq(_strictAt(close), longClose, "at close");
+            assertEq(_strictAt((close + nextOpen) / 2), longClose, "middle of gap");
+            assertEq(_strictAt(nextOpen - 1), longClose, "before next open");
+        }
+    }
+
+    function testFuzz_strictWhileOpenImpliesPreCloseWindow(uint256 ts) public {
+        vm.warp(bound(ts, FIRST_DAY_2026, END_OF_2027 - 1));
+        if (calendar.strictTargetActive() && calendar.isOpen()) assertTrue(calendar.inPreCloseWindow());
+    }
+
     // ---- open market time, used by the stale-price heuristic
 
     function _openSeconds(uint256 from, uint256 to) internal returns (uint256) {
@@ -355,10 +445,32 @@ contract UsEquityCalendarTest is Test {
         _assertSession(false, false);
     }
 
-    function test_forceClosingSoonOnAWeekend() public {
-        vm.warp(_at(2027, 1, 9, 17, 0));
-        calendar.forceSession(UsEquityCalendar.Forced.ClosingSoon);
+    function test_demo_ordinaryPreClose() public {
+        vm.warp(_at(2027, 1, 9, 17, 0)); // a real weekend, so the strict target is on before forcing
+        assertTrue(calendar.strictTargetActive());
+        calendar.forceSession(UsEquityCalendar.Forced.ClosingSoonDaily);
         _assertSession(true, true);
+        assertFalse(calendar.strictTargetActive());
+    }
+
+    function test_demo_longPreClose() public {
+        vm.warp(_at(2027, 1, 5, 15, 0)); // an ordinary Tuesday morning
+        assertFalse(calendar.strictTargetActive());
+        calendar.forceSession(UsEquityCalendar.Forced.ClosingSoonLong);
+        _assertSession(true, true);
+        assertTrue(calendar.strictTargetActive());
+        vm.warp(block.timestamp + 1 hours);
+        assertFalse(calendar.strictTargetActive(), "expired");
+    }
+
+    function test_demo_forcedOpenAndClosedUseTheNormalTarget() public {
+        vm.warp(_at(2027, 1, 9, 17, 0));
+        calendar.forceSession(UsEquityCalendar.Forced.Open);
+        assertFalse(calendar.strictTargetActive());
+        calendar.forceSession(UsEquityCalendar.Forced.Closed);
+        assertFalse(calendar.strictTargetActive());
+        calendar.endScenario();
+        assertTrue(calendar.strictTargetActive());
     }
 
     function test_T31_forcedSessionExpiresAfterOneHour() public {
@@ -397,7 +509,7 @@ contract UsEquityCalendarTest is Test {
     function test_T23_overrideRevertsWhenDemoModeIsOff() public {
         UsEquityCalendar live = new UsEquityCalendar(1, 4, false);
         assertFalse(live.demoMode());
-        for (uint8 mode = 0; mode < 4; mode++) {
+        for (uint8 mode = 0; mode < 5; mode++) {
             vm.expectRevert(UsEquityCalendar.DemoDisabled.selector);
             live.forceSession(UsEquityCalendar.Forced(mode));
         }
