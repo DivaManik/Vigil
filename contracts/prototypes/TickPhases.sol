@@ -139,7 +139,7 @@ contract TickPhases is ZamaMultiChainConfig {
         _lockStock = _keep(_planLock(FHE.eq(choiceCaution, 1), FHE.eq(choiceCaution, 2)));
     }
 
-    function _checkpoint() private {
+    function _checkpoint() internal {
         uint64 span = (uint64(block.timestamp) - lastCheckpoint) * K;
         borrowAcc = _keep(FHE.add(borrowAcc, FHE.mul(borrowApr, span)));
         lenderAcc = _keep(FHE.add(lenderAcc, FHE.mul(lenderApr, span)));
@@ -270,11 +270,11 @@ contract TickPhases is ZamaMultiChainConfig {
     }
 
     // ---- last transaction: re-check and sale (P4a), then bad debt, code and keeper pay (P4b) ----
-    ebool private _sold;
-    ebool private _locked;
-    ebool private _stillUncapped;
+    ebool internal _sold;
+    ebool internal _locked;
+    ebool internal _stillUncapped;
 
-    function _recheckAndSell() private {
+    function _recheckAndSell() internal {
         ebool careful = FHE.eq(choiceCaution, 1);
         ebool very = FHE.eq(choiceCaution, 2);
         (ebool safe, euint64 amount) = _recheck(careful, very);
@@ -305,7 +305,7 @@ contract TickPhases is ZamaMultiChainConfig {
         _stillUncapped = stillUncapped;
     }
 
-    function _transfer(ebool safe, euint64 amount) private {
+    function _transfer(ebool safe, euint64 amount) internal virtual {
         euint64 zero = FHE.asEuint64(0);
         FHE.allowTransient(amount, address(stockToken));
         euint64 moved = stockToken.confidentialTransfer(address(market), amount);
@@ -325,7 +325,7 @@ contract TickPhases is ZamaMultiChainConfig {
         anchorPrice = _keep(FHE.select(_locked, FHE.asEuint64(priceCents), anchorPrice));
     }
 
-    function _finish() private {
+    function _finish() internal {
         if (sessionOpen && confirmed) {
             ebool none = FHE.and(FHE.eq(stock, 0), FHE.eq(savingsShares, 0));
             euint64 cover = FHE.select(none, FHE.min(debt, reserveFund), FHE.asEuint64(0));
@@ -371,7 +371,7 @@ contract TickPhases is ZamaMultiChainConfig {
     }
 
     // D9 strict: debt > supplied / 2, and debt * 5 > supplied * 4. Both exact in euint64.
-    function _refreshRate() private {
+    function _refreshRate() internal {
         ebool mid = FHE.gt(totalDebt, FHE.shr(totalSupplied, 1));
         ebool high = FHE.gt(FHE.mul(totalDebt, uint64(5)), FHE.mul(totalSupplied, uint64(4)));
         borrowApr = _keep(_pick(mid, high, 500, 700, 1200));
@@ -379,7 +379,7 @@ contract TickPhases is ZamaMultiChainConfig {
     }
 
     // ---- helpers ----
-    function _toShares(euint64 amount) private returns (euint64) {
+    function _toShares(euint64 amount) internal returns (euint64) {
         return FHE.shr(FHE.mul(amount, ledgerReciprocal), 19);
     }
 
@@ -399,7 +399,7 @@ contract TickPhases is ZamaMultiChainConfig {
         return FHE.select(third, FHE.asEuint64(c), FHE.select(second, FHE.asEuint64(b), FHE.asEuint64(a)));
     }
 
-    function _keep(euint64 v) private returns (euint64) {
+    function _keep(euint64 v) internal returns (euint64) {
         FHE.allowThis(v);
         return v;
     }
