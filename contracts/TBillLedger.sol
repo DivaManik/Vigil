@@ -18,6 +18,10 @@ import {ITBillLedger} from "./interfaces/ITBillLedger.sol";
 /// as the vault holds at most `capShares` shares, every credited unit is already in the vault.
 /// Yield paid for shares that do not exist stays in the vault as surplus.
 ///
+/// Whoever funds the ledger cannot take anything back, and in particular cannot take yield already
+/// credited: the ledger has no withdrawal function, and every unit behind `index()` has already left
+/// it for the vault. What is not yet credited can only leave as yield, through `accrue`.
+///
 /// When the funding is used up the index stops at `indexCeiling` and `accruing()` turns false.
 /// Funding more resumes growth from that moment, never retroactively.
 contract TBillLedger is ITBillLedger, ZamaMultiChainConfig {
