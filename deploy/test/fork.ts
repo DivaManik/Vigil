@@ -113,6 +113,8 @@ export async function forkSetup() {
   });
   return {
     ...net,
+    // Not an own property of the connection, so the spread above leaves it out.
+    provider,
     publicClient,
     account,
     fhe,

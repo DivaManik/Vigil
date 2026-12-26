@@ -30,7 +30,11 @@ void describe('source verification', { skip: process.env.VIGIL_FORK !== '1' }, (
         // The plugin also reads the chain: hand those calls to the fork.
         if (url === '/rpc') {
           const call = JSON.parse(body) as { id: number; method: string; params: unknown[] };
-          const result = await env.provider.request({ method: call.method, params: call.params });
+          // The plugin refuses local chain ids, so the chain says it is 97 here.
+          const result =
+            call.method === 'eth_chainId'
+              ? '0x61'
+              : await env.provider.request({ method: call.method, params: call.params });
           return reply(200, { jsonrpc: '2.0', id: call.id, result });
         }
         if (request.method === 'POST') {
@@ -40,7 +44,7 @@ void describe('source verification', { skip: process.env.VIGIL_FORK !== '1' }, (
             ? reply(400, { customCode: 'test', message: 'seen', errorId: 'x' })
             : reply(200, { status: '0', message: 'NOTOK', result: 'seen' });
         }
-        if (url.includes('/v2/contract/')) return reply(404, { match: null, creationMatch: null, runtimeMatch: null });
+        if (url.includes('/v2/contract/')) return reply(404, { match: null, creationMatch: null, runtimeMatch: null, chainId: '97', address: url });
         return reply(200, { status: '1', message: 'OK', result: [{ SourceCode: '' }] });
       });
     });
@@ -50,14 +54,18 @@ void describe('source verification', { skip: process.env.VIGIL_FORK !== '1' }, (
     const hre = await createHardhatRuntimeEnvironment(
       {
         ...config,
-        networks: { local: { type: 'http', chainType: 'l1', chainId: 31337, url: `${local}/rpc` } },
+        networks: { local: { type: 'http', chainType: 'l1', chainId: 97, url: `${local}/rpc` } },
         verify: { etherscan: { apiKey: 'test-key' }, sourcify: { apiUrl: local } },
         chainDescriptors: {
-          31337: { name: 'local', blockExplorers: { etherscan: { url: local, apiUrl: `${local}/api` } } },
+          97: { name: 'local', blockExplorers: { etherscan: { url: local, apiUrl: `${local}/api` } } },
         },
       },
       { buildProfile: 'default', network: 'local' },
     );
+
+    // Before anything is submitted: both explorers must be the one on this machine.
+    assert.equal(hre.config.chainDescriptors.get(97n)?.blockExplorers.etherscan?.apiUrl, `${local}/api`);
+    assert.equal(hre.config.verify.sourcify.apiUrl, local);
 
     const list = targets(env.out, env.account.address);
     assert.equal(list.length, 10);
