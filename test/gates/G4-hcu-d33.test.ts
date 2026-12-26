@@ -6,7 +6,7 @@ import { describe, it } from 'node:test';
 
 import { network } from 'hardhat';
 
-type Step = 'tickAccrue' | 'tickDefend' | 'tickLockPlan' | 'tickPlans' | 'tickSettle' | 'tickSell' | 'tickFinish';
+type Step = 'tickAccrue' | 'tickDefend' | 'tickLockPlan' | 'tickPlans' | 'tickSettle' | 'tickSell' | 'tickFinish' | 'tickP4a' | 'tickP4b';
 
 void describe('G4 tick HCU, corrected D33 arithmetic', async () => {
   const { fhevm, viem, networkHelpers } = await network.create();
@@ -42,6 +42,16 @@ void describe('G4 tick HCU, corrected D33 arithmetic', async () => {
   const FOUR: Step[] = ['tickAccrue', 'tickPlans', 'tickSell', 'tickFinish'];
 
   const FIVE: Step[] = ['tickAccrue', 'tickDefend', 'tickLockPlan', 'tickSell', 'tickFinish'];
+
+  const SPEC_FOUR: Step[] = ['tickAccrue', 'tickPlans', 'tickP4a', 'tickP4b'];
+  const SPEC_FIVE: Step[] = ['tickAccrue', 'tickDefend', 'tickLockPlan', 'tickP4a', 'tickP4b'];
+
+  for (const [name, steps] of [['specfour', SPEC_FOUR], ['specfive', SPEC_FIVE]] as const) {
+    void it(`${name}: sale and bookkeeping in one transaction`, async () => {
+      const r = await scenario(`${name} sale`, 28_000n, 20_000_000_000n, 1_000_000_000n, true, steps);
+      assert.ok(r.stock < 100_000_000n && r.debt < 20_000_000_000n);
+    });
+  }
 
   void it('three transactions no longer fit: settle is over the depth limit', async () => {
     await assert.rejects(

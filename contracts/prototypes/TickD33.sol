@@ -174,6 +174,22 @@ contract TickD33 is ZamaMultiChainConfig {
         _refreshRate();
     }
 
+    /// Spec 4.4 P4a: re-check, sale and the vault's own bookkeeping in one transaction.
+    function tickP4a() external {
+        _checkpoint();
+        _recheckAndSell();
+        FHE.allowThis(_sold);
+        FHE.allowThis(_locked);
+        FHE.allowThis(_stillUncapped);
+    }
+
+    /// Spec 4.4 P4b: bad debt, action code, keeper pay, rate.
+    function tickP4b() external {
+        _checkpoint();
+        _finish();
+        _refreshRate();
+    }
+
     function _checkpoint() internal {
         uint64 span = (uint64(block.timestamp) - lastCheckpoint) * K;
         uint64 spanDown = (uint64(block.timestamp) - lastCheckpoint) * (K - 1);
