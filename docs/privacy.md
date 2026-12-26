@@ -17,7 +17,8 @@ savings shares (D23). This does not mean the pool numbers cannot be inferred: se
 |---|---|---|
 | Shares, debt, savings, price anchor | encrypted | the vault owner |
 | Robot settings (trigger, share, caution) | encrypted | the vault owner |
-| Last robot action, time of the last sale | encrypted | the vault owner |
+| Robot action codes (last 288 runs), time of the last sale | encrypted | the vault owner |
+| Amount moved by the account's last call | encrypted | that account |
 | Plan of a running tick (sale and lock size) | encrypted | the vault only |
 | A lender's balance | encrypted | that lender |
 | Total debt, total supplied, share of the pool in use | encrypted | nobody |
@@ -25,7 +26,7 @@ savings shares (D23). This does not mean the pool numbers cannot be inferred: se
 | Rate applying now | encrypted | a borrower or lender, once their account is touched |
 | Rate rules, limits, constants | public | everyone |
 | Which addresses have a vault or lend | public | everyone |
-| Time, sender and function of every call | public | everyone |
+| Time, sender and function of every call; tick phase and run count | public | everyone |
 | Price, market session, savings index | public | everyone |
 | Keeper fee (flat 0.02 cUSDC) and daily run counters | public | everyone |
 | Wrap and unwrap amounts | public | everyone |

@@ -105,7 +105,7 @@ export function buildReport() {
         borrower: "Never adds collateral or repays.",
       },
       vigil: {
-        rules: "Decided rules D1-D19, Balanced, lock trigger 20%, lock share 30%.",
+        rules: "Decided rules D1-D28, Balanced, lock trigger 20%, lock share 30%.",
         marketMakerSpreadPct: Number(BASE.spreadBps) / 100,
         savingsAprPct: 3.5,
       },

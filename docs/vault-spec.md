@@ -19,7 +19,7 @@ Every point is decided.
 | `lastSellAt` | euint64 | unix seconds |
 | `borrowAcc`, `lenderAcc`, snapshots | euint64 | bps-seconds |
 
-Constants: `LT = 7000`, `MAX_SELL = 500`, `EMERGENCY_HF = 10500`,
+Constants: `HISTORY_SIZE = 288`, `LT = 7000`, `MAX_SELL = 500`, `EMERGENCY_HF = 10500`,
 `DIV = 10000 * 31536000 = 315_360_000_000`,
 `cooldown = demoMode ? 120 : 1800`, `SPREAD = 50` (the market maker buys at
 oracle price minus 50 bps), `MAX_PLAN_AGE = 120` s, `MAX_PLAN_DRIFT = 200` bps,
@@ -40,6 +40,7 @@ Lock trigger `{11000, 12000, 13000}` (price multiple in bps), lock share
 Position: `open`, `stock`, `debt`, `savingsShares`, `anchorPrice`, `lastSellAt`,
 `borrowSnap`, `version`, `phase`, the plan (4.1), three choices, `lastAction`, `lastTick`.
 Lender: `balance`, `lenderSnap`.
+Per account: `lastMoved` (euint64, 5.1). Per position: `history` and `runCount` (5.1).
 Pool: `totalDebt`, `totalSupplied`, `reserveFund`, `keeperFund`, `poolShares`
 (all pool cash, held in the savings ledger), `borrowApr`, `lenderApr`,
 `borrowAcc`, `lenderAcc`, `lastCheckpoint` (public).
@@ -68,6 +69,8 @@ Never add two user-controlled encrypted amounts before range-checking them
   calls do not show what was done.
 - After any token transfer use the **returned** amount. A short balance moves 0.
 - A refused amount becomes 0; the transaction succeeds.
+- Every owner and lender call that moves an amount stores what moved in
+  `lastMoved` (5.1), also when it is 0.
 - Every new position handle: `allowThis` plus `allow(owner)`; lender balances the
   same for the lender.
 - Pause blocks only `borrow` and `supply`.
@@ -132,8 +135,9 @@ lenderApr = select(b2,  700, select(b1, 450, 325))
 **Savings ledger.** `value = floor(shares * I / 1e9)`. Adding amount `a` credits
 `floor(a * 1e9 / I)` shares. Removing amount `a` burns
 `select(a == value, shares, ceil(a * 1e9 / I))`, so a full withdrawal leaves no
-dust. `TBillLedger` is not written yet; it needs exactly this interface, an index
-that compounds, and real funds behind the yield: deployment pre-funds it.
+dust. `TBillLedger` holds these shares. It accepts at most `capShares` (a deposit
+beyond that moves 0, so use the returned amount), and its index compounds only as
+far as the pre-funded yield covers: deployment funds it.
 
 **Pool cash** = `floor(poolShares * I / 1e9)`.
 
@@ -215,7 +219,7 @@ the current debt, so running it again only pays what is still needed.
 | Anyone, testnet only | Expire plans by switching the demo price or session | `demoMode` only; mainnet cannot |
 | Anyone | Use up the daily keeper limits | Ticks still run, unpaid |
 | The market | A move over 200 bps within 120 s expires the plan | The next tick plans on the new price. In a very fast market a plan can expire more than once |
-| The market maker | Pays 0 if it lacks cUSDC while the shares still move | Deployment keeps it funded, and it accepts calls only from the vault |
+| The market maker | If it lacks cUSDC it pays 0 and returns the shares, so nothing is sold | Deployment keeps it funded, and it accepts calls only from the vault |
 
 A repay that leaves the vault just below the guard does not shrink the planned
 sale. It stays at or below the plan and never takes more than clears the debt.
@@ -225,6 +229,8 @@ sale. It stays at or below the plan and never takes more than clears the debt.
 Visible: which positions are ticked, the time and sender of every phase, the
 public price, flags and session, whether a plan was completed or expired, and
 owner calls (visible anyway).
+
+The views of 5.1 add nothing to this: they restate call times and phases.
 
 Not visible: anything about the position. To keep it that way:
 
@@ -318,8 +324,9 @@ lockOk  = pos.version == plan.version && price >= plan.price      // public
 lock    = lockOk ? select(safe, min(lockAmount, p.stock), 0) : 0
 amount  = select(safe, lock, sell)
 
-moved  = cTSLAB transfer of amount to the market
-paid   = market pays floor(moved * net / 100)
+(moved, paid) = market.sell(amount)                              // shares kept, cUSDC paid =
+                                                                  // floor(moved * net / 100); both 0
+                                                                  // if the market cannot pay
 repaid = select(safe, 0, min(paid, p.debt))
 p.stock -= moved
 p.debt  -= repaid;  totalDebt -= repaid;  repaid goes to poolShares
@@ -351,6 +358,7 @@ p.lastAction = select(sold,          select(stillUncapped, 5, 4),
                select(paidSinceCode, select(safeDef, strict ? 3 : 2, 2),
                select(locked,        1, 0))))
 paidSinceCode = false
+history[runCount % HISTORY_SIZE] = (block.timestamp, p.lastAction); runCount += 1
 
 // keeper pay (D24)
 day      = block.timestamp / 86400                                // UTC, public counters
@@ -443,6 +451,11 @@ never makes an owner, lender or pool call fail.
   `tickDefend` or after 121 s; never changes what a pending sale does.
 - Keeper fee: once per completed tick, 0.02; 251st run of one address and 2501st
   run of the day unpaid; empty fund pays 0 and the tick still completes.
+
+- Views (5.1): after a refused call `lastMoved` decrypts to 0 for the caller and
+  cannot be decrypted by anyone else; a stranger cannot decrypt a history entry;
+  the ring overwrites the oldest entry at run 289; `layer1Pending` is true only
+  between `tickAccrue` and `tickDefend` of a fresh plan.
 
 `sim/test/phases.test.ts` holds the plaintext versions of the sale, lock, expiry,
 code and withdrawal cases, and `sim/test/savings.test.ts` those of
@@ -565,6 +578,48 @@ there is nothing left to dodge.
 Outside a tick an owner may lower the caution, withdraw and raise it again. That is
 their choice to make: the next tick then sells shares where it would have used
 savings.
+
+### 5.1 What the website reads
+
+**Amount moved.** `lastMoved[account]` is the handle of what the account's last
+`deposit`, `borrow`, `repay`, `withdrawStock`, `withdrawSavings`, `supply` or
+`withdrawSupply` actually moved (cTSLAB units for the two stock calls, micro-USD
+otherwise). `allowThis` plus `allow(account)`. A refused call stores 0, so the
+UI can say "nothing moved" without comparing balances. Every such call writes it,
+whatever the amount. Store the handle that came out of the transfer or `select`;
+never pick a different handle, or skip the write, because of an encrypted value.
+
+**History.** Each completed run (P4b) writes `(timestamp, lastAction handle)` to a
+ring of `HISTORY_SIZE = 288` entries per position (one day of 5 minute ticks) and
+adds 1 to `runCount`. Each handle stays allowed to the owner. A run that stops at
+P1 on an invalid price, or a plan that expires, writes nothing. No new FHE
+operation is needed.
+
+**Views.**
+
+| View | Returns |
+|---|---|
+| `phaseOf(user)` | `phase` |
+| `planStartedAt(user)` | `plan.startedAt`; meaningful while `phase != 0` |
+| `layer1Pending(user)` | `phase == 1 && !planIsStale`: `withdrawSavings` would pay 0 (D27) |
+| `planStale(user)` | `phase != 0 && planIsStale` |
+| `runCount(user)`, `historyAt(user, i)` | total runs; `(at, codeHandle)`, `i = 0` newest, `i < min(runCount, 288)` |
+| `lastMoved(account)` | handle |
+| `positionOf(user)` | `open`, `lastTick` and the handles of stock, debt, savings shares, anchor, the three choices, `lastSellAt`, `lastAction` |
+| `lenderOf(account)` | balance handle |
+| `currentRates()` | the two rate handles; readable only after the account was touched |
+| `paused()` | pause flag |
+
+Views return handles, never clear amounts; only an allowed account can decrypt
+one. The rest the UI needs is already public elsewhere: price and flags
+(`priceSource.peek`, `activeOverride`), session (the calendar, `forcedSession`),
+the savings index (`ledger.index`), and the `Ticked` events.
+
+**What an observer learns from these views: the times of calls, and nothing about
+amounts.** `phase`, plan start and "layer 1 pending" follow from the calls and the
+public price; the run count and timestamps follow from the `Ticked` events. The
+handles are ciphertext references that change on every call or run whether or not
+anything happened.
 
 ### supply(encAmount)
 

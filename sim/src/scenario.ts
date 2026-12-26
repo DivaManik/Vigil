@@ -14,7 +14,7 @@ export const TYPICAL_PENALTY_BPS = 1_000n;
 export const TYPICAL_CLOSE_FACTOR_BPS = 5_000n;
 
 export interface ScenarioConfig {
-  /** "decided": D1-D19. "v3": spec v3 as written, for comparison only. */
+  /** "decided": D1-D28. "v3": spec v3 as written, for comparison only. */
   ruleSet: "decided" | "v3";
   shares: bigint;
   startLtvBps: bigint;
