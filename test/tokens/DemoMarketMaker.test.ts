@@ -3,6 +3,8 @@ import { describe, it } from 'node:test';
 
 import { setup } from './fixtures.js';
 
+type Handle = `0x${string}`;
+
 const PRICE = 40_000n; // $400.00
 const NET = 39_800n; // minus 50 bps
 const TEN_SHARES = 10_000_000n;
@@ -17,8 +19,8 @@ async function deployMarket(funding = 1_000_000_000_000n) {
   await vault.write.approve([stock.address, market.address]);
   await giveStock(vault.address, 100_000_000n);
   if (funding > 0n) await giveMoney(market.address, funding);
-  const sold = async () => env.read(await vault.read.lastSold());
-  const paid = async () => env.read(await vault.read.lastPaid());
+  const sold = async () => env.read((await vault.read.lastSold()) as Handle);
+  const paid = async () => env.read((await vault.read.lastPaid()) as Handle);
   return { ...env, source, market, sold, paid };
 }
 
@@ -36,10 +38,45 @@ void describe('DemoMarketMaker', () => {
     assert.equal((await emitters(hash)).includes(market.address.toLowerCase()), false);
   });
 
-  void it('rounds the payment down', async () => {
-    const env = await deployMarket();
-    await env.vault.write.sell([env.market.address, 1_234_567n]);
-    assert.equal(await env.paid(), (1_234_567n * NET) / 100n);
+  // The quote is a multiply and shift: never above floor(sold * net / 100), and short of it by at most
+  // 1 + exact / 900,000,000 micro-USD.
+  void it('rounds the payment against the seller, within the stated bound', async () => {
+    const env = await deployMarket(10n ** 16n);
+    await env.giveStock(env.vault.address, 40_000_000_000n);
+    for (const [price, amount] of [
+      [40_000n, 1_234_567n],
+      [40_001n, 1n],
+      [33_333n, 7n],
+      [33_333n, 1_234_567_891n],
+      [101n, 9_999_999_999n],
+      [1_234_567n, 8_765_432_109n],
+      [10_000_000n, 9_999_999_999n],
+    ] as const) {
+      await env.source.write.set([price, true, true]);
+      const exact = (amount * ((price * 9950n) / 10_000n)) / 100n;
+      await env.vault.write.sell([env.market.address, amount]);
+      const paid = await env.paid();
+      assert.equal(await env.sold(), paid === 0n ? 0n : amount);
+      assert.ok(paid <= exact, `price ${price} amount ${amount}: paid ${paid} above ${exact}`);
+      assert.ok(exact - paid <= 1n + exact / 900_000_000n, `price ${price} amount ${amount}: ${exact - paid} short`);
+    }
+  });
+
+  void it('buys at most 1e10 units in one sale', async () => {
+    const env = await deployMarket(10n ** 16n);
+    await env.giveStock(env.vault.address, 20_000_000_000n);
+    await env.vault.write.sell([env.market.address, 15_000_000_000n]);
+    assert.equal(await env.sold(), 10_000_000_000n);
+    assert.equal(await env.paid(), (10_000_000_000n * NET) / 100n);
+  });
+
+  void it('buys nothing at a net price above 1e7 cents', async () => {
+    const env = await deployMarket(10n ** 16n);
+    await env.source.write.set([10_100_000n, true, true]);
+    await env.vault.write.sell([env.market.address, TEN_SHARES]);
+    assert.equal(await env.sold(), 0n);
+    assert.equal(await env.paid(), 0n);
+    assert.equal(await env.stockOf(env.vault.address), 100_000_000n);
   });
 
   for (const [name, funding] of [

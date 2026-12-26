@@ -17,8 +17,18 @@ import {IPriceSource} from "./interfaces/IPriceSource.sol";
 /// moved nothing. Which of the two happened stays encrypted.
 ///
 /// The stock it buys stays here: there is no resale or sweep.
+///
+/// The quote uses no encrypted division (D33): it is (sold * factor) >> shift, both public. It rounds
+/// against the seller: never above floor(sold * net / 100), and short of it by at most
+/// 1 + floor(sold * net / 100) / 900,000,000 micro-USD. That holds under two limits enforced here:
+/// at most 1e10 units a sale, and nothing bought at a net price above 1e7 cents.
 contract DemoMarketMaker is IDemoMarketMaker, ZamaMultiChainConfig {
     uint16 private constant BPS = 10_000;
+    /// @dev Largest amount bought in one sale, the vault's limit on a position's stock.
+    uint64 private constant MAX_SALE = 1e10;
+    uint64 private constant MAX_NET_CENTS = 1e7;
+    /// @dev Keeps MAX_SALE * factor below 2^64.
+    uint256 private constant MAX_FACTOR = 1_800_000_000;
 
     address public immutable deployer;
     IERC7984 public immutable stock;
@@ -72,13 +82,14 @@ contract DemoMarketMaker is IDemoMarketMaker, ZamaMultiChainConfig {
         if (!FHE.isSenderAllowed(amount)) revert UnauthorizedAmount();
         uint64 net = netPriceCents();
 
-        // The largest amount whose value still fits in 64 bits; nothing without a price.
-        euint64 asked = FHE.min(amount, net == 0 ? 0 : type(uint64).max / net);
+        if (net > MAX_NET_CENTS) net = 0;
+        euint64 asked = FHE.min(amount, net == 0 ? 0 : MAX_SALE);
         FHE.allowTransient(asked, address(stock));
         euint64 taken = stock.confidentialTransferFrom(msg.sender, address(this), asked);
 
         // units (1e-6 share) * cents / 100 = micro-USD
-        euint64 quote = FHE.div(FHE.mul(taken, net), 100);
+        (uint64 factor, uint8 shift) = _quoteFactor(net);
+        euint64 quote = FHE.shr(FHE.mul(taken, factor), shift);
         FHE.allowTransient(quote, address(money));
         paid = money.confidentialTransfer(msg.sender, quote);
 
@@ -90,5 +101,13 @@ contract DemoMarketMaker is IDemoMarketMaker, ZamaMultiChainConfig {
 
         FHE.allowTransient(sold, msg.sender);
         FHE.allowTransient(paid, msg.sender);
+    }
+
+    /// @dev factor = floor(net * 2^shift / 100) with the largest shift that keeps it at MAX_FACTOR or
+    /// below, so for a non zero net it is at least 9e8: the source of the error bound above.
+    function _quoteFactor(uint64 net) private pure returns (uint64 factor, uint8 shift) {
+        if (net == 0) return (0, 0);
+        while ((uint256(net) << (shift + 1)) / 100 <= MAX_FACTOR) ++shift;
+        factor = uint64((uint256(net) << shift) / 100);
     }
 }
