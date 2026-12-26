@@ -1,11 +1,11 @@
 // Runs the keeper until SIGINT or SIGTERM. Configuration: see README.md.
-import { createPublicClient, createWalletClient, defineChain, http } from "viem";
-import { privateKeyToAccount } from "viem/accounts";
-import { readConfig } from "./config.ts";
-import { newState, runCycle, safeMessage } from "./cycle.ts";
-import { loop } from "./loop.ts";
-import { writeStatus } from "./status.ts";
-import { viemChain } from "./viem-chain.ts";
+import { createPublicClient, createWalletClient, defineChain, http } from 'viem';
+import { privateKeyToAccount } from 'viem/accounts';
+import { readConfig } from './config.ts';
+import { newState, runCycle, safeMessage } from './cycle.ts';
+import { loop } from './loop.ts';
+import { writeStatus } from './status.ts';
+import { viemChain } from './viem-chain.ts';
 
 const config = readConfig(process.env);
 const account = privateKeyToAccount(config.privateKey);
@@ -14,7 +14,7 @@ const id = await createPublicClient({ transport }).getChainId();
 const network = defineChain({
   id,
   name: `chain ${id}`,
-  nativeCurrency: { name: "native", symbol: "native", decimals: 18 },
+  nativeCurrency: { name: 'native', symbol: 'native', decimals: 18 },
   rpcUrls: { default: { http: [config.rpcUrl] } },
 });
 const client = createPublicClient({ chain: network, transport, pollingInterval: 1_000 });
@@ -24,7 +24,7 @@ const state = newState(config.fromBlock);
 
 const stop = new AbortController();
 const stopped = () => stop.signal.aborted;
-for (const signal of ["SIGINT", "SIGTERM"] as const) {
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.on(signal, () => {
     // The first signal lets the transaction in flight finish; a second one ends at once.
     if (stopped()) process.exit(1);

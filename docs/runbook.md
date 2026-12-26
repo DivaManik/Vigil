@@ -1,7 +1,7 @@
 # Runbook
 
-**Status, 2026-12-26.** The vault, the keeper and the deploy scripts do not exist
-yet. Only commands whose script is in the repository are written out. Everything
+**Status, 2026-12-26.** The keeper is built; the vault is being built and there are no
+deploy scripts yet. Only commands whose script is in the repository are written out. Everything
 else is marked **TO DO**.
 
 ## Commands that exist
@@ -16,16 +16,18 @@ else is marked **TO DO**.
 
 ## Run the keeper
 
-**TO DO: no keeper script.** The keeper is permissionless, so anyone can run it;
-on mainnet there are at least two independent operators. It must:
+`keeper/` (see its README). It has run against a stub vault on a local chain only. The
+keeper is permissionless, so anyone can run it; on mainnet there are at least two
+independent operators.
 
-- every 5 minutes, call `accrue` on the ledger, run all tick phases for every open vault, and `accrueLender`
-  for lenders in turn;
-- use a testnet-only key from the environment, never committed;
-- skip nothing because the fee is 0: after the keeper fund is empty it keeps
-  running (D28);
-- report last run, number of vaults and last error;
-- never decrypt anything and never call the relayer.
+```
+cd keeper
+KEEPER_PRIVATE_KEY=... RPC_URL=... VAULT_ADDRESS=... FROM_BLOCK=... node src/main.ts
+```
+
+Every 5 minutes it calls `accrue` on the ledger, runs the five tick steps for every vault
+and `accrueLender` for lenders in turn. It keeps running when the fee is 0 (D28). Use a
+testnet-only key from the environment, never committed.
 
 ## Pause
 
@@ -62,7 +64,9 @@ If the calendar says closed on a trading day: no sales and no borrowing. Outside
 
 ## A tick is stuck
 
-**TO DO: the phase calls are planned, not built.**
+The steps are `tickAccrue`, `tickDefend`, `tickLockPlan`, `tickSell`, `tickFinish`. The
+keeper continues an unfinished one by itself.
+**TO DO: the vault is not finished.**
 
 | Symptom | Cause | What to do |
 |---|---|---|

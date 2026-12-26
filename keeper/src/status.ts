@@ -1,4 +1,4 @@
-import { renameSync, writeFileSync } from "node:fs";
+import { renameSync, writeFileSync } from 'node:fs';
 
 /** Replaces the file in one move, so a reader never sees half of it. */
 export function writeStatus(file: string, status: object): void {

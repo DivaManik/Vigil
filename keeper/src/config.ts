@@ -1,5 +1,5 @@
 // Everything comes from the environment. The key is never written or repeated anywhere.
-import type { Address } from "./chain.ts";
+import type { Address } from './chain.ts';
 
 export interface Config {
   privateKey: `0x${string}`;
@@ -26,13 +26,13 @@ export function readConfig(env: Record<string, string | undefined>): Config {
     return value;
   };
   return {
-    privateKey: need("KEEPER_PRIVATE_KEY", /^0x[0-9a-fA-F]{64}$/) as `0x${string}`,
-    rpcUrl: need("RPC_URL", /^https?:\/\/\S+$/),
-    vault: need("VAULT_ADDRESS", /^0x[0-9a-fA-F]{40}$/) as Address,
-    fromBlock: BigInt(need("FROM_BLOCK", /^\d+$/)),
-    intervalMs: whole("INTERVAL_SECONDS", 300) * 1000,
-    logRange: BigInt(whole("LOG_RANGE", 5000)),
-    lendersPerCycle: whole("LENDERS_PER_CYCLE", 5),
-    statusFile: env.STATUS_FILE || "status.json",
+    privateKey: need('KEEPER_PRIVATE_KEY', /^0x[0-9a-fA-F]{64}$/) as `0x${string}`,
+    rpcUrl: need('RPC_URL', /^https?:\/\/\S+$/),
+    vault: need('VAULT_ADDRESS', /^0x[0-9a-fA-F]{40}$/) as Address,
+    fromBlock: BigInt(need('FROM_BLOCK', /^\d+$/)),
+    intervalMs: whole('INTERVAL_SECONDS', 300) * 1000,
+    logRange: BigInt(whole('LOG_RANGE', 5000)),
+    lendersPerCycle: whole('LENDERS_PER_CYCLE', 5),
+    statusFile: env.STATUS_FILE || 'status.json',
   };
 }

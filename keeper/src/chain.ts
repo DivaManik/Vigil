@@ -1,7 +1,7 @@
 // What the keeper needs from a chain. It reads public views only and sends calls that take no secret:
 // nothing is decrypted and no relayer is used.
 export type Address = `0x${string}`;
-export type Step = "tickAccrue" | "tickDefend" | "tickLockPlan" | "tickSell" | "tickFinish";
+export type Step = 'tickAccrue' | 'tickDefend' | 'tickLockPlan' | 'tickSell' | 'tickFinish';
 
 export interface Position {
   /** 0 idle, 1 accrued, 2 defended, 3 lock planned, 4 sold and not finished. */

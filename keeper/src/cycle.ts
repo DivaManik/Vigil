@@ -1,6 +1,6 @@
 // One pass: find new vaults and lenders, move the ledger index, tick every vault, book some lenders.
-import type { Address, Chain } from "./chain.ts";
-import { tickPosition } from "./tick.ts";
+import type { Address, Chain } from './chain.ts';
+import { tickPosition } from './tick.ts';
 
 /** Blocks looked at again each time, in case the chain reorganised. */
 const OVERLAP = 20n;
@@ -34,8 +34,8 @@ export function newState(fromBlock: bigint): State {
 /** First line of an error, without URLs: an RPC address may carry a key. */
 export function safeMessage(error: unknown): string {
   const e = error as { shortMessage?: string; message?: string };
-  const line = (e?.shortMessage ?? e?.message ?? String(error)).split("\n")[0]!;
-  return line.replace(/\b(?:https?|wss?):\/\/\S+/g, "<url>").slice(0, 300);
+  const line = (e?.shortMessage ?? e?.message ?? String(error)).split('\n')[0]!;
+  return line.replace(/\b(?:https?|wss?):\/\/\S+/g, '<url>').slice(0, 300);
 }
 
 /** Reads events up to the head, halving the block range each time the RPC refuses it. */
@@ -78,15 +78,15 @@ export async function runCycle(
     }
   };
 
-  await attempt("events", () => discover(chain, state, options.logRange, stopped));
-  await attempt("ledger", async () => {
+  await attempt('events', () => discover(chain, state, options.logRange, stopped));
+  await attempt('ledger', async () => {
     if (await chain.ledgerDue()) await chain.accrueLedger();
   });
   for (const user of state.positions) {
     await attempt(`tick ${user}`, async () => {
       const outcome = await tickPosition(chain, user, stopped);
-      if (outcome === "completed") result.completed++;
-      if (outcome === "skipped") result.skipped++;
+      if (outcome === 'completed') result.completed++;
+      if (outcome === 'skipped') result.skipped++;
     });
   }
   const lenders = [...state.lenders];

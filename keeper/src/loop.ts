@@ -10,11 +10,11 @@ export async function loop(work: () => Promise<void>, intervalMs: number, signal
     await new Promise<void>((resolve) => {
       const done = () => {
         clearTimeout(timer);
-        signal.removeEventListener("abort", done);
+        signal.removeEventListener('abort', done);
         resolve();
       };
       const timer = setTimeout(done, Math.max(0, intervalMs - (Date.now() - started)));
-      signal.addEventListener("abort", done, { once: true });
+      signal.addEventListener('abort', done, { once: true });
     });
   }
 }
