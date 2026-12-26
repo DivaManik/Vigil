@@ -1,0 +1,13 @@
+{
+  "name": "vigil-keeper",
+  "private": true,
+  "type": "module",
+  "license": "BSD-3-Clause-Clear",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "start": "node src/main.ts",
+    "test": "node --test \"test/*.test.ts\"",
+    "test:chain": "hardhat test nodejs"
+  },
+  "dependencies": { "viem": "2.58.15" }
+}
