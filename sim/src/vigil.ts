@@ -265,9 +265,22 @@ function netPrice(priceCents: bigint, rules: Rules): bigint {
   return (priceCents * (BPS - rules.spreadBps)) / BPS;
 }
 
-/** What the market maker pays for `shares`. DemoMarketMaker divides exactly (euint128), rounding down. */
-function proceeds(shares: bigint, priceCents: bigint, rules: Rules): bigint {
-  return valueOf(shares, netPrice(priceCents, rules));
+/** DemoMarketMaker's limits and the largest factor of its quote. */
+const MARKET_MAX_SALE = 10_000_000_000n;
+const MARKET_MAX_NET_CENTS = 10_000_000n;
+const MARKET_MAX_FACTOR = 1_800_000_000n;
+
+/**
+ * What DemoMarketMaker.sell keeps and pays: (sold * factor) >> shift, never above floor(sold * net / 100)
+ * and short of it by at most 1 + that / 900,000,000. A quote of 0 keeps no shares.
+ */
+export function saleQuote(amount: bigint, netCents: bigint): { sold: bigint; paid: bigint } {
+  if (netCents === 0n || netCents > MARKET_MAX_NET_CENTS) return { sold: 0n, paid: 0n };
+  const taken = min(amount, MARKET_MAX_SALE);
+  let shift = 0n;
+  while ((netCents << (shift + 1n)) / 100n <= MARKET_MAX_FACTOR) shift++;
+  const paid = u64(taken * ((netCents << shift) / 100n)) >> shift;
+  return { sold: paid > 0n ? taken : 0n, paid };
 }
 
 /**
@@ -449,8 +462,10 @@ export function settleTick(v: Vault, plan: Plan, market: Market, rules: Rules): 
     const allowed = uncapped ? v.stock : cooled ? fivePercent(v.stock) : 0n;
     event.sold = min(min(plan.sellAmount, allowed), sharesToClear(v.debt, netPrice(priceCents, rules)));
   }
+  const sale = saleQuote(event.sold, netPrice(priceCents, rules));
+  event.sold = sale.sold;
   if (event.sold > 0n) {
-    const got = proceeds(event.sold, priceCents, rules);
+    const got = sale.paid;
     const repaid = min(got, v.debt);
     v.stock -= event.sold;
     v.debt -= repaid;
@@ -460,10 +475,11 @@ export function settleTick(v: Vault, plan: Plan, market: Market, rules: Rules): 
 
   // The lock is cancelled by any owner call, and by a price below the one it was sized at.
   if (safe && plan.version === v.version && priceCents >= plan.priceCents) {
-    event.locked = min(plan.lockAmount, v.stock);
+    const quote = saleQuote(min(plan.lockAmount, v.stock), netPrice(priceCents, rules));
+    event.locked = quote.sold;
     if (event.locked > 0n) {
       v.stock -= event.locked;
-      intoSavings(v, proceeds(event.locked, priceCents, rules), market);
+      intoSavings(v, quote.paid, market);
       v.anchorPriceCents = priceCents;
     }
   }

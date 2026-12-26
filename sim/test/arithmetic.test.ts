@@ -15,6 +15,7 @@ import {
   ledgerIndex,
   maxBorrow,
   openVault,
+  saleQuote,
   planTick,
   savingsValue,
   settleTick,
@@ -206,5 +207,27 @@ describe("room under capShares (D33)", () => {
     assert.ok(v.debt > 1_000_000n);
     assert.equal(plan.lockAmount, 0n);
     assert.ok(borrow(v, 1_000_000n, market) > 0n);
+  });
+});
+
+describe("the buyer's quote is DemoMarketMaker's (D33)", () => {
+  it("takes at most 1e10 units, nothing above 1e7 cents, and nothing it would pay 0 for", () => {
+    assert.deepEqual(saleQuote(20_000_000_000n, 100n), { sold: 10_000_000_000n, paid: 10_000_000_000n });
+    assert.deepEqual(saleQuote(1_000n, 10_000_001n), { sold: 0n, paid: 0n });
+    assert.deepEqual(saleQuote(1_000n, 0n), { sold: 0n, paid: 0n });
+    assert.deepEqual(saleQuote(1n, 99n), { sold: 0n, paid: 0n });
+  });
+
+  it("is a multiplier and right shift, never above the exact quote and short by the stated bound", () => {
+    // net 29_999: the largest shift with floor(net * 2^s / 100) <= 1.8e9 is 22.
+    const factor = (29_999n << 22n) / 100n;
+    assert.equal(saleQuote(9_999_999_999n, 29_999n).paid, (9_999_999_999n * factor) >> 22n);
+    for (let i = 1n; i <= 3_000n; i++) {
+      const net = (i * 3_331n) % 10_000_000n + 1n;
+      const sold = (i * 3_333_337n) % 10_000_000_000n + 1n;
+      const exact = (sold * net) / 100n;
+      const { paid } = saleQuote(sold, net);
+      assert.ok(paid <= exact && exact - paid <= 1n + exact / 900_000_000n, `${sold} at ${net}`);
+    }
   });
 });

@@ -143,6 +143,10 @@ moved, so `yieldOwed` is updated in every transaction.
 **Three transactions (D33): FAIL.** `tickSettle` reverts with
 `HCUTransactionDepthLimitExceeded`.
 
+The `market.sell` inside these figures predates commit `69e4b99` (multiply and shift in
+the buyer's quote): one sale alone is now total 2,641,224 and depth 1,666,032, against
+3,322,224 and 2,347,032 before. The tick figures were not measured again.
+
 **Splits that fit**, with the sale and the vault's stock and debt update in one
 transaction, as spec 4.4 requires:
 

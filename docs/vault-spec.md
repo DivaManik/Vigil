@@ -65,6 +65,8 @@ shiftFor(n, d) = largest s <= 62 with ceil(n * 2^s / d) <= 2^20
 L     = min(floor(index * 2^19 / 1e9), 2^20 - 1)     // index = ledger.index(), below 2.0
 L_up  = min(ceil(index * 2^19 / 1e9), 2^20)
 R_up  = ceil(2^38 / L)          R_down = floor(2^38 / L_up)       // both <= 2^19
+m     = the largest shift with floor(net * 2^m / 100) <= 1.8e9    // the buyer's quote, net in cents
+quote(sold) = (sold * floor(net * 2^m / 100)) >> m                // DemoMarketMaker.sell, down
 
 value(shares)  = (shares * L) >> 19                                        // down
 credit(amount) = (amount * R_down) >> 19                                   // down
@@ -87,6 +89,7 @@ or the default. Stored values that can **grow** past an input limit are capped:
 | Product | Bound |
 |---|---|
 | `stock * (price * 70)` | 1e10 * 7e8 = 7.0e18 |
+| `sold * floor(net * 2^m / 100)` (in the market maker) | 1e10 * 1.8e9 = 1.8e19 |
 | `debt * HF` (HF <= 23000) | 2^44 * 23000 = 4.1e17 |
 | `anchor * {11000, 12000, 13000}` | 1.3e11 |
 | `stock * floor((price*70 << 15) / T)` | 1e10 * 1.35e9 = 1.35e19 |
@@ -121,7 +124,7 @@ is below 1.4e19. From the 1e14 borrow cap at 12% a year that takes about 98 year
 | shares that clear a debt | up, under about 2 ppm plus 1 unit |
 | 5% cap | down, never above 5% |
 | lock: wanted, headroom, room | down (sells less) |
-| sale proceeds | down, under 1 unit (the market maker divides exactly) |
+| sale proceeds | down, at most `1 + q / 900,000,000` units, `q = floor(sold * net / 100)` |
 | 50% and 80% tests, health tests | exact |
 
 T-20 runs each product at its limit: `sim/test/arithmetic.test.ts` does so in the
@@ -456,9 +459,9 @@ lockOk  = pos.version == plan.version && price >= plan.price      // public
 lock    = lockOk ? select(safe, min(lockAmount, p.stock), 0) : 0
 amount  = select(safe, lock, sell)
 
-(moved, paid) = market.sell(amount)                              // shares kept, cUSDC paid =
-                                                                  // floor(moved * net / 100); both 0
-                                                                  // if the market cannot pay
+(moved, paid) = market.sell(amount)                              // shares kept, cUSDC paid = quote(moved);
+                                                                  // both 0 if the market cannot pay, the
+                                                                  // quote is 0, net is 0 or net > 1e7
 repaid = select(safe, 0, min(paid, p.debt))
 p.stock -= moved
 p.debt  -= repaid;  totalDebt -= repaid;  poolShares += min(credit(repaid), room)
@@ -474,6 +477,10 @@ store sold, locked, stillUncapped; public: sellPrice = price, sellOpen = calenda
                                           sellConfirmed = confirmed
 phase = 4
 ```
+
+The buyer takes at most 1e10 units a sale, the most a vault holds. Its quote can
+fall short of the exact product by the amount in 1.1, so "clears" can leave up to
+that much debt (at most about $0.02 on $10M), which stays owed.
 
 `sell` can be below the plan and never above it. The lock needs a price at or
 above the planned one so that the health limit computed in P3 still holds.
