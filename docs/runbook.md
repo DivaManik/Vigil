@@ -19,7 +19,7 @@ else is marked **TO DO**.
 **TO DO: no keeper script.** The keeper is permissionless, so anyone can run it;
 on mainnet there are at least two independent operators. It must:
 
-- every 5 minutes, run all tick phases for every open vault, and `accrueLender`
+- every 5 minutes, call `accrue` on the ledger, run all tick phases for every open vault, and `accrueLender`
   for lenders in turn;
 - use a testnet-only key from the environment, never committed;
 - skip nothing because the fee is 0: after the keeper fund is empty it keeps
@@ -57,7 +57,7 @@ If the calendar says closed on a trading day: no sales and no borrowing. Outside
 | Keeper transactions fail | tBNB of the keeper wallet | Top it up (faucet on testnet). **TO DO: balance alarm** |
 | Keeper is paid 0 | Daily limit reached, or keeper fund empty (cannot be read; use the estimate in `testnet-run.json`) | Testnet: `seedKeeperFund`. **TO DO: vault and script.** Ticks continue either way |
 | Sales move nothing | Market maker's cUSDC (cannot be read by others) | Send or wrap cUSDC to the market maker. **TO DO: script** |
-| Savings stop earning, and the pool starts to fall short of its lender tiers | `accruing()` on the ledger is false | Call `fund` on the ledger with more underlying. **TO DO: script** |
+| Savings stop earning; lenders get 0 / 2.75 / 7% (D34) | `accruing()` on the ledger is false | Call `fund` on the ledger with more underlying. **TO DO: script** |
 | Lender or borrower gets less than asked, or 0 | Pool cash, ledger share cap, or a limit | Wait for repayments; cash cannot be read by anyone |
 
 ## A tick is stuck

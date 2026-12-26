@@ -1,6 +1,6 @@
 // Plaintext model of the pool in spec 6.7 with the arithmetic of D33: no FHE, no tokens.
 // The vault holds the cUSDC. Savings and idle pool cash are shares of the ledger index kept inside the
-// vault; the ledger only publishes the index and holds the pre-funded yield.
+// vault. The ledger publishes the index and, in accrue(), sends the vault the yield of capShares shares.
 import {
   BPS,
   ACC_UNIT_DOWN,
@@ -9,6 +9,7 @@ import {
   borrowInterest,
   ceilDiv,
   lenderInterest,
+  PAUSED_TIERS,
   splitInterest,
   tierIndex,
   type Comparison,
@@ -19,7 +20,8 @@ import { DEBT_CAP, INDEX_ONE, ledgerIndex, sharesForCredit, sharesForDebit, shar
 /** TBillLedger: 1.035^(1/31536000) in ray, 3.5% per 365 days compounded every second. */
 const RATE_PER_SECOND = 1_000_000_001_090_862_085_746_321_732n;
 const RAY = 10n ** 27n;
-/** Most shares the ledger is funded for; the funding sets how far the index may rise. */
+const INDEX_LIMIT = 2n * INDEX_ONE - 1n;
+/** Default capShares of the model. */
 export const LEDGER_CAP_SHARES = 100_000_000_000_000n;
 
 /** D24: keeper pay per completed run and the daily limits, in micro-USD. */
@@ -45,8 +47,15 @@ export interface PoolConfig {
    * "at-accrual": the rate in force at accrual time is applied to the whole interval (spec 6.6 as written).
    */
   timing: "accumulator" | "at-accrual";
-  /** Yield pre-funded in the ledger. Default: enough for the index to reach 2.0. */
+  /** Most shares the ledger pays yield for. */
+  capShares?: bigint;
+  /** Yield pre-funded at the start. Default: enough for the index to reach just under 2.0. */
   yieldFunding?: bigint;
+  /**
+   * Which lender tiers a span gets (D34). "since-checkpoint" (the rule): normal only if the index has not
+   * reached the ceiling seen at the start of the span. "now" and "at-refresh" are the counterexamples.
+   */
+  pauseRule?: "since-checkpoint" | "now" | "at-refresh";
 }
 
 interface Account {
@@ -60,23 +69,33 @@ interface Account {
 export class Pool {
   reserve = 0n;
   keeper = 0n;
+  readonly capShares: bigint;
   private now = 0n;
   private supplied = 0n;
   private debt = 0n;
   /** cUSDC the vault holds. */
   private held = 0n;
-  /** Yield the ledger owes the vault and has not paid yet. */
-  private owed = 0n;
-  private funding: bigint;
-  private ceiling: bigint;
-  private index = INDEX_ONE;
   /** Idle pool cash, in ledger shares (C10). */
   private poolShares = 0n;
   private savings = new Map<string, bigint>();
   private borrowApr: bigint;
-  private lenderApr: bigint;
+  /** The lender rate while the ledger accrues, and while it does not (D34). */
+  private lenderAprOn: bigint;
+  private lenderAprOff: bigint;
   private borrowAcc = 0n;
   private lenderAcc = 0n;
+  private checkpointAt = 0n;
+  /** The ledger's ceiling as seen at the last checkpoint. */
+  private lastCeiling: bigint;
+  private accruingAtRefresh: boolean;
+  // The ledger.
+  private index = INDEX_ONE;
+  private ceiling: bigint;
+  private baseRay = RAY;
+  private baseAt = 0n;
+  /** Yield on the shares that existed, up to the last checkpoint, and the index it was counted to. */
+  private earned = 0n;
+  private earnedTo = INDEX_ONE;
   private borrowers = new Map<string, Account>();
   private lenders = new Map<string, Account>();
   /** Runs counted toward the daily limits, per "day" and per "day address". */
@@ -86,33 +105,68 @@ export class Pool {
   constructor(config: PoolConfig) {
     this.config = config;
     this.borrowApr = BORROW_TIERS[0];
-    this.lenderApr = config.tiers[0];
-    this.funding = config.yieldFunding ?? LEDGER_CAP_SHARES;
-    this.ceiling = INDEX_ONE + (this.funding * INDEX_ONE) / LEDGER_CAP_SHARES;
+    this.lenderAprOn = config.tiers[0];
+    this.lenderAprOff = PAUSED_TIERS[0];
+    this.capShares = config.capShares ?? LEDGER_CAP_SHARES;
+    const full = (this.capShares * (INDEX_LIMIT - INDEX_ONE)) / INDEX_ONE;
+    this.ceiling = INDEX_ONE;
+    this.fund(config.yieldFunding ?? full);
+    this.lastCeiling = this.ceiling;
+    this.accruingAtRefresh = this.accruing();
   }
 
   advance(dt: bigint): void {
     this.now += dt;
-    this.borrowAcc += this.borrowApr * dt * ACC_UNIT_UP;
-    this.lenderAcc += this.lenderApr * dt * ACC_UNIT_DOWN;
-    // Share totals are constant between calls, so the yield of the interval is exact here.
-    const index = this.ledgerNow();
-    const step = ledgerIndex(index) - ledgerIndex(this.index);
-    let shares = this.poolShares;
-    for (const s of this.savings.values()) shares += s;
-    this.owed += (shares * step + (1n << 19n) - 1n) >> 19n;
+  }
+
+  /** Pre-funds the ledger. Not a vault call: the vault does not notice until its next checkpoint. */
+  fund(amount: bigint): void {
+    this.baseRay = this.indexRay();
+    this.baseAt = this.now;
+    const rise = (amount * INDEX_ONE) / this.capShares;
+    this.ceiling = min(this.ceiling + rise, INDEX_LIMIT);
+  }
+
+  pendingIndex(): bigint {
+    return this.indexRay() / (RAY / INDEX_ONE);
+  }
+
+  accruing(): boolean {
+    return this.pendingIndex() < this.ceiling;
+  }
+
+  /** Permissionless: raises the index and sends the vault the yield of capShares shares. */
+  accrueLedger(): void {
+    const index = this.pendingIndex();
+    const paid = this.due(index) - this.due(this.index);
+    this.held += paid;
     this.index = index;
   }
 
+  totalShares(): bigint {
+    let shares = this.poolShares;
+    for (const s of this.savings.values()) shares += s;
+    return shares;
+  }
+
+  /** capShares minus all shares: what money coming in may still be given. */
+  private room(): bigint {
+    const used = this.totalShares();
+    return used < this.capShares ? this.capShares - used : 0n;
+  }
+
   supply(who: string, amount: bigint): void {
+    this.accrueLedger();
     this.accrueLender(who);
-    this.account(this.lenders, who).principal += amount;
-    this.supplied += amount;
-    this.takeIn(amount);
+    const taken = amount <= this.room() ? amount : 0n;
+    this.account(this.lenders, who).principal += taken;
+    this.supplied += taken;
+    this.takeIn(taken);
     this.refresh();
   }
 
   withdraw(who: string, amount: bigint): void {
+    this.accrueLedger();
     this.accrueLender(who);
     const account = this.account(this.lenders, who);
     const paid = min(amount, account.principal, this.cash());
@@ -141,10 +195,16 @@ export class Pool {
     this.refresh();
   }
 
-  /** Money from a sale that goes to a borrower's savings. */
+  /**
+   * Money from a sale that goes to a borrower's savings. The keeper calls accrue() first: shares bought at
+   * an old index would also claim the yield of the time before them.
+   */
   save(who: string, amount: bigint): void {
+    this.accrueLedger();
+    this.checkpoint();
+    const shares = min(sharesForCredit(amount, this.index), this.room());
     this.held += amount;
-    this.savings.set(who, (this.savings.get(who) ?? 0n) + sharesForCredit(amount, this.index));
+    this.savings.set(who, (this.savings.get(who) ?? 0n) + shares);
   }
 
   /** Layer 1: savings repay debt. No token moves. */
@@ -160,24 +220,16 @@ export class Pool {
   }
 
   withdrawSavings(who: string, amount: bigint): void {
-    const paid = min(amount, this.savingsOf(who));
+    this.checkpoint();
+    const paid = min(amount, this.savingsOf(who), this.held);
     this.burnSavings(who, paid);
-    this.pull(paid);
     this.held -= paid;
   }
 
-  /** Takes the yield owed by the ledger, as far as its funding goes. Permissionless in the contract. */
-  harvest(): void {
-    const paid = min(this.owed, this.funding);
-    this.held += paid;
-    this.owed -= paid;
-    this.funding -= paid;
-  }
-
   accrueBorrower(who: string): void {
+    this.checkpoint();
     const account = this.account(this.borrowers, who);
-    const delta = this.delta(account, this.borrowAcc, this.borrowApr, ACC_UNIT_UP);
-    const interest = min(borrowInterest(account.principal, delta), DEBT_CAP - account.principal);
+    const interest = this.borrowerInterest(account, this.borrowAcc);
     account.principal += interest;
     this.debt += interest;
     const parts = splitInterest(interest);
@@ -188,22 +240,31 @@ export class Pool {
   }
 
   accrueLender(who: string): void {
+    this.checkpoint();
     const account = this.account(this.lenders, who);
-    const interest = lenderInterest(account.principal, this.delta(account, this.lenderAcc, this.lenderApr, ACC_UNIT_DOWN));
+    const delta = this.delta(account, this.lenderAcc, this.lenderApr(), ACC_UNIT_DOWN);
+    const interest = lenderInterest(account.principal, delta);
     account.principal += interest;
     this.supplied += interest;
     this.mark(account, this.lenderAcc);
     this.refresh();
   }
 
+  private borrowerInterest(account: Account, accumulator: bigint): bigint {
+    const delta = this.delta(account, accumulator, this.borrowApr, ACC_UNIT_UP);
+    return min(borrowInterest(account.principal, delta), DEBT_CAP - account.principal);
+  }
+
   /** Testnet only: a labelled demo seed. On mainnet the fund fills only from the 5% share. */
   seedKeeper(amount: bigint): void {
+    this.checkpoint();
     this.keeper += amount;
     this.takeIn(amount);
   }
 
   /** The limits count every completed run, because whether it was paid is secret in the contract. */
   payKeeper(who: string, day: bigint): bigint {
+    this.checkpoint();
     const total = this.runs.get(`${day}`) ?? 0n;
     const own = this.runs.get(`${day} ${who}`) ?? 0n;
     // A run past the address limit is not paid, so it does not use up the total.
@@ -235,50 +296,45 @@ export class Pool {
     return sharesValue(this.poolShares, this.index);
   }
 
-  /** Tokens the vault holds or can pull from the ledger today. */
-  private tokens(): bigint {
-    return this.held + min(this.owed, this.funding);
-  }
-
-  /** Tokens left after the idle pool cash and all savings. Negative = a claim has no token behind it. */
+  /**
+   * Tokens held, after the claims that are shares (idle pool cash and savings). Below 0 only by the
+   * truncation of a credit (under 2^-19).
+   */
   unbacked(): bigint {
     let claims = this.cash();
     for (const who of this.savings.keys()) claims += this.savingsOf(who);
-    return this.tokens() - claims;
+    return this.held - claims;
   }
 
   /**
-   * The unbooked buffer (D10): tokens held or pullable plus debts, minus lender balances, reserve, keeper
-   * fund and savings, including interest not yet accrued. Negative = insolvent.
+   * The unbooked buffer (D10): tokens held, or pullable with accrue(), plus debts, minus lender balances,
+   * reserve, keeper fund and savings, including interest not yet accrued. Of the ledger's yield only that
+   * on shares that existed counts, not the rest of capShares: the case of a vault at its cap. Negative =
+   * insolvent.
    */
   surplus(): bigint {
-    let assets = this.tokens();
-    for (const a of this.borrowers.values()) {
-      assets += a.principal + borrowInterest(a.principal, this.delta(a, this.borrowAcc, this.borrowApr, ACC_UNIT_UP));
-    }
+    const index = this.pendingIndex();
+    const acc = this.pending();
+    let assets = this.held - this.due(this.index) + this.earnedAt(index);
+    for (const a of this.borrowers.values()) assets += a.principal + this.borrowerInterest(a, acc.borrow);
     let owedOut = this.reserve + this.keeper;
     for (const a of this.lenders.values()) {
-      owedOut += a.principal + lenderInterest(a.principal, this.delta(a, this.lenderAcc, this.lenderApr, ACC_UNIT_DOWN));
+      owedOut += a.principal + lenderInterest(a.principal, this.delta(a, acc.lender, this.lenderApr(), ACC_UNIT_DOWN));
     }
-    for (const who of this.savings.keys()) owedOut += this.savingsOf(who);
+    for (const s of this.savings.values()) owedOut += sharesValue(s, index);
     return assets - owedOut;
   }
 
   private takeIn(amount: bigint): void {
     this.held += amount;
-    this.poolShares += sharesForCredit(amount, this.index);
+    // Money always arrives; at capShares it gets no new shares and stays in the pool unbooked.
+    this.poolShares += min(sharesForCredit(amount, this.index), this.room());
   }
 
   private payOut(amount: bigint): void {
     this.poolShares -= sharesForDebit(amount, this.cash(), this.poolShares, this.index);
-    this.pull(amount);
     this.held -= amount;
-  }
-
-  /** Harvests when the tokens held do not cover a payment. */
-  private pull(amount: bigint): void {
-    if (this.held < amount) this.harvest();
-    if (this.held < amount) throw new Error("the vault does not hold the tokens");
+    if (this.held < 0n) throw new Error("the vault does not hold the tokens");
   }
 
   private burnSavings(who: string, amount: bigint): void {
@@ -286,17 +342,60 @@ export class Pool {
     this.savings.set(who, shares - sharesForDebit(amount, this.savingsOf(who), shares, this.index));
   }
 
-  /** The ledger index at scale 1e9, compounded to now and stopped at the funded ceiling. */
-  private ledgerNow(): bigint {
-    let value = RAY;
-    let factor = RATE_PER_SECOND;
+  /** The ledger's checkpoint compounded to now, stopped at the funded ceiling. */
+  private indexRay(): bigint {
     const max = this.ceiling * (RAY / INDEX_ONE);
-    for (let t = this.now; t > 0n && value < max; t >>= 1n) {
+    let value = this.baseRay;
+    let factor = RATE_PER_SECOND;
+    for (let t = this.now - this.baseAt; t > 0n && value < max; t >>= 1n) {
       if (t & 1n) value = (value * factor) / RAY;
       factor = (factor * factor) / RAY;
       if (factor > max) factor = max;
     }
-    return (value < max ? value : max) / (RAY / INDEX_ONE);
+    return value < max ? value : max;
+  }
+
+  /** Paid to the vault in total once the index stands at `at`. */
+  private due(at: bigint): bigint {
+    return (this.capShares * (at - INDEX_ONE)) / INDEX_ONE;
+  }
+
+  /** Was the yield paid for the whole span since the last checkpoint (D34)? */
+  private yieldOn(): boolean {
+    switch (this.config.pauseRule ?? "since-checkpoint") {
+      case "since-checkpoint": return this.pendingIndex() < this.lastCeiling;
+      case "now": return this.accruing();
+      case "at-refresh": return this.accruingAtRefresh;
+    }
+  }
+
+  private lenderApr(): bigint {
+    return this.yieldOn() ? this.lenderAprOn : this.lenderAprOff;
+  }
+
+  private earnedAt(index: bigint): bigint {
+    return this.earned + (this.totalShares() * (index - this.earnedTo)) / INDEX_ONE;
+  }
+
+  /** The two accumulators as of now. */
+  private pending() {
+    const span = this.now - this.checkpointAt;
+    return {
+      borrow: this.borrowAcc + this.borrowApr * span * ACC_UNIT_UP,
+      lender: this.lenderAcc + this.lenderApr() * span * ACC_UNIT_DOWN,
+    };
+  }
+
+  /** First step of every state-changing call (D7). */
+  private checkpoint(): void {
+    const next = this.pending();
+    this.borrowAcc = next.borrow;
+    this.lenderAcc = next.lender;
+    this.checkpointAt = this.now;
+    const index = this.pendingIndex();
+    this.earned = this.earnedAt(index);
+    this.earnedTo = index;
+    this.lastCeiling = this.ceiling;
   }
 
   /** Accumulator growth to charge an account for the time since its last accrual. */
@@ -314,7 +413,9 @@ export class Pool {
   private refresh(): void {
     const i = tierIndex(this.debt, this.supplied, this.config.cmp);
     this.borrowApr = BORROW_TIERS[i];
-    this.lenderApr = this.config.tiers[i];
+    this.lenderAprOn = this.config.tiers[i];
+    this.lenderAprOff = PAUSED_TIERS[i];
+    this.accruingAtRefresh = this.accruing();
   }
 
   private account(map: Map<string, Account>, who: string): Account {

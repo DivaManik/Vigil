@@ -455,3 +455,23 @@ The numbers are in `docs/vault-spec.md` sections 1.1, 3 and 4.4.
 **Changes spec:** 6.2, 6.4, 6.6, 6.7.
 
 Since D33 layer 1 runs in `tickPlans`, so where D27 names `tickDefend`, read `tickPlans`.
+
+**Amended 2026-12-26, to the ledger as built** (`ITBillLedger`, commits 31e3708 and 5259714):
+- `accrue()` raises the index and sends the vault the matching cUSDC in the same call. The vault pulls nothing. It calls `accrue()` first in `supply` and `withdrawSupply`.
+- All savings shares, pool cash included, stay at or below the ledger's `capShares`.
+- The vault opens its own token balances with a zero wrap.
+- Savings credits divide by the public index rounded **up**: with the truncated index, the shares were worth more than the money after the next step.
+
+# D34
+
+Coordinator decision (2026-12-26).
+
+## D34. Lender rates while the yield is paused
+
+**Decision.** While the savings ledger is not accruing, lender tiers are 0 / 2.75 / 7%. They return to 3.25 / 4.5 / 7% by themselves once it is funded again. Borrower rates do not change. Borrowers' savings are safe but do not grow during the pause.
+
+**How the switch is made** *(implementer)*. Each checkpoint pays the normal tier only if `ledger.pendingIndex()` is still below the ceiling seen at the previous checkpoint; otherwise the whole span gets the paused tier. No transaction is needed when the funding ends. Lenders lose the normal tier for a span that was partly funded, and for the first span after a new funding.
+
+**Why.** Without idle yield the normal tiers 3.25% and 4.5% can exceed the pool's income; 7% is covered by borrower interest alone.
+
+**Changes spec:** 6.7.

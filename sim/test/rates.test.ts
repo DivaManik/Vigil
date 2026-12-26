@@ -6,7 +6,7 @@ import {
   borrowAprBps,
   splitInterest,
   marginBps,
-  worstMarginBps,
+  worstMarginBps, PAUSED_TIERS,
   annualisedCompoundBps,
 } from "../src/rates.ts";
 
@@ -75,5 +75,12 @@ describe("lender tier solvency (T-27)", () => {
 
   it("the spec bottom tier does not survive that", () => {
     assert.ok(annualisedCompoundBps(SPEC_TIERS[0]) > 350n);
+  });
+});
+
+describe("lender tiers while the ledger does not accrue (D34)", () => {
+  it("are covered by borrower interest alone", () => {
+    const margins = worstMarginBps(PAUSED_TIERS, "gt", { split: true, idleAprBps: 0n });
+    assert.deepEqual(margins.map((m) => m.marginBps), [0n, 22n, 116n]);
   });
 });

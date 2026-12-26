@@ -29,6 +29,8 @@ per year (100 bps = 1 point).
 - **D9:** both thresholds use strict `>`.
 - **D10:** the surplus above the lender tier stays in the pool, unbooked.
 - **D11:** the rate refreshes on every change; the leak is disclosed (below).
+- **D34:** while the savings ledger is not accruing, lender tiers are 0 / 2.75 / 7%.
+  Borrower rates do not change.
 
 The example tier of spec v3, 3.5%, is break-even on paper and loses money once
 lender interest compounds.
@@ -127,7 +129,7 @@ Keep two running totals of rate x time, in units of 2^-52 of principal (D33):
 _checkpoint()                      // FIRST step of every state-changing call
   span = now - lastCheckpoint      // plaintext
   borrowAcc += borrowApr * (span * 14281)     // ceil(2^52 / (10000 * 31536000))
-  lenderAcc += lenderApr * (span * 14280)     // floor of the same
+  lenderAcc += lenderApr * (span * 14280)     // floor of the same; paused tier if yield ran out (D34)
   lastCheckpoint = now
 
 accrueBorrower(p)                  // after _checkpoint
@@ -136,7 +138,7 @@ accrueLender(a)
   interest = (a.balance * (lenderAcc - a.lenderSnap)) >> 52                 // down
 
 _refreshRate()                     // LAST step, after totals have changed
-  borrowApr, lenderApr = select from the same two comparisons
+  borrowApr and both lender rates = select from the same two comparisons
 ```
 
 - Both rates come from the same comparison of the same totals, so every second is
@@ -153,9 +155,9 @@ interest accrued keeps its old rate until the next checkpoint. Both sides keep
 the same old rate, and `_refreshRate` at the end of each accrual closes it.
 
 `sim/test/pool.test.ts` checks 300 random histories of lender, borrower, savings
-and harvest operations with gaps of up to 120 days: every savings and pool-cash
-claim has a token behind it, and the buffer is never short by more than one step
-of the ledger index. It also shows that the "as written" timing ends insolvent.
+and ledger operations with gaps of up to 120 days: every savings and pool-cash
+claim has a token behind it, and the buffer is never short by more than $0.10 of
+rounding. It also shows that the "as written" timing ends insolvent.
 
 ## Rounding
 
@@ -168,15 +170,42 @@ The factors, bounds and error of each are in `docs/vault-spec.md` section 1.1.
 - Split: `reserve = (i * 104857) >> 20`, `keeper = (i * 52428) >> 20`, `lenders =
   rest`, so the three parts always add up exactly (T-28).
 
+## When the yield is paused (D34)
+
+The ledger pays yield only while it is funded. Without it idle money earns nothing,
+so borrower interest has to cover the lenders alone:
+
+| Utilisation | Worst income after split | Paused lender tier | Margin |
+|---|---|---|---|
+| up to 50% | 0% (nobody borrows) | 0% | 0 |
+| above 50% to 80% | 0.85 * 0.5 * 7 = 2.975% | 2.75% (compounds to 2.79%) | 22 bps |
+| above 80% | 0.85 * 0.8 * 12 = 8.16% | 7% (compounds to 7.26%) | 116 bps |
+
+**The switch.** Running out is not a transaction, so the rate chosen at the last
+refresh may not run on. Every checkpoint instead asks whether the index is still
+below the ceiling seen at the previous checkpoint (`docs/vault-spec.md` section 3).
+If not, the whole span is paid at the paused tier. This also covers funding that ran
+out and was refilled between two calls. Lenders return to 3.25 / 4.5 / 7% by
+themselves, from the second checkpoint after the funding.
+
+`sim/test/pool.test.ts` shows: pause, funding and return at 0%, just above 50% and
+just above 80% with daily lender accrual; no call for 200 days across the end of the
+funding; funding between two calls; 300 random histories with the funding running
+out and returning. Two simpler rules fail there: keeping the rate set at the last
+call, and asking only whether the ledger is accruing now.
+
+Borrowers' savings are safe during a pause but do not grow.
+
 ## What the margin does not cover
 
 - **The idle yield has to be real.** `TBillLedger` is a mock: an index that rises
-  does not create tokens. Only cUSDC the vault holds, plus yield it can pull from
-  the ledger's funding, counts (D33). When the funding is used up the index stops
-  and the lender tiers go on: at low use the pool then falls short.
-- **The index moves in steps.** `L` is the ledger index truncated to 2^-19, one
-  step about every 29 minutes at 3.5%. Lenders earn every second, so between steps
-  the buffer can be short by under 2^-19 of the idle cash (under $2 per $1M).
+  does not create tokens. Only cUSDC the vault holds, plus what `accrue()` would
+  send from the ledger's funding, counts (D33).
+- **Unused shares hide shortfalls.** The ledger pays for `capShares`, so the vault
+  holds more than the yield of its own shares. The tests leave that part out.
+- **The index the vault values with moves in steps** of 2^-19, about every 29
+  minutes at 3.5%, and only as far as `accrue()` was called. Pool cash readable by
+  `borrow` and `withdrawSupply` can lag by that much.
 - **3.5% is the yearly growth of the index**, compounded every second, which is a
   log rate of 3.44%. The lowest income above is then 3.50% a year against a
   compounded 3.31% lender tier, and tier 1 earns about 4.70% against 4.61%.

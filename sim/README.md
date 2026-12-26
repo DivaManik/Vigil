@@ -105,3 +105,6 @@ the savings ledger index is an input (`savingsIndex`, scale 1e9).
 The arithmetic is the contract's (D33): multiply and shift, rounding in the pool's
 favour, and every euint64 product checked for overflow (`test/arithmetic.test.ts`).
 A comparison with the contract must be exact, to the unit.
+
+`src/pool.ts` models `TBillLedger`: `accrue()` pays the vault for `capShares`, and
+the lender tiers drop while the funding is used up (D34).

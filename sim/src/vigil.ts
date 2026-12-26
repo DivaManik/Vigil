@@ -41,9 +41,18 @@ export function sharesValue(shares: bigint, index: bigint): bigint {
   return (shares * ledgerIndex(index)) >> 19n;
 }
 
-/** Shares given for money received, rounded down: their value never exceeds it. */
+/**
+ * floor(2^38 / L) with L rounded UP here: shares bought at a truncated index would be worth more than the
+ * money once the index steps.
+ */
+function creditFactor(index: bigint): bigint {
+  const up = ceilDiv(index << 19n, INDEX_ONE);
+  return (1n << 38n) / (up < 1n << 20n ? up : 1n << 20n);
+}
+
+/** Shares given for money received, rounded down: their value never exceeds it, now or later. */
 export function sharesForCredit(amount: bigint, index: bigint): bigint {
-  return (amount * ((1n << 38n) / ledgerIndex(index))) >> 19n;
+  return (amount * creditFactor(index)) >> 19n;
 }
 
 /**
@@ -105,6 +114,8 @@ export interface Market {
   savingsIndex: bigint;
   /** Pool reserve available to cover bad debt. */
   reserve: bigint;
+  /** capShares minus all savings shares, idle pool cash included (D33). Absent: plenty. */
+  shareRoom?: bigint;
 }
 
 export interface Vault {
@@ -173,6 +184,7 @@ export function healthBps(v: Vault, priceCents: bigint): bigint {
 
 const satSub = (a: bigint, b: bigint) => (a > b ? a - b : 0n);
 const min = (a: bigint, b: bigint) => (a < b ? a : b);
+const limited = (amount: bigint, room: bigint | undefined) => (room === undefined ? amount : min(amount, room));
 
 /** The largest debt that leaves the target health, rounded down by under 1 + stock / 2^15. */
 function maxDebt(stock: bigint, priceCents: bigint, targetHf: bigint): bigint {
@@ -274,9 +286,10 @@ export function sharesToSell(rest: bigint, priceCents: bigint, targetHf: bigint,
   return (u64(rest * factor) >> shift) + min(rest, 1n);
 }
 
-function intoSavings(v: Vault, amount: bigint, index: bigint): void {
-  u64(amount * ((1n << 38n) / ledgerIndex(index)));
-  v.savingsShares = min(v.savingsShares + sharesForCredit(amount, index), SAVINGS_CAP);
+function intoSavings(v: Vault, amount: bigint, market: Market): void {
+  u64(amount * creditFactor(market.savingsIndex));
+  const shares = limited(sharesForCredit(amount, market.savingsIndex), market.shareRoom);
+  v.savingsShares = min(v.savingsShares + shares, SAVINGS_CAP);
 }
 
 /** Removes `amount` of the savings, which are worth `value`. */
@@ -311,9 +324,9 @@ function lockHeadroom(stock: bigint, debt: bigint, priceCents: bigint, targetHf:
 }
 
 /** Shares whose sale keeps the savings at or below 1e13. Rounds down. */
-function lockRoom(savingsShares: bigint, net: bigint): bigint {
+function lockRoom(savingsShares: bigint, net: bigint, shareRoom: bigint | undefined): bigint {
   const shift = shiftFor(100n, net);
-  return u64(satSub(MAX_POSITION_MONEY, savingsShares) * ((100n << shift) / net)) >> shift;
+  return u64(limited(satSub(MAX_POSITION_MONEY, savingsShares), shareRoom) * ((100n << shift) / net)) >> shift;
 }
 
 /** The public market facts a plan is made on. */
@@ -387,7 +400,7 @@ export function planTick(v: Vault, market: Market, rules: Rules): Plan {
     if (priceCents * BPS >= v.anchorPriceCents * (BPS + LOCK_TRIGGER_BPS[v.trigger])) {
       const wanted = lockWanted(v.stock, priceCents, v.anchorPriceCents, LOCK_SHARE_BPS[v.share]);
       const headroom = lockHeadroom(v.stock, v.debt, priceCents, hf.target);
-      lockAmount = min(min(wanted, headroom), lockRoom(v.savingsShares, netPrice(priceCents, rules)));
+      lockAmount = min(min(wanted, headroom), lockRoom(v.savingsShares, netPrice(priceCents, rules), market.shareRoom));
     }
   }
 
@@ -441,7 +454,7 @@ export function settleTick(v: Vault, plan: Plan, market: Market, rules: Rules): 
     const repaid = min(got, v.debt);
     v.stock -= event.sold;
     v.debt -= repaid;
-    intoSavings(v, got - repaid, savingsIndex);
+    intoSavings(v, got - repaid, market);
     v.lastSellAt = market.now;
   }
 
@@ -450,7 +463,7 @@ export function settleTick(v: Vault, plan: Plan, market: Market, rules: Rules): 
     event.locked = min(plan.lockAmount, v.stock);
     if (event.locked > 0n) {
       v.stock -= event.locked;
-      intoSavings(v, proceeds(event.locked, priceCents, rules), savingsIndex);
+      intoSavings(v, proceeds(event.locked, priceCents, rules), market);
       v.anchorPriceCents = priceCents;
     }
   }

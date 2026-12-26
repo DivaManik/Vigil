@@ -1,7 +1,7 @@
 // D33: the fixed-point arithmetic of the contract, its bounds (T-20) and its rounding direction.
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { ACC_UNIT_DOWN, ACC_UNIT_UP, borrowInterest, lenderInterest, splitInterest, tierIndex } from "../src/rates.ts";
+import { ACC_UNIT_DOWN, ACC_UNIT_UP, YEAR, borrowInterest, lenderInterest, splitInterest, tierIndex } from "../src/rates.ts";
 import {
   DEBT_CAP,
   DEFAULT_RULES,
@@ -9,6 +9,7 @@ import {
   MAX_PRICE_CENTS,
   MAX_STOCK,
   SAVINGS_CAP,
+  SHARE,
   borrow,
   deposit,
   ledgerIndex,
@@ -17,6 +18,8 @@ import {
   planTick,
   savingsValue,
   settleTick,
+  sharesForCredit,
+  sharesValue,
   tick,
   withdrawSavings,
   withdrawStock,
@@ -178,5 +181,30 @@ describe("enforced limits (T-20)", () => {
     const v = vault(MAX_STOCK - 1n, 0n);
     deposit(v, 2n, OPEN);
     assert.equal(v.stock, MAX_STOCK - 1n);
+  });
+});
+
+describe("a credit at a truncated index (D33)", () => {
+  it("never buys shares that later outgrow the ledger's own index", () => {
+    const at = 1_001_001_357n; // just below a step of 2^-19
+    for (const later of [1_250_000_000n, 1_500_000_000n]) { // exact steps: nothing truncated here
+      const money = 1_000_000n * 1_000_000n;
+      const shares = sharesForCredit(money, at);
+      assert.ok(sharesValue(shares, later) * at <= money * later, `${later}`);
+    }
+  });
+});
+
+describe("room under capShares (D33)", () => {
+  it("limits what goes into savings, and nothing else", () => {
+    const market: Market = {
+      priceCents: 30_000n, valid: true, confirmed: true, possiblyStale: false, open: true, strict: false,
+      now: 1_000_000n, dt: YEAR, savingsIndex: INDEX_ONE, reserve: 0n, shareRoom: 0n,
+    };
+    const v = openVault({ stock: 100n * SHARE, debt: 1_000_000n, priceCents: 20_000n });
+    const plan = planTick(v, market, DEFAULT_RULES);
+    assert.ok(v.debt > 1_000_000n);
+    assert.equal(plan.lockAmount, 0n);
+    assert.ok(borrow(v, 1_000_000n, market) > 0n);
   });
 });

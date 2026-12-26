@@ -50,6 +50,12 @@ handling of partial fills, and a plan for hours when the stock market is closed.
 | USYC | offered to non-US persons with checks, according to [Circle](https://www.circle.com/blog/circle-usyc-is-now-available-on-bnb-chain) (seen only as a search result) |
 | USDY | for non-US individuals and institutions, further limits apply ([Ondo](https://ondo.finance/usdy)) |
 
+A real savings product has a **variable yield**. The lender tiers must then follow
+the yield actually earned, not a fixed 3.5%: the tiers of D8 and the paused tiers of
+D34 are computed for the mock ledger's constant rate and for none. A yield that
+falls below them makes the pool promise more than it earns, and a yield can also be
+negative.
+
 A pooled contract may not be an eligible holder of either fund token. Ask the
 issuer first. The amount moved in and out of an outside product is public.
 
@@ -87,7 +93,8 @@ Atlas, pivot APRO, no fallback, bounds 0.95 to 1.05. Pages read 2026-12-26. Chec
 them again before launch: governance can change them.
 
 **Rate curve.** Borrow 5 / 7 / 12% and lender 3.25 / 4.5 / 7% are starting values.
-Any new set must pass the solvency inequality and tests in [`rates.md`](rates.md).
+Any new set must pass the solvency inequality and tests in [`rates.md`](rates.md),
+with the yield the savings product actually pays.
 Use demand data and the yield of the real savings product.
 
 **Reserve.** The reserve is calibrated by **simulation**: many vaults, price gaps

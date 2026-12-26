@@ -14,6 +14,7 @@ export type Tiers = readonly [bigint, bigint, bigint];
 export const BORROW_TIERS: Tiers = [500n, 700n, 1200n];
 export const SPEC_TIERS: Tiers = [350n, 450n, 700n]; // the example numbers of spec v3
 export const DECIDED_TIERS: Tiers = [325n, 450n, 700n]; // D8
+export const PAUSED_TIERS: Tiers = [0n, 275n, 700n]; // D34: while the ledger does not accrue
 
 /** "gt" is the rule (D9). "gte" is the formula of spec v3, kept for comparison. */
 export type Comparison = "gt" | "gte";
@@ -68,13 +69,15 @@ export function splitInterest(interest: bigint) {
 export interface SplitOption {
   /** true: only 85% of borrower interest is available to lenders. */
   split: boolean;
+  /** What idle money earns; 0 while the ledger does not accrue. */
+  idleAprBps?: bigint;
 }
 
 /** Yearly pool income available to lenders, per unit supplied, minus the lender rate. */
 function margin(debt: bigint, supplied: bigint, borrowApr: bigint, lenderApr: bigint, opt: SplitOption): bigint {
   const share = opt.split ? LENDER_SHARE_PCT : 100n;
   const idle = supplied > debt ? supplied - debt : 0n;
-  return floorDiv(debt * borrowApr * share + idle * IDLE_APR_BPS * 100n - supplied * lenderApr * 100n, supplied * 100n);
+  return floorDiv(debt * borrowApr * share + idle * (opt.idleAprBps ?? IDLE_APR_BPS) * 100n - supplied * lenderApr * 100n, supplied * 100n);
 }
 
 export function marginBps(debt: bigint, supplied: bigint, tiers: Tiers, cmp: Comparison, opt: SplitOption): bigint {
