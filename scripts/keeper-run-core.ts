@@ -13,10 +13,16 @@ interface Entry {
 
 export type KeeperRun = ReturnType<typeof summariseRun>;
 
-/** The lines from the last `start` on: a restart begins a new run. */
+/**
+ * The lines of the last run. A new `start` begins a new run, unless it carries the same `runId` as the one
+ * before: that is the wrapper bringing a dead keeper back.
+ */
 export function lastRun(lines: string[]): string[] {
-  const from = lines.findLastIndex((l) => (JSON.parse(l) as Entry).type === 'start');
+  const entries = lines.map((l) => JSON.parse(l) as Entry);
+  let from = entries.findLastIndex((e) => e.type === 'start');
   if (from < 0) throw new Error('No start entry in the keeper log.');
+  const id = entries[from]!.runId;
+  if (id !== undefined) from = entries.findIndex((e) => e.type === 'start' && e.runId === id);
   return lines.slice(from);
 }
 
@@ -25,7 +31,14 @@ export function summariseRun(lines: string[]) {
   const first = entries[0]!;
   const last = entries.at(-1)!;
   const seconds = (e: Entry) => Date.parse(e.time) / 1000;
-  const longestGapSeconds = Math.max(0, ...entries.slice(1).map((e, i) => seconds(e) - seconds(entries[i]!)));
+  const between = entries
+    .slice(1)
+    .map((e, i) => ({ from: entries[i]!.time, to: e.time, seconds: seconds(e) - seconds(entries[i]!) }));
+  const longestGapSeconds = Math.max(0, ...between.map((g) => g.seconds));
+  // Named whether or not it breaks the run: the silence before every restart, and any other long one.
+  const gaps = between.filter(
+    (g, i) => entries[i + 1]!.type === 'start' || g.seconds > Math.max(360, 5 * Number(first.pollSeconds)),
+  );
   // Ten missed reads, but not under ten minutes: an RPC that is slow for a while is no restart.
   const continuous = longestGapSeconds <= Math.max(600, 10 * Number(first.pollSeconds));
   const hours = Math.floor(((seconds(last) - seconds(first)) / 3600) * 100) / 100;
@@ -49,6 +62,8 @@ export function summariseRun(lines: string[]) {
     followUps: Number(first.followUps),
     longestGapSeconds,
     continuous,
+    restarts: entries.filter((e) => e.type === 'start').length - 1,
+    gaps,
     ticks: sent.filter((e) => e.call === 'tickFinish' && e.ok).length,
     pollsWithErrors: entries.filter((e) => e.type === 'poll' && Number(e.errors) > 0).length,
     gasUsed: gas.toString(),

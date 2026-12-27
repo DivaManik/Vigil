@@ -302,32 +302,41 @@ ledger accrual 0.4 million, about 0.001 tBNB a vault at 0.1 gwei. Three vaults a
 so the heartbeat was set to 3 hours to fit the 0.080 tBNB the keeper held, follow-ups included.
 
 ```
-powershell -File scripts/keeper-day.ps1 -Heartbeat 10800 -KnownVaults <owner,owner>    # 24 h 15 min
-node scripts/keeper-run.ts                                             # afterwards
+powershell -File scripts/keeper-day.ps1 -Detach -Heartbeat 10800 -KnownVaults <owner,owner>    # 24 h 15 min
+node scripts/keeper-run.ts                                                                     # afterwards
 ```
 
+`-Detach` registers the scheduled task `VigilKeeperRun`, which runs under `conhost.exe --headless`, so it has no
+window. It restarts node 30 s after it dies. If the wrapper dies, the keeper stops itself and the task's
+5-minute trigger starts both again. Restarts go into the same log under one run id, and the record counts them
+and lists the silence before each. `Stop-ScheduledTask` and `Unregister-ScheduledTask` end it early.
+`-Detach` fails if a task of that name is left from an earlier run: unregister it first.
+
 The wrapper keeps Windows from idle sleep for as long as it runs, and no longer. It cannot stop a closed lid, a
-chosen Sleep, a shutdown or an empty battery. Add `-Detach` to run it as a one-off scheduled task
-(`VigilKeeperRun`, removed when the run ends), so that closing a terminal or an agent cannot take it down.
-`Stop-ScheduledTask` and `Unregister-ScheduledTask` end it early. It takes `KEEPER_PRIVATE_KEY` from `.env`. `keeper/status.json`, `keeper/keeper-log.jsonl` and
-`keeper/keeper-run.out` show how it is doing.
+chosen Sleep, a shutdown, signing out or an empty battery. It takes `KEEPER_PRIVATE_KEY` from `.env`.
+`keeper/status.json`, `keeper/keeper-log.jsonl` and `keeper/keeper-run.out` show how it is doing.
 
-The second command adds the run to `docs/evidence/testnet-run.json` (hours, interval, rule, every
-transaction with its link, tBNB used, balances) and saves the log as `docs/evidence/keeper-run.jsonl`. It
-writes nothing unless the run is on chain 97, at least 24 hours long and without a hole.
+The second command adds the run to `docs/evidence/testnet-run.json` (hours, interval, rule, restarts, gaps,
+every transaction with its link, tBNB used, balances) and saves the log as `docs/evidence/keeper-run.jsonl`. It
+writes nothing unless the run is on chain 97, at least 24 hours long and without a gap over 10 minutes.
 
-**Broken attempts on 2026-12-27, not evidence.** The run started at 08:26 UTC died at 08:32:38 in the middle of
-a tick: it had been started with `Start-Process` from an agent's shell, and was stopped with that agent session
-at 08:32:39. No crash, restart or sleep was logged by Windows. A second start at 08:58 ran two minutes inside
-the same kind of shell and was stopped by hand. Both are in
-[`keeper-run-aborted-2026-12-27.jsonl`](evidence/keeper-run-aborted-2026-12-27.jsonl). The interrupted tick had
-sent `tickSell`; only `tickFinish` was left, which does not expire. Earlier trial starts of the same morning
-exposed two faults, fixed before these: the public node had thrown the old logs away, and it sometimes refused a
-transaction because its queue was full.
+**Broken attempts on 2026-12-27, not evidence.**
 
-**Current run: started 2026-12-27 at 09:01 UTC as a scheduled task, due to end on 2026-12-28 at 09:16 UTC. No
-result yet.** The market is closed for all of it unless a demo control opens it. The website test uses the same
-vault contract at the same time, so the keeper ticks its vaults too.
+- 08:26 UTC: started with `Start-Process` from an agent's shell, stopped with that agent session at 08:32:39 in
+  the middle of a tick. A second start at 08:58 was stopped by hand. Log:
+  [`keeper-run-aborted-2026-12-27.jsonl`](evidence/keeper-run-aborted-2026-12-27.jsonl). The interrupted tick
+  was finished by the next start.
+- 09:01 UTC: started as a scheduled task with a hidden window. It ended between 09:08 and 09:10 with
+  `STATUS_CONTROL_C_EXIT` (0xC000013A). Windows logged nothing that shows what sent it, so the cause is not
+  known. Log: [`keeper-run-broken-2026-12-27.jsonl`](evidence/keeper-run-broken-2026-12-27.jsonl).
+
+Earlier trial starts of that morning exposed two faults, fixed before these: the public node had thrown the old
+logs away, and it sometimes refused a transaction because its queue was full.
+
+**Current run: started 2026-12-27 at 12:06 UTC, due to end on 2026-12-28 at 12:21 UTC. No result yet.** Before
+it, a trial task that had no vault to tick was used to kill node and the wrapper; both came back. The website
+test uses the same vault contract, so the keeper ticks its vaults too. The market is closed unless a demo
+control opens it.
 
 ## Pause
 

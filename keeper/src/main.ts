@@ -86,6 +86,8 @@ console.log(
 report();
 record({
   type: 'start',
+  // The same for every restart within one run (scripts/keeper-day.ps1).
+  runId: process.env.RUN_ID || undefined,
   chainId: id,
   keeper: account.address,
   vault: config.vault,

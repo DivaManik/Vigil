@@ -73,6 +73,19 @@ describe('the keeper run evidence', () => {
     assert.equal(run.passed, false);
   });
 
+  it('keeps the restarts of one run together, and says where nothing was running', () => {
+    const run = (s: number) => start(s).replace('"type":"start"', '"type":"start","runId":"a"');
+    const lines = [run(0), ...day().slice(1)];
+    // The process died after the poll at 40 200 s and was back 400 s later.
+    const died = lines.findIndex((l) => l.includes(at(40_200)));
+    lines.splice(died + 1, 1, run(40_600));
+    const summary = summariseRun([start(0), poll(5), ...lines]);
+    assert.equal(summary.hours, 24);
+    assert.equal(summary.restarts, 1);
+    assert.deepEqual(summary.gaps, [{ from: at(40_200), to: at(40_600), seconds: 400 }]);
+    assert.equal(summary.passed, true);
+  });
+
   it('does not pass for another chain', () => {
     const lines = day();
     lines[0] = start(0, 31_337);
