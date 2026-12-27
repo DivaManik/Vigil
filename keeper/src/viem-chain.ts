@@ -1,7 +1,14 @@
 // The Chain the keeper uses, over viem.
-import type { Account, PublicClient, WalletClient } from 'viem';
+import {
+  ContractFunctionRevertedError,
+  type Account,
+  type BaseError,
+  type PublicClient,
+  type WalletClient,
+} from 'viem';
 import { actionEvents, calendarAbi, ledgerAbi, priceAbi, userEvents, vaultAbi } from './abi.ts';
 import type { Action, Address, Chain, Position } from './chain.ts';
+import { freshReads } from './fresh.ts';
 
 const RECEIPT_TIMEOUT_MS = 120_000;
 
@@ -23,6 +30,7 @@ export function viemChain(
   onSent: (sent: Sent) => void = () => {},
 ): Chain {
   const account = wallet.account as Account;
+  const fresh = freshReads(client);
   let ledgerAddress: Address | undefined;
   const ledger = async () =>
     (ledgerAddress ??= await client.readContract({ address: vault, abi: vaultAbi, functionName: 'ledger' }));
@@ -48,9 +56,22 @@ export function viemChain(
     functionName: string;
     args?: [Address];
   }) {
-    const { request } = await client.simulateContract({ ...call, account } as never);
+    // The block is named, so a revert is a real answer. Anything else may be a node that does not have the
+    // block yet, and is asked again.
+    let simulated;
+    for (let attempt = 1; !simulated; attempt++) {
+      try {
+        simulated = await client.simulateContract({ ...call, account, blockNumber: await fresh.head() } as never);
+      } catch (error) {
+        const reverted = (error as Partial<BaseError>).walk?.((e) => e instanceof ContractFunctionRevertedError);
+        if (reverted || attempt >= 3) throw error;
+        await new Promise((resolve) => setTimeout(resolve, 1_000));
+      }
+    }
+    const { request } = simulated;
     const hash = await wallet.writeContract(request as never);
     const receipt = await client.waitForTransactionReceipt({ hash, timeout: RECEIPT_TIMEOUT_MS });
+    fresh.sawBlock(receipt.blockNumber);
     onSent({
       hash,
       call: call.functionName,
@@ -111,12 +132,12 @@ export function viemChain(
 
     async position(user): Promise<Position> {
       // One block for all three, so that they describe the same state.
-      const blockNumber = await client.getBlockNumber({ cacheTime: 0 });
-      const read = { address: vault, abi: vaultAbi, args: [user], blockNumber } as const;
+      const blockNumber = await fresh.head();
+      const read = { address: vault, abi: vaultAbi, args: [user] } as const;
       const [phase, stale, runs] = await Promise.all([
-        client.readContract({ ...read, functionName: 'phaseOf' }),
-        client.readContract({ ...read, functionName: 'planStale' }),
-        client.readContract({ ...read, functionName: 'runCount' }),
+        fresh.read<number>({ ...read, functionName: 'phaseOf' }, blockNumber),
+        fresh.read<boolean>({ ...read, functionName: 'planStale' }, blockNumber),
+        fresh.read<bigint>({ ...read, functionName: 'runCount' }, blockNumber),
       ]);
       return { phase, stale, runs };
     },

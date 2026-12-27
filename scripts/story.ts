@@ -7,6 +7,7 @@ import path from 'node:path';
 import { encodeFunctionData, parseAbi, type Abi, type Address, type Hex, type LocalAccount } from 'viem';
 
 import type { Chain, Position, Step } from '../keeper/src/chain.ts';
+import { freshReads } from '../keeper/src/fresh.ts';
 import { tickPosition } from '../keeper/src/tick.ts';
 import { artifact } from '../deploy/lib/artifacts.ts';
 import { SEEDS } from '../deploy/lib/seeds.ts';
@@ -69,8 +70,26 @@ export async function runStory(context: StoryContext) {
   const me = account.address;
   const vaultAbi = artifact('contracts/VigilVault.sol').abi;
 
+  const fresh = freshReads(publicClient);
+  /** Never from a block older than our last transaction. */
   const read = <T>(address: Address, abi: Abi, functionName: string, args: unknown[] = []) =>
-    publicClient.readContract({ address, abi, functionName, args }) as Promise<T>;
+    fresh.read<T>({ address, abi, functionName, args });
+  /** Sends a step, or finds it sent, and remembers its block. */
+  const sendOnce = async (key: string, build: Parameters<typeof sender.send>[1]) => {
+    // The gas estimate may reach a node that is behind and see the call refused. Nothing is journalled
+    // then, so asking again is safe. A transaction that was mined and reverted is never repeated here.
+    let receipt;
+    for (let attempt = 1; !receipt; attempt++) {
+      try {
+        receipt = await sender.send(key, build);
+      } catch (error) {
+        if ((error as { receipt?: unknown }).receipt || attempt >= 6) throw error;
+        await new Promise((resolve) => setTimeout(resolve, 2_000));
+      }
+    }
+    fresh.sawBlock(receipt.blockNumber);
+    return receipt;
+  };
   const view = <T>(functionName: string, args: unknown[] = [me]) => read<T>(vault, vaultAbi, functionName, args);
   const now = async () => Number((await publicClient.getBlock()).timestamp);
 
@@ -80,9 +99,9 @@ export async function runStory(context: StoryContext) {
    */
   let current = 'setup';
   const send = (key: string, to: Address, abi: Abi, functionName: string, args: unknown[]) =>
-    sender.send(`${current}.${key}`, async () => ({ to, data: encodeFunctionData({ abi, functionName, args }) }));
+    sendOnce(`${current}.${key}`, async () => ({ to, data: encodeFunctionData({ abi, functionName, args }) }));
   const encrypted = (key: string, functionName: string, types: 'uint8' | 'uint64', values: bigint[]) => {
-    return sender.send(`${current}.${key}`, async () => {
+    return sendOnce(`${current}.${key}`, async () => {
       const input = await fhe.encrypt(
         values.map((value) => ({ type: types, value })),
         vault,
@@ -164,7 +183,7 @@ export async function runStory(context: StoryContext) {
       const result = await run();
       const transactions = [];
       for (const key of await sender.keys(`${id}.`)) {
-        const receipt = await sender.send(key, async () => ({}));
+        const receipt = await sendOnce(key, async () => ({}));
         const hash = receipt.transactionHash;
         transactions.push({ hash, url: `${EXPLORER}${hash}`, gasUsed: String(receipt.gasUsed) });
       }
