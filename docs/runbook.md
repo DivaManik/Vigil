@@ -261,9 +261,8 @@ How sure this is:
 
 ## Run the keeper
 
-`keeper/` (see its README). It has run against a stub vault on a local chain, and against
-the real vault on the local FHEVM mock (`deploy/test/keeper-events.test.ts`). The keeper process has not
-run on any network; its five tick calls ran on testnet inside the evidence run. It is permissionless, so anyone can run it; on mainnet there are at least two
+`keeper/` (see its README). It has run against a stub vault on a local chain, against
+the real vault on the local FHEVM mock (`deploy/test/keeper-events.test.ts`) and on testnet. It is permissionless, so anyone can run it; on mainnet there are at least two
 independent operators.
 
 ```
@@ -298,18 +297,27 @@ keeper fund (0.02 cUSDC a run). Whether that fee covers the gas is not calibrate
 
 ## The continuous 24 hour run
 
-**Not started, and not yet approved.** With the live gas per tick above, choose `HEARTBEAT_SECONDS` to fit the wallet, then run the keeper for at least 24 hours
-without a restart:
+Measured with the keeper on testnet, market closed: one vault's five phases use 9.0 to 10.3 million gas and the
+ledger accrual 0.4 million, about 0.001 tBNB a vault at 0.1 gwei. The run has 0.093 tBNB, for two vaults at one
+heartbeat an hour with room to spare.
 
 ```
-cd keeper && KEEPER_PRIVATE_KEY=... node src/main.ts     # writes keeper-log.jsonl
-node scripts/keeper-run.ts                               # from the repository root, afterwards
+powershell -File scripts/keeper-day.ps1 -KnownVaults <owner,owner>    # 24 h 15 min, heartbeat 1 h
+node scripts/keeper-run.ts                                             # afterwards
 ```
 
-The second command adds the run to `docs/evidence/testnet-run.json` (hours, interval, rule,
-every transaction with its link, tBNB used, balances) and saves the log as
-`docs/evidence/keeper-run.jsonl`. It writes nothing unless the run is on chain 97, at least
-24 hours long and without a hole.
+The wrapper keeps Windows from idle sleep for as long as it runs, and no longer. It cannot stop a closed lid, a
+chosen Sleep, a shutdown or an empty battery. Start it with `Start-Process` to leave it running on its own. It
+takes `KEEPER_PRIVATE_KEY` from `.env`. `keeper/status.json`, `keeper/keeper-log.jsonl` and
+`keeper/keeper-run.out` show how it is doing.
+
+The second command adds the run to `docs/evidence/testnet-run.json` (hours, interval, rule, every
+transaction with its link, tBNB used, balances) and saves the log as `docs/evidence/keeper-run.jsonl`. It
+writes nothing unless the run is on chain 97, at least 24 hours long and without a hole.
+
+**Started on 2026-12-27 at 07:59 UTC, due to end on 2026-12-28 at 08:14 UTC. No result yet.** The market is
+closed for all of it unless a demo control opens it. The node no longer had the older logs, so no lender was
+found and lender accrual is not part of this run.
 
 ## Pause
 

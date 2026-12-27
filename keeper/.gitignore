@@ -3,3 +3,4 @@ status.json.tmp
 keeper-log.jsonl
 keeper-state.json
 keeper-state.json.tmp
+keeper-run.out

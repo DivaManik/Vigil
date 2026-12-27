@@ -230,6 +230,7 @@ describe('the keeper on a local chain', () => {
           FROM_BLOCK: '0',
           STATUS_FILE: statusFile,
           LOG_FILE: path.join(dir, 'log.jsonl'),
+          STATE_FILE: path.join(dir, 'state.json'),
         },
       });
       let output = '';
