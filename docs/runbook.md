@@ -307,19 +307,27 @@ node scripts/keeper-run.ts                                             # afterwa
 ```
 
 The wrapper keeps Windows from idle sleep for as long as it runs, and no longer. It cannot stop a closed lid, a
-chosen Sleep, a shutdown or an empty battery. Start it with `Start-Process` to leave it running on its own. It
-takes `KEEPER_PRIVATE_KEY` from `.env`. `keeper/status.json`, `keeper/keeper-log.jsonl` and
+chosen Sleep, a shutdown or an empty battery. Add `-Detach` to run it as a one-off scheduled task
+(`VigilKeeperRun`, removed when the run ends), so that closing a terminal or an agent cannot take it down.
+`Stop-ScheduledTask` and `Unregister-ScheduledTask` end it early. It takes `KEEPER_PRIVATE_KEY` from `.env`. `keeper/status.json`, `keeper/keeper-log.jsonl` and
 `keeper/keeper-run.out` show how it is doing.
 
 The second command adds the run to `docs/evidence/testnet-run.json` (hours, interval, rule, every
 transaction with its link, tBNB used, balances) and saves the log as `docs/evidence/keeper-run.jsonl`. It
 writes nothing unless the run is on chain 97, at least 24 hours long and without a hole.
 
-**Started on 2026-12-27 at 08:26 UTC, due to end on 2026-12-28 at 08:41 UTC. No result yet.** The market is
-closed for all of it unless a demo control opens it. The website test uses the same vault contract at the same
-time, so the keeper ticks its vaults too. Two faults showed in the first half hour and were fixed before this
-start: the public node had thrown the old logs away, and it sometimes refused a transaction because its queue
-was full.
+**Broken attempts on 2026-12-27, not evidence.** The run started at 08:26 UTC died at 08:32:38 in the middle of
+a tick: it had been started with `Start-Process` from an agent's shell, and was stopped with that agent session
+at 08:32:39. No crash, restart or sleep was logged by Windows. A second start at 08:58 ran two minutes inside
+the same kind of shell and was stopped by hand. Both are in
+[`keeper-run-aborted-2026-12-27.jsonl`](evidence/keeper-run-aborted-2026-12-27.jsonl). The interrupted tick had
+sent `tickSell`; only `tickFinish` was left, which does not expire. Earlier trial starts of the same morning
+exposed two faults, fixed before these: the public node had thrown the old logs away, and it sometimes refused a
+transaction because its queue was full.
+
+**Current run: started 2026-12-27 at 09:01 UTC as a scheduled task, due to end on 2026-12-28 at 09:16 UTC. No
+result yet.** The market is closed for all of it unless a demo control opens it. The website test uses the same
+vault contract at the same time, so the keeper ticks its vaults too.
 
 ## Pause
 
