@@ -1,8 +1,8 @@
 # Runbook
 
 **Status, 2026-12-27.** The vault, the keeper and the deployment scripts are written.
-**Nothing has been deployed or sent to any network.** The deployment has run only on local
-forks of BSC testnet. Only commands whose script is in the repository are written out.
+**The product has not been deployed.** The deployment has run only on local forks of BSC
+testnet. On BSC testnet only the live checks below have run. Only commands whose script is in the repository are written out.
 Everything else is marked **TO DO**.
 
 ## Commands that exist
@@ -24,7 +24,7 @@ Everything else is marked **TO DO**.
 
 ## Live checks before deployment
 
-**Not run yet.** `scripts/live-gates.ts` runs items 1 to 7 of "Check first on testnet"
+**Run on 2026-12-27, all passed** (`docs/gates.md`). `scripts/live-gates.ts` runs items 1 to 7 of "Check first on testnet"
 (`docs/gates.md`) on chain 97, with throwaway prototype contracts, never the vault. Item 8
 needs a hosted website and stays deferred.
 
@@ -123,8 +123,8 @@ with `pass: false` and the script exits with an error. Run it **before** startin
 keeper, or the keeper ticks the same vault. If it stops halfway, run it again. It moves the
 demo price and session, so anyone using the site at that moment sees it.
 
-The encryption and decryption through Zama's relayer in these two scripts have not run:
-on the forks a local mock does that part.
+These two scripts have not run on testnet. Their relayer code (`deploy/lib/fhe.ts`) ran there
+in the live checks; on the forks a local mock does that part.
 
 ## tBNB needed
 
@@ -162,14 +162,14 @@ days does not fit.
 
 How sure this is:
 
-- Gas was measured on forks, not on testnet. Ticks and the guest journey were measured on
-  the local mock only, which also does cleartext bookkeeping. On the tick prototype the
-  mock used about 1.9 times the gas of the real host contracts (38.4M against 20.4M), so
-  the real keeper cost is likely lower. That ratio was not measured on the vault itself.
+- The tables above are fork and mock figures. Ticks and the guest journey were measured on
+  the local mock only, which also does cleartext bookkeeping. Live, the tick prototype's
+  five steps used 0.36 of their mock gas, so the real keeper cost is likely lower. That
+  ratio was not measured on the vault itself. Scaled figures are in `docs/gates.md`.
 - The gas price is what testnet asked when the gas was measured. It can change.
 - The keeper cost grows with every open vault.
-- The live checks will give the first real testnet gas per tick. Intervals are final only
-  after that.
+- The live checks measured the prototype only. Intervals are final only after the vault's
+  own ticks are measured on testnet.
 
 ## Run the keeper
 

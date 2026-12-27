@@ -73,3 +73,6 @@ const { records, stopped } = await runGates({
 const bad = Object.values(records).filter((r) => r.status === 'fail' || r.status === 'error');
 console.log(`${OUT}: ${bad.length} not passing${stopped ? ', stopped for lack of tBNB' : ''}`);
 if (bad.length > 0 || stopped) process.exitCode = 1;
+
+// The SDKs' worker threads keep Node alive after the last check.
+process.exit(process.exitCode ?? 0);

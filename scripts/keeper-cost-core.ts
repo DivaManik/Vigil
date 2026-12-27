@@ -130,7 +130,7 @@ export function tbnbEstimate(gas: MeasuredGas, gasPriceWei: bigint) {
 
 export const CONFIDENCE = [
   'Gas was measured on forks, not on testnet: deployment as chain 97 against the real FHE host contracts and on the mock; ticks and the guest only on the mock, which also does cleartext bookkeeping.',
-  'On the tick prototype the mock used about 1.9 times the gas of the real host contracts, so the keeper figures are likely too high; that ratio was not measured on the vault.',
+  'On chain 97 the five tick steps of the prototype used 0.36 of their mock gas (docs/evidence/live-gates.json), so the keeper figures are likely too high; that ratio was not measured on the vault.',
   'Tick counts come from running the keeper schedule over a simulated week, not from a run. How often the testnet oracle moves is not known, so three cases are shown.',
   'Gas price is what testnet asked when the gas was measured; it can change.',
 ];

@@ -1,0 +1,762 @@
+{
+  "generatedAt": "2026-12-27T02:49:50.918Z",
+  "script": "scripts/live-gates.ts",
+  "chainId": 97,
+  "wallet": "0x9b5208D4c5AEdd02698B2E29d1d6F09764a91ac8",
+  "explorer": "https://testnet.bscscan.com/tx/",
+  "note": "Throwaway prototype contracts and mock tokens. Nothing here is the Vigil vault or a product deployment.",
+  "checks": {
+    "chain-facts": {
+      "item": 1,
+      "title": "Host contract versions, HCU limits and the allowlist switch",
+      "status": "pass",
+      "observed": {
+        "ACL": "ACL v0.5.0",
+        "FHEVMExecutor": "FHEVMExecutor v0.6.0",
+        "InputVerifier": "InputVerifier v0.2.0",
+        "KMSVerifier": "KMSVerifier v0.4.0",
+        "HCULimit": "HCULimit v0.5.0",
+        "maxHCUPerTx": "20000000",
+        "maxHCUDepthPerTx": "5000000",
+        "globalHCUCapPerBlock": "281474976710655",
+        "allowlistActivated": "false"
+      },
+      "transactions": []
+    },
+    "ticks-five": {
+      "item": 3,
+      "title": "The five tick steps, as decided (D35), within the live HCU limits",
+      "status": "pass",
+      "observed": {
+        "tickAccrue": "gas 1128846",
+        "tickDefend": "gas 2139864",
+        "tickLockPlan": "gas 967740",
+        "tickSell": "gas 2201674",
+        "tickFinish": "gas 2820654"
+      },
+      "transactions": [
+        {
+          "key": "five.stock",
+          "hash": "0x125476aca201df437c0085c017c29e6c9d7a7aa5d3ff2809cb61de1aea5cd5d1",
+          "status": "success",
+          "gasUsed": "1872783",
+          "tbnb": "0.0001872783"
+        },
+        {
+          "key": "five.money",
+          "hash": "0xef2246e9f5c9faea52db89254c671cceae62c78d519ad136fc05445e77b410c0",
+          "status": "success",
+          "gasUsed": "1882322",
+          "tbnb": "0.0001882322"
+        },
+        {
+          "key": "five.market",
+          "hash": "0x7f5f07a9f1632ced6a10dfa662242d7da0d1a421f2d01e1068000bbba26ec75c",
+          "status": "success",
+          "gasUsed": "673764",
+          "tbnb": "0.0000673764"
+        },
+        {
+          "key": "five.price",
+          "hash": "0x47200e30926fb86e785504282394561d3249b102134739a97b811b8f8564a49f",
+          "status": "success",
+          "gasUsed": "149720",
+          "tbnb": "0.000014972"
+        },
+        {
+          "key": "five.setPrice",
+          "hash": "0x3ec1b8897ce09c84c4a5c66f8faab962538d6d484d19984cf0500bb20cbb0a4e",
+          "status": "success",
+          "gasUsed": "26479",
+          "tbnb": "0.0000026479"
+        },
+        {
+          "key": "five.buyer",
+          "hash": "0xca52036c2dca15007dcc0ce355b4fefb430220e88ec96816730701d4f8219f8c",
+          "status": "success",
+          "gasUsed": "1373151",
+          "tbnb": "0.0001373151"
+        },
+        {
+          "key": "five.tick",
+          "hash": "0x14ef34eeb1221a974c3fb721e237e5aec487e22b43b9cafbd5670e425fa1c4c3",
+          "status": "success",
+          "gasUsed": "2713779",
+          "tbnb": "0.0002713779"
+        },
+        {
+          "key": "five.setVault",
+          "hash": "0x0d8013ce6d7ed49e4b761af3f82d120538401a014dc6c96ba58c63299804cc00",
+          "status": "success",
+          "gasUsed": "45280",
+          "tbnb": "0.000004528"
+        },
+        {
+          "key": "five.setBuyer",
+          "hash": "0xac6f837ea46e8f868bcda25112be2b4c712b558ea3e581ff0d9bce7ab0f35db7",
+          "status": "success",
+          "gasUsed": "71343",
+          "tbnb": "0.0000071343"
+        },
+        {
+          "key": "five.mintStock",
+          "hash": "0xbc358323e06b9a7889bb172397ffb207682887905194132cc6468a8655a974c7",
+          "status": "success",
+          "gasUsed": "323691",
+          "tbnb": "0.0000323691"
+        },
+        {
+          "key": "five.mintVault",
+          "hash": "0xb04ff260e56d9ca7f512566618bbd146cb719a4cbf56476e79d90f2f3c37ac3b",
+          "status": "success",
+          "gasUsed": "353052",
+          "tbnb": "0.0000353052"
+        },
+        {
+          "key": "five.mintBuyer",
+          "hash": "0x5513009563a1631a20057f17bb0a16e3fc70dd10cd32191d4f3c021ea70cabca",
+          "status": "success",
+          "gasUsed": "329183",
+          "tbnb": "0.0000329183"
+        },
+        {
+          "key": "five.seed",
+          "hash": "0x9e59f5cbf8bb7cb768a21b60a4aa105e6cb0a4fa1a015d7f8643e94b56e7f65e",
+          "status": "success",
+          "gasUsed": "1284903",
+          "tbnb": "0.0001284903"
+        },
+        {
+          "key": "five.market-state",
+          "hash": "0xd30bfdf0b9586300afe34dd95069c7c5e7276230075e3ab638467358a1ad3a3b",
+          "status": "success",
+          "gasUsed": "27779",
+          "tbnb": "0.0000027779"
+        },
+        {
+          "key": "five.tickAccrue",
+          "hash": "0x2c347ae79fb19f3b83c522818a8fc6ad4152e59fb4af21c88076529e01b07185",
+          "status": "success",
+          "gasUsed": "1128846",
+          "tbnb": "0.0001128846"
+        },
+        {
+          "key": "five.tickDefend",
+          "hash": "0xf2fa6636f335b102b5ebdb10a2ed5c4f74d84213f16d8f9a6145d02e93c16499",
+          "status": "success",
+          "gasUsed": "2139864",
+          "tbnb": "0.0002139864"
+        },
+        {
+          "key": "five.tickLockPlan",
+          "hash": "0x2e76a4ac55b2f4aa9a872187a48333a20a73fd78e1c053bfa5cb9b48d584a8f3",
+          "status": "success",
+          "gasUsed": "967740",
+          "tbnb": "0.000096774"
+        },
+        {
+          "key": "five.tickSell",
+          "hash": "0x56d31fa5822b3d6cdf659aa4546743770867e1550abc972a1510be8504d492a6",
+          "status": "success",
+          "gasUsed": "2201674",
+          "tbnb": "0.0002201674"
+        },
+        {
+          "key": "five.tickFinish",
+          "hash": "0x8c5434a1355986d1f34b9cffc29909d7e174d52af4e04defb9f798451ad0a90d",
+          "status": "success",
+          "gasUsed": "2820654",
+          "tbnb": "0.0002820654"
+        }
+      ]
+    },
+    "ticks-heaviest": {
+      "item": 3,
+      "title": "The two heaviest joined steps (mock: 17.8M and 17.7M of 20M HCU), to test the mock prices",
+      "status": "pass",
+      "observed": {
+        "tickAccrue": "gas 1128846",
+        "tickPlans": "gas 3025491",
+        "tickSettle": "gas 4504892"
+      },
+      "transactions": [
+        {
+          "key": "heavy.stock",
+          "hash": "0xc83c71ddd09e8376f08f45e89af79c1aa4f94d1847b32c143431f9fb6f7e15aa",
+          "status": "success",
+          "gasUsed": "1872783",
+          "tbnb": "0.0001872783"
+        },
+        {
+          "key": "heavy.money",
+          "hash": "0xf71dd279a02fd0e582b8865a484a0d8a16e37583657fe3ad6c9d3f66930869be",
+          "status": "success",
+          "gasUsed": "1882322",
+          "tbnb": "0.0001882322"
+        },
+        {
+          "key": "heavy.market",
+          "hash": "0x7fea83401046286e262d848781ca0ac38c653c9e5cfb10297b550e4749605ad4",
+          "status": "success",
+          "gasUsed": "673776",
+          "tbnb": "0.0000673776"
+        },
+        {
+          "key": "heavy.price",
+          "hash": "0xb96dc6f78341767d8a3b9e16a9941f58bc85f3bc7e3d457fe5b9d8bdd4e7c486",
+          "status": "success",
+          "gasUsed": "149720",
+          "tbnb": "0.000014972"
+        },
+        {
+          "key": "heavy.setPrice",
+          "hash": "0x338d3c2c26864839ae279b7f1061d27984bde4635fc18add668a8bc1a33b873d",
+          "status": "success",
+          "gasUsed": "26479",
+          "tbnb": "0.0000026479"
+        },
+        {
+          "key": "heavy.buyer",
+          "hash": "0x2aebbb058db8418d3d21e7bb1e0a3aa628c01a89b4d4cd5aa3cc6c7458164b40",
+          "status": "success",
+          "gasUsed": "1373163",
+          "tbnb": "0.0001373163"
+        },
+        {
+          "key": "heavy.tick",
+          "hash": "0xc8ad566d455763b69b4b7201fe1fce088bc0d2c5d9ceba8619e687e173f3fb51",
+          "status": "success",
+          "gasUsed": "2713791",
+          "tbnb": "0.0002713791"
+        },
+        {
+          "key": "heavy.setVault",
+          "hash": "0xa17e8ab5f98b967bedecc2d7881a91c8374c890a31490fbb0e90aae5b787abaf",
+          "status": "success",
+          "gasUsed": "45280",
+          "tbnb": "0.000004528"
+        },
+        {
+          "key": "heavy.setBuyer",
+          "hash": "0xdaf1c36853c3ff736e4a49b15edc55687f5ec109ee3bd5ee61d27008bb240e5e",
+          "status": "success",
+          "gasUsed": "71355",
+          "tbnb": "0.0000071355"
+        },
+        {
+          "key": "heavy.mintStock",
+          "hash": "0x9d5636808462595341efb593e8e897818a1fdbfc22dd8ae9970e84b68b8e7750",
+          "status": "success",
+          "gasUsed": "323691",
+          "tbnb": "0.0000323691"
+        },
+        {
+          "key": "heavy.mintVault",
+          "hash": "0xbeb7a4e4d9a88f4a982e37b4fe3cd2038b8ada123e3cfaa7a9d8e020c27e3692",
+          "status": "success",
+          "gasUsed": "353052",
+          "tbnb": "0.0000353052"
+        },
+        {
+          "key": "heavy.mintBuyer",
+          "hash": "0x09fb09477a5eb3465aa572d89977d72d73dd73faf63acb344ebacec7d9edde91",
+          "status": "success",
+          "gasUsed": "329195",
+          "tbnb": "0.0000329195"
+        },
+        {
+          "key": "heavy.seed",
+          "hash": "0xc68ba874f434cbeb41c383f296aecb1f5b708f8a1110dbcdcf3c379de3129111",
+          "status": "success",
+          "gasUsed": "1284903",
+          "tbnb": "0.0001284903"
+        },
+        {
+          "key": "heavy.market-state",
+          "hash": "0x0c01743d6459ae37a168345fdc05d9f30083169beedbaafc4acc000fcdce3e92",
+          "status": "success",
+          "gasUsed": "27779",
+          "tbnb": "0.0000027779"
+        },
+        {
+          "key": "heavy.tickAccrue",
+          "hash": "0x94c640dfe5100e70a3b45f6ae0517f5919af66104b78a6822811032ef7c90f8b",
+          "status": "success",
+          "gasUsed": "1128846",
+          "tbnb": "0.0001128846"
+        },
+        {
+          "key": "heavy.tickPlans",
+          "hash": "0x446709608155c686020007b4d26d479ee1b61fe27cb3951b35b22044781582f4",
+          "status": "success",
+          "gasUsed": "3025491",
+          "tbnb": "0.0003025491"
+        },
+        {
+          "key": "heavy.tickSettle",
+          "hash": "0x937abd43a202427238bee3f4f32c2919841249bc23991fb1d2779fc427a48f68",
+          "status": "success",
+          "gasUsed": "4504892",
+          "tbnb": "0.0004504892"
+        }
+      ]
+    },
+    "relayer": {
+      "item": 2,
+      "title": "Encrypted input through the relayer and user decryption (@fhevm/sdk)",
+      "status": "pass",
+      "observed": {
+        "sent": "7",
+        "decrypted": "7"
+      },
+      "transactions": [
+        {
+          "key": "g1.counter",
+          "hash": "0x757cfd4c96306ff9504494b619be1faa9c67d974c693d13a044833718469d557",
+          "status": "success",
+          "gasUsed": "606389",
+          "tbnb": "0.0000606389"
+        },
+        {
+          "key": "g1.increment",
+          "hash": "0xbfd59608016341ef6b606ae6424d8bd573ad589fee972b559919f4704e45ed04",
+          "status": "success",
+          "gasUsed": "347793",
+          "tbnb": "0.0000347793"
+        }
+      ]
+    },
+    "website-sdk": {
+      "item": 2,
+      "title": "The same through @zama-fhe/sdk, which the website uses",
+      "status": "pass",
+      "observed": {
+        "sent": "7",
+        "decrypted": "7"
+      },
+      "transactions": [
+        {
+          "key": "g1zama.counter",
+          "hash": "0xf3dc10cf90e9afb8bd65852630ab334a75183e854710ab0a4bebd014cc955de0",
+          "status": "success",
+          "gasUsed": "606389",
+          "tbnb": "0.0000606389"
+        },
+        {
+          "key": "g1zama.increment",
+          "hash": "0x2b0ea2da259f5d109e2b3ecb00a82eee9631b4b5cd7d231604a441d81882b473",
+          "status": "success",
+          "gasUsed": "347805",
+          "tbnb": "0.0000347805"
+        }
+      ]
+    },
+    "computed-transfer": {
+      "item": 4,
+      "title": "Transfers from a computed handle between two contracts",
+      "status": "pass",
+      "observed": {
+        "expected": "2500000",
+        "decrypted": "2500000"
+      },
+      "transactions": [
+        {
+          "key": "transfer.wrapper",
+          "hash": "0x3ad5896e5a03b452b63fc3715c5fd2656235a911c5d43cd7c7a8d08c47b62da9",
+          "status": "success",
+          "gasUsed": "2480698",
+          "tbnb": "0.0002480698"
+        },
+        {
+          "key": "transfer.first",
+          "hash": "0x934f5d0443dc55a0b8357b05115bab91b812a20409af22a11b3d7b46bbe87aa8",
+          "status": "success",
+          "gasUsed": "467969",
+          "tbnb": "0.0000467969"
+        },
+        {
+          "key": "transfer.second",
+          "hash": "0xd971fd056874b28ad9ccf6c5a9b329c00d73bd913010d6e7a9244373579f2276",
+          "status": "success",
+          "gasUsed": "467969",
+          "tbnb": "0.0000467969"
+        },
+        {
+          "key": "transfer.faucet",
+          "hash": "0x1e185aec60e70f973d2a0e0f8734428a3e7edf6f1239c45a7799a4a92891ec30",
+          "status": "success",
+          "gasUsed": "50660",
+          "tbnb": "0.000005066"
+        },
+        {
+          "key": "transfer.approve",
+          "hash": "0x134dd5f0b13be431b0066f5a73b227ec7cb6009366fe7faf1e930fe2e93ed2b9",
+          "status": "success",
+          "gasUsed": "46256",
+          "tbnb": "0.0000046256"
+        },
+        {
+          "key": "transfer.wrap",
+          "hash": "0x18c7b629d7fdfc922f2a9ecda2152d476fb950a6e395f06cbb3de607a392b924",
+          "status": "success",
+          "gasUsed": "360217",
+          "tbnb": "0.0000360217"
+        },
+        {
+          "key": "transfer.first-second",
+          "hash": "0x2d87c3f98b1831851556ac77854a2f79b6753d98f5026b7dd1e4a2e5f0bdfed5",
+          "status": "success",
+          "gasUsed": "437170",
+          "tbnb": "0.000043717"
+        },
+        {
+          "key": "transfer.second-user",
+          "hash": "0x9537dc66ebc8009b41e1bf628492a639067477965f8ed32ea9d10a52782b8484",
+          "status": "success",
+          "gasUsed": "437170",
+          "tbnb": "0.000043717"
+        }
+      ]
+    },
+    "official-cusdc": {
+      "item": 6,
+      "title": "Wrap into the official cUSDCMock and decrypt the balance",
+      "status": "pass",
+      "observed": {
+        "wrapped": "1000000000",
+        "decrypted": "1000000000"
+      },
+      "transactions": [
+        {
+          "key": "cusdc.mint",
+          "hash": "0x168ce083d414b28303e6c831a2b15c86537c76158e23a67c6ba5ca00b062f682",
+          "status": "success",
+          "gasUsed": "52575",
+          "tbnb": "0.0000052575"
+        },
+        {
+          "key": "cusdc.approve",
+          "hash": "0xc071713b04323e32673304948ceb15b6be2bb2698447379758fa1e34c477d501",
+          "status": "success",
+          "gasUsed": "46892",
+          "tbnb": "0.0000046892"
+        },
+        {
+          "key": "cusdc.wrap",
+          "hash": "0xe3456c95055ee470a746987ad01dfb7d24a51945217ac4e4a822f8af9052a9e4",
+          "status": "success",
+          "gasUsed": "374961",
+          "tbnb": "0.0000374961"
+        }
+      ]
+    },
+    "unwrap-tslab": {
+      "item": 5,
+      "title": "TSLAB faucet, wrap, unwrap with public decryption",
+      "status": "pass",
+      "observed": {
+        "wrapped": "10000000000000000000",
+        "returned": "5000000000000000000",
+        "spent": "5000000000000000000"
+      },
+      "transactions": [
+        {
+          "key": "tslab.wrapper",
+          "hash": "0x4cf7ca67e568008594bcfe4113edfad99b91e00c2e631eea8c32ab57feb52685",
+          "status": "success",
+          "gasUsed": "2480698",
+          "tbnb": "0.0002480698"
+        },
+        {
+          "key": "tslab.faucet",
+          "hash": "0xa0a0c0b45332883eec0011793cdf827768d30bf4bba211489ecba7691422f943",
+          "status": "success",
+          "gasUsed": "50660",
+          "tbnb": "0.000005066"
+        },
+        {
+          "key": "tslab.approve",
+          "hash": "0x881d58fc686a7a887555dc1babf195bce20c346948a5457a279cbdc7ffee0d5a",
+          "status": "success",
+          "gasUsed": "46256",
+          "tbnb": "0.0000046256"
+        },
+        {
+          "key": "tslab.wrap",
+          "hash": "0xf6342f5cd61b9477e601343878d80e52798f9c69ce43ffd7ab6caf88e7f0a33b",
+          "status": "success",
+          "gasUsed": "360217",
+          "tbnb": "0.0000360217"
+        },
+        {
+          "key": "tslab.unwrap",
+          "hash": "0xf99a1f4000153e96fe6a7ab7fce5c7f4a0d1c59622de46805cad0f7427188d52",
+          "status": "success",
+          "gasUsed": "556821",
+          "tbnb": "0.0000556821"
+        },
+        {
+          "key": "tslab.finalize",
+          "hash": "0xd6a02dedfd9602726b36f85b8d673ff410a3a1d125c2246591c1c423ef5bd6d6",
+          "status": "success",
+          "gasUsed": "404853",
+          "tbnb": "0.0000404853"
+        }
+      ]
+    },
+    "unwrap-usdc": {
+      "item": 5,
+      "title": "USDCMock mint, wrap, unwrap with public decryption",
+      "status": "pass",
+      "observed": {
+        "wrapped": "1000000000",
+        "returned": "500000000",
+        "spent": "500000000"
+      },
+      "transactions": [
+        {
+          "key": "usdc.wrapper",
+          "hash": "0x077a2daa77f340f99e03f7e5ef5c76ad0eb5eb4d535a87cfdacbbd1159ba060e",
+          "status": "success",
+          "gasUsed": "2480451",
+          "tbnb": "0.0002480451"
+        },
+        {
+          "key": "usdc.mint",
+          "hash": "0x1d6e8e4c9c77bec74f81598506f1e9ca0531a31eb7f18e2916ddbf6c2ff670b5",
+          "status": "success",
+          "gasUsed": "52575",
+          "tbnb": "0.0000052575"
+        },
+        {
+          "key": "usdc.approve",
+          "hash": "0xa43cb33743bba6564a86e4ea8fc3a7cfb211462291de7b407a579e1ab926e6b8",
+          "status": "success",
+          "gasUsed": "46892",
+          "tbnb": "0.0000046892"
+        },
+        {
+          "key": "usdc.wrap",
+          "hash": "0xcb8b6acac957fd7f80d700dfebd3c40cc74dc31aa08afd22009a4f8bca762697",
+          "status": "success",
+          "gasUsed": "359593",
+          "tbnb": "0.0000359593"
+        },
+        {
+          "key": "usdc.unwrap",
+          "hash": "0xc474156a4f9124695a777fd56866dcb3efecf0034e249bd763f10968060ef7cb",
+          "status": "success",
+          "gasUsed": "556857",
+          "tbnb": "0.0000556857"
+        },
+        {
+          "key": "usdc.finalize",
+          "hash": "0x449ee793aa69a950e8c4f8bba73bec7f3bcdb6e94b2d5841f908749bd68362bb",
+          "status": "success",
+          "gasUsed": "405565",
+          "tbnb": "0.0000405565"
+        }
+      ]
+    },
+    "guest-grant": {
+      "item": 8,
+      "title": "One guest faucet grant from the deployed website",
+      "status": "deferred",
+      "reason": "No website is hosted yet.",
+      "transactions": []
+    },
+    "price-source": {
+      "item": 7,
+      "title": "Venus getPrice(TSLAB) answers and VenusPriceSource behaves as tested",
+      "status": "pass",
+      "observed": {
+        "venusPrice": "400000000000000000000",
+        "peekCents": "40000",
+        "valid": "true",
+        "overrideCents": "48000"
+      },
+      "transactions": [
+        {
+          "key": "price.calendar",
+          "hash": "0xde3f143e636ee5b09a422063fd239a720c06e5baf0ea91bcfede646c5f0f0e09",
+          "status": "success",
+          "gasUsed": "818922",
+          "tbnb": "0.0000818922"
+        },
+        {
+          "key": "price.source",
+          "hash": "0x4f64457de23473763fcb2506c1c6b4ae03b6e4e5263c1c01c833fcf2fc1e534d",
+          "status": "success",
+          "gasUsed": "749643",
+          "tbnb": "0.0000749643"
+        },
+        {
+          "key": "price.override",
+          "hash": "0x0dcee63be051e1953a5f6483f9140b83d623c5fd9b4db8a8bc37289419c40879",
+          "status": "success",
+          "gasUsed": "47308",
+          "tbnb": "0.0000047308"
+        },
+        {
+          "key": "price.end",
+          "hash": "0xac0d836ec63eb2431a2c4f2238deca3fa5579d131999e463adb5a2940a146f69",
+          "status": "success",
+          "gasUsed": "22816",
+          "tbnb": "0.0000022816"
+        }
+      ]
+    }
+  },
+  "spent": {
+    "transactions": 69,
+    "gasUsed": 56833589,
+    "tbnb": "0.0056833589",
+    "gasPriceWei": "100000000",
+    "balanceBefore": "0.150356243601266252",
+    "balanceAfter": "0.144672884701266252"
+  },
+  "firstRun": {
+    "note": "Faults of the script, fixed before the second run. Only the price override and its end were sent again.",
+    "faults": [
+      "Before any transaction: @fhevm/sdk 0.14.9 refused chain 97 without options.keyVerification (KMSGeneration on Ethereum Sepolia).",
+      "relayer, computed-transfer, official-cusdc: decryptValues returns ClearValue objects, and the object was passed to BigInt.",
+      "price-source: recorded as fail with overrideCents 40000. The RPC answered from a node a block behind; at the override block peek() returns 48000.",
+      "The script did not exit after its last check (SDK worker threads)."
+    ],
+    "supersededTransactions": [
+      {
+        "key": "price.override",
+        "hash": "0x3d17fb357cf1ef21ccb20aa527e21ea0b052f350da7dff9ec7105994b0103fb5",
+        "status": "success",
+        "gasUsed": "67208",
+        "tbnb": "0.0000067208"
+      },
+      {
+        "key": "price.end",
+        "hash": "0xc373424a5cc25c2d3be48e74226019aae5efaafd2f7fe44aee3650254556f6f4",
+        "status": "success",
+        "gasUsed": "22816",
+        "tbnb": "0.0000022816"
+      }
+    ]
+  },
+  "hcu": {
+    "limits": {
+      "perTransaction": 20000000,
+      "depth": 5000000
+    },
+    "outcome": "Every tick transaction succeeded under the live HCULimit, the joined plans and settle steps included. The HCU each one used was not read from the chain."
+  },
+  "gas": {
+    "note": "TickD33 prototype, not VigilVault. Mock figures are from the same script and contracts on the local mock. The fork as chain 97 gave exactly the live gas for all eight tick transactions.",
+    "fiveSteps": [
+      {
+        "step": "tickAccrue",
+        "live": 1128846,
+        "mock": 3359814,
+        "ratio": 0.336,
+        "tbnb": 0.0001129
+      },
+      {
+        "step": "tickDefend",
+        "live": 2139864,
+        "mock": 6481119,
+        "ratio": 0.33,
+        "tbnb": 0.000214
+      },
+      {
+        "step": "tickLockPlan",
+        "live": 967740,
+        "mock": 2973960,
+        "ratio": 0.325,
+        "tbnb": 9.68e-05
+      },
+      {
+        "step": "tickSell",
+        "live": 2201674,
+        "mock": 5090187,
+        "ratio": 0.433,
+        "tbnb": 0.0002202
+      },
+      {
+        "step": "tickFinish",
+        "live": 2820654,
+        "mock": 7640806,
+        "ratio": 0.369,
+        "tbnb": 0.0002821
+      }
+    ],
+    "joinedSteps": [
+      {
+        "step": "tickAccrue",
+        "live": 1128846,
+        "mock": 3359814,
+        "ratio": 0.336,
+        "tbnb": 0.0001129
+      },
+      {
+        "step": "tickPlans",
+        "live": 3025491,
+        "mock": 9274966,
+        "ratio": 0.326,
+        "tbnb": 0.0003025
+      },
+      {
+        "step": "tickSettle",
+        "live": 4504892,
+        "mock": 11370440,
+        "ratio": 0.396,
+        "tbnb": 0.0004505
+      }
+    ],
+    "fiveStepsTotal": {
+      "live": 9258778,
+      "mock": 25545886,
+      "ratio": 0.3624
+    }
+  },
+  "estimate": {
+    "label": "Ceiling = mock gas. Scaled = mock gas of FHE transactions times the live/mock ratio of the prototype; a projection, not a measurement of the vault.",
+    "gasPriceWei": "100000000",
+    "ratio": 0.3624,
+    "ratioRangeByStep": [
+      0.325,
+      0.433
+    ],
+    "deployment": {
+      "gas": 27972434,
+      "tbnb": 0.0028,
+      "stepsStillFromTheMock": [
+        "pool.supply",
+        "keeper.seed",
+        "pool.revoke"
+      ],
+      "previousTbnb": 0.003
+    },
+    "evidenceRun": {
+      "scaled": 0.0087,
+      "ceiling": 0.0146
+    },
+    "oneVaultTickGas": {
+      "scaled": 9401667,
+      "ceiling": 25940132
+    },
+    "keeper24hOneVault": {
+      "price unchanged": {
+        "ticks": 17.7,
+        "scaled": 0.0175,
+        "ceiling": 0.0484
+      },
+      "price moves hourly in market hours": {
+        "ticks": 52.7,
+        "scaled": 0.0514,
+        "ceiling": 0.1419
+      },
+      "price moves every 5 minutes in market hours": {
+        "ticks": 170.6,
+        "scaled": 0.1655,
+        "ceiling": 0.4568
+      }
+    }
+  }
+}

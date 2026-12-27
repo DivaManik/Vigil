@@ -103,6 +103,8 @@ export async function runGates(context: GatesContext) {
   const save = () => {
     mkdirSync(path.dirname(context.out), { recursive: true });
     const file = {
+      // Keeps the sections added by hand (gas comparison and estimate) across a later run.
+      ...(existsSync(context.out) ? JSON.parse(readFileSync(context.out, 'utf8')) : {}),
       generatedAt: new Date().toISOString(),
       script: 'scripts/live-gates.ts',
       chainId,
@@ -410,14 +412,21 @@ export async function runGates(context: GatesContext) {
       PARAMS.maxUnchangedOpenSeconds,
       true,
     ]);
-    const peek = () => read<readonly [bigint, boolean, boolean, boolean]>(source.address, source.abi, 'peek');
+    // `blockNumber`: a public RPC can answer `latest` from a node that is still a block behind.
+    const peek = (blockNumber?: bigint) =>
+      publicClient.readContract({
+        address: source.address,
+        abi: source.abi,
+        functionName: 'peek',
+        blockNumber,
+      }) as Promise<readonly [bigint, boolean, boolean, boolean]>;
     // The override is read right after it is set; a later run finds the recorded answer.
     const plain = await sender.note('price.plain', async () => {
       const [cents, valid, confirmed, stale] = await peek();
       return { cents: String(cents), valid, confirmed, stale };
     });
-    await call('price.override', source.address, source.abi, 'setPriceOverride', [12_000n]);
-    const raised = await sender.note('price.raised', async () => String((await peek())[0]));
+    const set = await call('price.override', source.address, source.abi, 'setPriceOverride', [12_000n]);
+    const raised = await sender.note('price.raised', async () => String((await peek(set.blockNumber))[0]));
     await call('price.end', source.address, source.abi, 'endScenario', []);
     const cents = venus / 10n ** 16n;
     return {

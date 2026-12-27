@@ -1,7 +1,7 @@
 // The two things a script needs from FHE: an encrypted input, and reading back one's own value.
-// The fork tests use the local mock instead. The relayer path below has not run yet: it needs
-// contracts on testnet (scripts/g1-testnet.ts is the same code path).
-import { bytesToHex, type Hex, type LocalAccount, type PublicClient } from 'viem';
+// The fork tests use the local mock instead. The relayer path below ran on chain 97 on 2026-12-27
+// (docs/evidence/live-gates.json).
+import { bytesToHex, createPublicClient, http, type Hex, type LocalAccount, type PublicClient } from 'viem';
 
 export type FheType = 'uint8' | 'uint32' | 'uint64';
 
@@ -18,11 +18,21 @@ export interface Fhe {
 const ZERO = `0x${'0'.repeat(64)}`;
 const hex = (v: string | Uint8Array) => (typeof v === 'string' ? (v as Hex) : bytesToHex(v));
 
+/**
+ * @fhevm/sdk checks the FHE public key against KMSGeneration, which for chain 97 is on Ethereum Sepolia
+ * (as in the preset of @zama-fhe/sdk). Without this it refuses to encrypt. Reads only.
+ */
+export async function testnetOptions() {
+  const { sepolia } = await import('@fhevm/sdk/chains');
+  const client = createPublicClient({ transport: http('https://ethereum-sepolia-rpc.publicnode.com') });
+  return { keyVerification: { chain: sepolia, client: client as PublicClient } };
+}
+
 export async function relayerFhe(publicClient: PublicClient): Promise<Fhe> {
   const { bscTestnet } = await import('@fhevm/sdk/chains');
   const { createFhevmClient, setFhevmRuntimeConfig } = await import('@fhevm/sdk/viem');
   setFhevmRuntimeConfig({});
-  const fhevm = createFhevmClient({ chain: bscTestnet, publicClient });
+  const fhevm = createFhevmClient({ chain: bscTestnet, publicClient, options: await testnetOptions() });
   await fhevm.ready;
   return {
     async encrypt(values, contractAddress, userAddress) {
@@ -54,7 +64,9 @@ export async function relayerFhe(publicClient: PublicClient): Promise<Fhe> {
         transportKeyPair,
         signedPermit,
       });
-      const byHandle = new Map(wanted.map((h, i) => [h, BigInt((clear as never[])[i] as bigint)]));
+      const byHandle = new Map(
+        wanted.map((h, i) => [h, BigInt((clear as readonly { value: bigint | boolean }[])[i]!.value)]),
+      );
       return handles.map((h) => byHandle.get(h) ?? 0n);
     },
   };

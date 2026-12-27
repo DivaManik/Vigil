@@ -1,8 +1,8 @@
 # Feasibility gates G1 to G6
 
-Stage 1, run on 2026-12-26. **No transaction was sent to any network, no wallet was
-generated and no tBNB was requested.** Deployment is deferred by the owner, so there
-is no deployer address.
+Stage 1, run on 2026-12-26 with no transaction sent to any network. On 2026-12-27 the owner
+allowed the live checks on BSC testnet: see "Live checks on chain 97". The product is still
+not deployed.
 
 "Local mock" means the FHEVM cleartext mock of `@fhevm/hardhat-plugin-v3`. "Fork"
 means a local copy of BSC testnet state. "Read-only" means `eth_call` against a public
@@ -12,12 +12,92 @@ RPC. Neither the mock nor the fork is the live coprocessor.
 
 | Gate | What it asks | Status |
 |---|---|---|
-| G1 | Encrypted contract works and the user can decrypt | PASS on the local mock. Live part **DEFERRED (owner: deploy later)** |
-| G2 | Test TSLAB can be obtained, wrapped and unwrapped | PASS on a fork. Live part **DEFERRED** |
-| G3 | USDC mock and cUSDC wrapper work | PASS on a fork (balance of the official cUSDC not decryptable there). Live part **DEFERRED** |
-| G4 | A tick fits the HCU limits | **The spec's tick FAILS.** A split with the D33 arithmetic PASSES on the local mock. Three transactions fit with under 12% margin; the tick has five |
+| G1 | Encrypted contract works and the user can decrypt | PASS on the local mock and live on chain 97 |
+| G2 | Test TSLAB can be obtained, wrapped and unwrapped | PASS on a fork and live |
+| G3 | USDC mock and cUSDC wrapper work | PASS on a fork and live, the cUSDC balance decrypted |
+| G4 | A tick fits the HCU limits | **The spec's tick FAILS.** A split with the D33 arithmetic PASSES on the local mock. Three transactions fit with under 12% margin; the tick has five. The prototype steps also passed live |
 | G5 | Venus price can be read and staleness detected | Price read PASS (read-only). Stale detection on testnet **FAIL**; the spec section 16 fallback applies |
 | G6 | A guest gets gas and test TSLAB | PASS on a fork. Live part **DEFERRED** |
+
+## Live checks on chain 97, 2026-12-27
+
+`node scripts/live-gates.ts` ran items 1 to 7 of the list below with throwaway prototype
+contracts and mock tokens. **Nothing of the product was deployed.** Every hash, gas figure
+and observed value is in `docs/evidence/live-gates.json`.
+
+| Item | Check | Result | Seen on chain 97 | A transaction |
+| --- | --- | --- | --- | --- |
+| 1 | Versions, HCU limits, allowlist | PASS | versions as in "Chain facts", 20M and 5M, allowlist off | reads only |
+| 3 | Five tick steps (D35) | PASS | all five succeeded under the live `HCULimit` | [`0x8c5434a1`](https://testnet.bscscan.com/tx/0x8c5434a1355986d1f34b9cffc29909d7e174d52af4e04defb9f798451ad0a90d) |
+| 3 | Joined plans and settle steps | PASS | both succeeded (mock HCU 17.8M and 17.7M of 20M) | [`0x937abd43`](https://testnet.bscscan.com/tx/0x937abd43a202427238bee3f4f32c2919841249bc23991fb1d2779fc427a48f68) |
+| 2 | Relayer input and user decryption, `@fhevm/sdk` | PASS | sent 7, decrypted 7 | [`0xbfd59608`](https://testnet.bscscan.com/tx/0xbfd59608016341ef6b606ae6424d8bd573ad589fee972b559919f4704e45ed04) |
+| 2 | The same through `@zama-fhe/sdk` | PASS | sent 7, decrypted 7 (from Node, not a browser) | [`0x2b0ea2da`](https://testnet.bscscan.com/tx/0x2b0ea2da259f5d109e2b3ecb00a82eee9631b4b5cd7d231604a441d81882b473) |
+| 4 | Transfers from a computed handle | PASS | decrypted 2,500,000 units, as expected | [`0x9537dc66`](https://testnet.bscscan.com/tx/0x9537dc66ebc8009b41e1bf628492a639067477965f8ed32ea9d10a52782b8484) |
+| 6 | Wrap into the official cUSDCMock | PASS | wrapped and decrypted 1,000 cUSDC | [`0xe3456c95`](https://testnet.bscscan.com/tx/0xe3456c95055ee470a746987ad01dfb7d24a51945217ac4e4a822f8af9052a9e4) |
+| 5 | TSLAB faucet, wrap, unwrap | PASS | 10 wrapped, 5 returned by `finalizeUnwrap` | [`0xd6a02ded`](https://testnet.bscscan.com/tx/0xd6a02dedfd9602726b36f85b8d673ff410a3a1d125c2246591c1c423ef5bd6d6) |
+| 5 | USDCMock mint, wrap, unwrap | PASS | 1,000 wrapped, 500 returned | [`0x449ee793`](https://testnet.bscscan.com/tx/0x449ee793aa69a950e8c4f8bba73bec7f3bcdb6e94b2d5841f908749bd68362bb) |
+| 7 | Venus price and `VenusPriceSource` | PASS | 400.00; 480.00 with the 120% override | [`0x0dcee63b`](https://testnet.bscscan.com/tx/0x0dcee63be051e1953a5f6483f9140b83d623c5fd9b4db8a8bc37289419c40879) |
+| 8 | Guest grant from the website | DEFERRED | no website is hosted | none |
+
+**Cost.** 69 transactions, 56,833,589 gas at 0.1 gwei, **0.005683 tBNB**. The wallet held
+0.150356 tBNB before and 0.144673 after.
+
+**Script faults on the first run**, fixed and rerun. None was a contract or chain failure.
+
+- `@fhevm/sdk` 0.14.9 refused chain 97 before anything was sent: it verifies the FHE public
+  key against `KMSGeneration` on Ethereum Sepolia and needs `options.keyVerification`.
+  `deploy/lib/fhe.ts` now sets it. The deployment and evidence scripts use the same function.
+- `decryptValues` returns `ClearValue` objects, which were passed to `BigInt`.
+- The price check recorded a failure because the RPC answered from a node one block behind.
+  The read is now made at the override's block. The override and its end were sent again.
+- The script did not exit after the last check.
+
+### Gas of the tick, live against the mock
+
+`TickD33` prototype, the same contracts and calls on both.
+
+| Step | Live gas | Mock gas | Live / mock | tBNB | Transaction |
+| --- | ---: | ---: | ---: | ---: | --- |
+| tickAccrue | 1,128,846 | 3,359,814 | 0.34 | 0.000113 | [`0x2c347ae7`](https://testnet.bscscan.com/tx/0x2c347ae79fb19f3b83c522818a8fc6ad4152e59fb4af21c88076529e01b07185) |
+| tickDefend | 2,139,864 | 6,481,119 | 0.33 | 0.000214 | [`0xf2fa6636`](https://testnet.bscscan.com/tx/0xf2fa6636f335b102b5ebdb10a2ed5c4f74d84213f16d8f9a6145d02e93c16499) |
+| tickLockPlan | 967,740 | 2,973,960 | 0.33 | 0.000097 | [`0x2e76a4ac`](https://testnet.bscscan.com/tx/0x2e76a4ac55b2f4aa9a872187a48333a20a73fd78e1c053bfa5cb9b48d584a8f3) |
+| tickSell | 2,201,674 | 5,090,187 | 0.43 | 0.000220 | [`0x56d31fa5`](https://testnet.bscscan.com/tx/0x56d31fa5822b3d6cdf659aa4546743770867e1550abc972a1510be8504d492a6) |
+| tickFinish | 2,820,654 | 7,640,806 | 0.37 | 0.000282 | [`0x8c5434a1`](https://testnet.bscscan.com/tx/0x8c5434a1355986d1f34b9cffc29909d7e174d52af4e04defb9f798451ad0a90d) |
+| tickPlans | 3,025,491 | 9,274,966 | 0.33 | 0.000302 | [`0x44670960`](https://testnet.bscscan.com/tx/0x446709608155c686020007b4d26d479ee1b61fe27cb3951b35b22044781582f4) |
+| tickSettle | 4,504,892 | 11,370,440 | 0.40 | 0.000450 | [`0x937abd43`](https://testnet.bscscan.com/tx/0x937abd43a202427238bee3f4f32c2919841249bc23991fb1d2779fc427a48f68) |
+
+The five steps used 9,258,778 gas against 25,545,886 on the mock: **0.36**, or 0.33 to 0.43
+by step. The fork as chain 97 gave exactly the live gas for all eight tick transactions.
+(The earlier "1.9 times" compared whole checks, deployments of the prototypes included.)
+
+### tBNB for the deployment and a 24 hour run, redone
+
+At 0.1 gwei. **Ceiling** is the mock gas of the vault. **Scaled** multiplies the mock gas of
+FHE transactions by 0.36. It is a projection from the prototype: `VigilVault` has not run
+on testnet.
+
+| Item | Scaled | Ceiling |
+| --- | ---: | ---: |
+| Deployment and seeds | 0.0028 | 0.0030 |
+| Evidence run | 0.0087 | 0.0146 |
+| Keeper, 24 h, 1 vault, price unchanged (17.7 ticks) | 0.018 | 0.048 |
+| Keeper, 24 h, 1 vault, price moves hourly (52.7 ticks) | 0.051 | 0.142 |
+| Keeper, 24 h, 1 vault, price moves every 5 minutes (170.6 ticks) | 0.166 | 0.457 |
+| **Deployment, evidence run and 24 h, hourly moves** | **0.063** | **0.160** |
+
+The deployment uses the fork-as-chain-97 gas, except `pool.supply`, `keeper.seed` and
+`pool.revoke`, which were only measured on the mock. The wallet's 0.1447 tBNB covers
+deployment, evidence run and 24 hours at hourly price moves on the scaled figures. It does
+not cover 5 minute moves (0.18), nor the ceiling at hourly moves (0.16).
+
+### Still untested
+
+- `VigilVault` and everything of the product on testnet: deployment, its five tick steps,
+  its real gas, the keeper, the 24 hour run, source verification.
+- The HCU each live transaction used. Success shows it was within the limits, no more.
+- Decryption of a tick's results: the prototype's outputs were not read back, so that the
+  live coprocessor computes the tick correctly is not shown.
+- The website in a browser against the relayer, and the guest grant (item 8).
 
 ## Versions and template
 
@@ -80,9 +160,8 @@ RPC `https://bsc-testnet-rpc.publicnode.com`, chain id 97, block 150728524 and l
 
 - `contracts/prototypes/GateCounter.sol`, `test/gates/G1-counter.test.ts`.
 - Local mock: adds encrypted 5 and 2, the caller decrypts 7, a stranger is refused.
-- **DEFERRED (owner: deploy later):** deploy on chain 97, send an encrypted input
-  through the relayer, decrypt. The script `scripts/g1-testnet.ts` is written and
-  type-checks. **It has not been run.**
+- Live on chain 97: PASS, through `scripts/live-gates.ts`. `scripts/g1-testnet.ts` itself was
+  not run.
 
 ## G2: TSLAB faucet, wrap, unwrap
 
@@ -93,7 +172,7 @@ RPC `https://bsc-testnet-rpc.publicnode.com`, chain id 97, block 150728524 and l
 - `faucet(uint256)` works from two different addresses, 100e18 each.
 - The OpenZeppelin wrapper has 6 decimals and rate 1e12. Wrapped 10,000,000 units and
   unwrapped 5,000,000 (burn, public decryption of the amount, `finalizeUnwrap`).
-- **DEFERRED:** the same on live testnet.
+- The same on live testnet: PASS (see "Live checks on chain 97").
 
 ## G3: USDC mock and cUSDC
 
@@ -105,13 +184,15 @@ Same file, on a fork.
 - Official cUSDCMock `0xbD875FBC6048461f703691793049Da082CeF9e78`: underlying is USDCMock,
   rate 1, registry `0x84c5B9669b1BA109D31096c64AFEF1473Ac4Db43` reports it valid. A wrap of
   1000e6 succeeded and left a nonzero balance handle, which cannot be decrypted on a fork.
-- **DEFERRED:** the same on live testnet, including decryption of the cUSDC balance.
+- Live: PASS for the official cUSDC wrap and balance decryption, and for wrap and unwrap of
+  USDCMock through our own wrapper.
 
 ## G4: HCU
 
 ### Read this first
 
-All numbers are **local mock numbers** against the limits read on chain. The cost of
+All numbers in this section are **local mock numbers** against the limits read on chain (the
+live run is in "Live checks on chain 97"). The cost of
 every operation comes from the price table shipped with the plugin. **No cost has been
 measured on the live coprocessor.** The assumed operations are all those the tick
 uses: trivial encryption; `add`, `sub`, `mul`, `div`, `shr`, `min`, `eq`, `lt`, `le`,
@@ -239,6 +320,8 @@ Mainnet, read-only, block 141605214, `https://bsc-rpc.publicnode.com`, for compa
 
 ## Check first on testnet, once deployment is allowed
 
+Items 1 to 7 passed on 2026-12-27 (above). Item 8 is open.
+
 1. Contract versions, both HCU limits and `isAllowlistActivated()` again.
 2. `scripts/g1-testnet.ts`: deploy, encrypted input through the relayer, user decryption.
    Then the same through `@zama-fhe/sdk`, which the website uses.
@@ -283,7 +366,6 @@ Mainnet, read-only, block 141605214, `https://bsc-rpc.publicnode.com`, for compa
 ## What blocks the next stage
 
 - Nothing blocks writing the vault. `IVigilVault.sol` is being written.
-- Everything live (G1, G2, G3, G6, real HCU costs) waits for the owner to allow
-  deployment, a new testnet-only key and tBNB.
+- G6 and the product itself wait for the owner to allow deployment.
 - The five or four transaction split should be decided before the keeper and website
   are finished.
