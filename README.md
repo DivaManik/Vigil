@@ -8,8 +8,9 @@ none of it keeps watch. Elsewhere the keeper profits when you fail; at Vigil the
 
 > **Status, 2026-12-27.** Deployed to **BSC testnet (chain 97)**; see [the addresses](#deployed-on-bsc-testnet). One
 > scripted run of 45 transactions exercised the vault there, including four ticks of five transactions each and reading the values back.
-> Source code is **not yet verified** on any explorer, the keeper has not been run, and the website is not
-> hosted and has not been tried against the deployed contracts. All tokens, the T-bill ledger and the buyer are
+> Source code is **not yet verified** on any explorer, the keeper has no finished 24-hour run, and the
+> website is not hosted: it has been run on one laptop against the deployed contracts, in Edge, with Zama's relayer
+> and a stand-in for the wallet extension. All tokens, the T-bill ledger and the buyer are
 > mocks.
 
 | | |
@@ -26,7 +27,8 @@ none of it keeps watch. Elsewhere the keeper profits when you fail; at Vigil the
 
 These steps are for the hosted website, whose link *waits for publication*: no extension, no faucet, no sign-up.
 The expected results were seen in the website's in-memory preview, before deployment; prices are relative to $400.
-A build of the website now talks to the deployed contracts, and these steps have **not** been tried that way.
+A build of the website now talks to the deployed contracts, and these exact steps have **not** been followed that way. The same actions, with other amounts, were run
+on testnet with `web/scripts/testnet-checklist.mjs`.
 
 | Step | Do | Expected |
 |---|---|---|
@@ -53,7 +55,7 @@ on 2026-12-26; no weights are given for this track):
 | "Use case: Does confidentiality unlock something that wasn't possible before?" | A loan whose liquidation point nobody can hunt, and a keeper that protects a position it cannot read. [Comparison](#how-vigil-differs), `/simulate` | |
 | "Confidentiality design: What stays encrypted, and who can decrypt it?" | [Privacy table](#privacy), `/privacy`, [`docs/privacy.md`](docs/privacy.md), [`docs/threat-model.md`](docs/threat-model.md) | Not yet looked at on a block explorer |
 | "Functionality: Does it work end-to-end on BNB Smart Chain testnet?" | Deployed on chain 97; [`docs/evidence/testnet-run.json`](docs/evidence/testnet-run.json) has a transaction link per step and the decrypted results. Checks before deployment in [`docs/gates.md`](docs/gates.md) | The website and the keeper have not run against it; source not verified; FHE cost used is not reported by the chain |
-| "UX: Does it make working with encrypted state feel simple?" | The steps above: sealed values with one **Reveal**, one signature for many values, a guest wallet, plain sentences for refusals | Zama's relayer was tried on testnet from Node ([`docs/gates.md`](docs/gates.md)), not from a browser; no real wallet extension tried |
+| "UX: Does it make working with encrypted state feel simple?" | The steps above: sealed values with one **Reveal**, one signature for many values, a guest wallet, plain sentences for refusals | Zama's relayer worked from a browser on testnet (encryption, user decryption, a refused stranger), with some 503 answers along the way; no real wallet extension tried |
 | "Mainnet readiness: Is the code clean, well-tested, and documented?" | `test/`, `sim/`, `keeper/test/`, `web/test/`, CI workflow, [`docs/slither.md`](docs/slither.md), [`docs/mainnet-plan.md`](docs/mainnet-plan.md), [`docs/runbook.md`](docs/runbook.md), a read-only run against BSC mainnet in [`docs/evidence/mainnet-dryrun.json`](docs/evidence/mainnet-dryrun.json) | No audit: the [security review](docs/security-review.md) is internal. No coverage figure is quoted |
 
 ## Deployed on BSC testnet
