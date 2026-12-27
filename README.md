@@ -33,15 +33,15 @@ on testnet with `web/scripts/testnet-checklist.mjs`.
 | Step | Do | Expected |
 |---|---|---|
 | 1 | Press **Try as guest** | A guest wallet appears under the menu |
-| 2 | **Demo** → **Force market open** | The market shows as open, marked "forced by demo". The override ends after 1 hour |
-| 3 | **Borrow** → **Get 10 test TSLAB**, **Wrap** 10, **Open vault**, **Deposit** 10 | A vault exists; its values are sealed |
-| 4 | **Borrow** 5000 | "Nothing moved (quietly refused)": over the limit, and no error gives the limit away |
-| 5 | **Borrow** 1600, then **Reveal** | 10 TSLAB collateral, $1,600 debt, status Safe |
-| 6 | **Try to read the debt as a stranger** | Refused. In the preview this is simulated; on chain Zama's access list decides |
-| 7 | **Demo** → **+25%** → **Run keeper now**, then **History** → **Reveal** | "Price rose — part of the gain was saved." About 0.6 share became about $298 of savings |
-| 8 | **Demo** → **−30%** → **Run keeper now**, then **History** → **Reveal** | "Price fell — debt reduced from savings." Debt about $1,300, savings $0, no shares sold, no penalty |
-| 9 | **Lend** → **Get 1,000 test dollars**, **Supply** 400, **Reveal** | $400 in the pool and your lender rate, 3.25% a year |
-| 10 | **Demo** → **End scenario** | Real price and session again |
+| 2 | **Test the robot** → **Open the market** | The market shows as open, marked "set for testing". The override ends after 1 hour |
+| 3 | **Borrow** → **Get 10 test shares**, **Make private** 10, **Open my vault**, **Put in** 10 | A vault exists; its values are hidden |
+| 4 | **Borrow** 5000 | "Nothing moved (refused privately)": over the limit, and no error gives the limit away |
+| 5 | **Borrow** 1600, then **Show my numbers** | 10 shares locked, you owe $1,600, loan status Safe |
+| 6 | **Let a stranger try to read my loan** | Refused. In the preview this is simulated; on chain Zama's access list decides |
+| 7 | **Test the robot** → **+25%** → **Check my loan now**, then **History** → **Show what it did** | "Price rose — the robot saved part of the gain." About 0.6 share became about $298 of savings |
+| 8 | **Test the robot** → **−30%** → **Check my loan now**, then **History** → **Show what it did** | "Price fell — the robot paid part of your loan from your safety savings." Debt about $1,300, savings $0, no shares sold, no penalty |
+| 9 | **Lend** → **Get 1,000 test dollars**, **Put in the pool** 400, **Show my numbers** | $400 in the pool and your lender rate, 3.25% a year |
+| 10 | **Test the robot** → **Back to normal** | Real price and session again |
 
 ## The five judging criteria
 
@@ -55,7 +55,7 @@ on 2026-12-26; no weights are given for this track):
 | "Use case: Does confidentiality unlock something that wasn't possible before?" | A loan whose liquidation point nobody can hunt, and a keeper that protects a position it cannot read. [Comparison](#how-vigil-differs), `/simulate` | |
 | "Confidentiality design: What stays encrypted, and who can decrypt it?" | [Privacy table](#privacy), `/privacy`, [`docs/privacy.md`](docs/privacy.md), [`docs/threat-model.md`](docs/threat-model.md) | Not yet looked at on a block explorer |
 | "Functionality: Does it work end-to-end on BNB Smart Chain testnet?" | Deployed on chain 97; [`docs/evidence/testnet-run.json`](docs/evidence/testnet-run.json) has a transaction link per step and the decrypted results. Checks before deployment in [`docs/gates.md`](docs/gates.md) | The website and the keeper have not run against it; source not verified; FHE cost used is not reported by the chain |
-| "UX: Does it make working with encrypted state feel simple?" | The steps above: sealed values with one **Reveal**, one signature for many values, a guest wallet, plain sentences for refusals | Zama's relayer worked from a browser on testnet (encryption, user decryption, a refused stranger), with some 503 answers along the way; no real wallet extension tried |
+| "UX: Does it make working with encrypted state feel simple?" | The steps above: hidden values with one **Show my numbers**, one signature for many values, a guest wallet, plain sentences for refusals | Zama's relayer worked from a browser on testnet (encryption, user decryption, a refused stranger), with some 503 answers along the way; no real wallet extension tried |
 | "Mainnet readiness: Is the code clean, well-tested, and documented?" | `test/`, `sim/`, `keeper/test/`, `web/test/`, CI workflow, [`docs/slither.md`](docs/slither.md), [`docs/mainnet-plan.md`](docs/mainnet-plan.md), [`docs/runbook.md`](docs/runbook.md), a read-only run against BSC mainnet in [`docs/evidence/mainnet-dryrun.json`](docs/evidence/mainnet-dryrun.json) | No audit: the [security review](docs/security-review.md) is internal. No coverage figure is quoted |
 
 ## Deployed on BSC testnet
