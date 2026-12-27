@@ -298,11 +298,11 @@ keeper fund (0.02 cUSDC a run). Whether that fee covers the gas is not calibrate
 ## The continuous 24 hour run
 
 Measured with the keeper on testnet, market closed: one vault's five phases use 9.0 to 10.3 million gas and the
-ledger accrual 0.4 million, about 0.001 tBNB a vault at 0.1 gwei. The run has 0.095 tBNB, for two vaults at one
-heartbeat an hour with room to spare.
+ledger accrual 0.4 million, about 0.001 tBNB a vault at 0.1 gwei. Three vaults are about 0.0032 tBNB a round,
+so the heartbeat was set to 3 hours to fit the 0.080 tBNB the keeper held, follow-ups included.
 
 ```
-powershell -File scripts/keeper-day.ps1 -KnownVaults <owner,owner>    # 24 h 15 min, heartbeat 1 h
+powershell -File scripts/keeper-day.ps1 -Heartbeat 10800 -KnownVaults <owner,owner>    # 24 h 15 min
 node scripts/keeper-run.ts                                             # afterwards
 ```
 
@@ -315,9 +315,11 @@ The second command adds the run to `docs/evidence/testnet-run.json` (hours, inte
 transaction with its link, tBNB used, balances) and saves the log as `docs/evidence/keeper-run.jsonl`. It
 writes nothing unless the run is on chain 97, at least 24 hours long and without a hole.
 
-**Started on 2026-12-27 at 07:59 UTC, due to end on 2026-12-28 at 08:14 UTC. No result yet.** The market is
-closed for all of it unless a demo control opens it. The node no longer had the older logs, so no lender was
-found and lender accrual is not part of this run.
+**Started on 2026-12-27 at 08:26 UTC, due to end on 2026-12-28 at 08:41 UTC. No result yet.** The market is
+closed for all of it unless a demo control opens it. The website test uses the same vault contract at the same
+time, so the keeper ticks its vaults too. Two faults showed in the first half hour and were fixed before this
+start: the public node had thrown the old logs away, and it sometimes refused a transaction because its queue
+was full.
 
 ## Pause
 
