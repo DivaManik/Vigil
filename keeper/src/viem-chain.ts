@@ -9,6 +9,7 @@ import {
 import { actionEvents, calendarAbi, ledgerAbi, priceAbi, userEvents, vaultAbi } from './abi.ts';
 import type { Action, Address, Chain, Position } from './chain.ts';
 import { freshReads } from './fresh.ts';
+import { submit } from './submit.ts';
 
 const RECEIPT_TIMEOUT_MS = 120_000;
 
@@ -69,7 +70,7 @@ export function viemChain(
       }
     }
     const { request } = simulated;
-    const hash = await wallet.writeContract(request as never);
+    const hash = await submit(() => wallet.writeContract(request as never));
     const receipt = await client.waitForTransactionReceipt({ hash, timeout: RECEIPT_TIMEOUT_MS });
     fresh.sawBlock(receipt.blockNumber);
     onSent({

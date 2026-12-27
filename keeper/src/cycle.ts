@@ -64,9 +64,12 @@ export function newState(fromBlock: bigint): State {
 
 /** First line of an error, without URLs: an RPC address may carry a key. */
 export function safeMessage(error: unknown): string {
-  const e = error as { shortMessage?: string; message?: string };
-  const line = (e?.shortMessage ?? e?.message ?? String(error)).split('\n')[0]!;
-  return line.replace(/\b(?:https?|wss?):\/\/\S+/g, '<url>').slice(0, 300);
+  const e = error as { shortMessage?: string; message?: string; details?: string };
+  const first = (text: string) => text.split('\n')[0]!;
+  // The short message of a refused transaction says nothing: the node's own answer is in the details.
+  const short = first(e?.shortMessage ?? e?.message ?? String(error));
+  const line = e?.details ? `${short} (${first(e.details)})` : short;
+  return line.replace(/\b(?:https?|wss?):\/\/[^\s)]+/g, '<url>').slice(0, 300);
 }
 
 const isPruned = (error: unknown) => /pruned history/i.test(String((error as Error)?.message));

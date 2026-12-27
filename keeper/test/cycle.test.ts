@@ -95,6 +95,13 @@ describe('a node that has thrown old logs away', () => {
   });
 });
 
+describe('an error line', () => {
+  it('keeps what the node answered, without addresses of RPC servers', () => {
+    const error = { shortMessage: 'Transaction creation failed.', details: 'refused by https://rpc.example/key\nmore' };
+    assert.equal(safeMessage(error), 'Transaction creation failed. (refused by <url>)');
+  });
+});
+
 describe('a cycle', () => {
   it('accrues the ledger before the ticks, only when it has something to send', async () => {
     const vault = vaultWith(1, 0);
