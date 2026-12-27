@@ -1,0 +1,449 @@
+{
+  "generatedAt": "2026-12-27T03:41:52.755Z",
+  "script": "deploy/testnet.ts",
+  "chainId": 97,
+  "deployer": "0x9b5208D4c5AEdd02698B2E29d1d6F09764a91ac8",
+  "compiler": {
+    "version": "0.8.27",
+    "buildProfile": "production",
+    "evmVersion": "cancun",
+    "optimizerRuns": 200
+  },
+  "note": "All tokens, the T-bill ledger and the buyer are mocks. No source has been published to an explorer.",
+  "addresses": {
+    "calendar": "0x704B518d0f16D0e4992759B2F8ddfB1C389eC2ac",
+    "priceSource": "0x16Dd116A667BcD36d00598ba1Ea395F4C3934c4A",
+    "stockWrapper": "0x3035Ff7cE7A77edA1e8F23566430CEa279BA6d5b",
+    "moneyWrapper": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+    "ledger": "0x577EbA8e48960CDc229311bE913b4d10Ac726A13",
+    "marketMaker": "0xE9b7C5b40333772eDE43C1C07071140d96fe12a1",
+    "vault": "0x71b973aFEBFD303A967649f917c0Ee0381258DEa",
+    "stockToken": "0x10d63B1203E5A0719AbbE927C8BFc87135b2F129",
+    "moneyToken": "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC",
+    "libraries": {
+      "PositionLib": "0x4f1EAF504A7C29A32866237a7D9a6508A50ECc12",
+      "LendingLib": "0xe7BFd30DaA02Ec8153246B034d62F49E262399Fe",
+      "TickPlanLib": "0x39d4eC51612EFb50cA15cE2B5d5891Dbd9530dBF",
+      "TickSettleLib": "0xfa73d64D73a25ba43a1886Ba1E31E160770fdc46"
+    }
+  },
+  "deployBlock": 150848249,
+  "checks": [
+    {
+      "check": "calendar daily window",
+      "expected": "1",
+      "actual": "1",
+      "pass": true
+    },
+    {
+      "check": "calendar long window",
+      "expected": "4",
+      "actual": "4",
+      "pass": true
+    },
+    {
+      "check": "calendar demo mode",
+      "expected": "true",
+      "actual": "true",
+      "pass": true
+    },
+    {
+      "check": "price oracle",
+      "expected": "0x3cD69251D04A28d887Ac14cbe2E14c52F3D57823",
+      "actual": "0x3cD69251D04A28d887Ac14cbe2E14c52F3D57823",
+      "pass": true
+    },
+    {
+      "check": "price asset",
+      "expected": "0x10d63B1203E5A0719AbbE927C8BFc87135b2F129",
+      "actual": "0x10d63B1203E5A0719AbbE927C8BFc87135b2F129",
+      "pass": true
+    },
+    {
+      "check": "price calendar",
+      "expected": "0x704B518d0f16D0e4992759B2F8ddfB1C389eC2ac",
+      "actual": "0x704B518d0f16D0e4992759B2F8ddfB1C389eC2ac",
+      "pass": true
+    },
+    {
+      "check": "price max jump",
+      "expected": "1500",
+      "actual": "1500",
+      "pass": true
+    },
+    {
+      "check": "price confirm delay",
+      "expected": "600",
+      "actual": "600",
+      "pass": true
+    },
+    {
+      "check": "price max unchanged",
+      "expected": "0",
+      "actual": "0",
+      "pass": true
+    },
+    {
+      "check": "price demo mode",
+      "expected": "true",
+      "actual": "true",
+      "pass": true
+    },
+    {
+      "check": "price is usable",
+      "expected": "true",
+      "actual": "true",
+      "pass": true
+    },
+    {
+      "check": "stock wrapper underlying",
+      "expected": "0x10d63B1203E5A0719AbbE927C8BFc87135b2F129",
+      "actual": "0x10d63B1203E5A0719AbbE927C8BFc87135b2F129",
+      "pass": true
+    },
+    {
+      "check": "stock wrapper decimals",
+      "expected": "6",
+      "actual": "6",
+      "pass": true
+    },
+    {
+      "check": "stock wrapper rate",
+      "expected": "1000000000000",
+      "actual": "1000000000000",
+      "pass": true
+    },
+    {
+      "check": "money wrapper decimals",
+      "expected": "6",
+      "actual": "6",
+      "pass": true
+    },
+    {
+      "check": "ledger deployer",
+      "expected": "0x9b5208D4c5AEdd02698B2E29d1d6F09764a91ac8",
+      "actual": "0x9b5208D4c5AEdd02698B2E29d1d6F09764a91ac8",
+      "pass": true
+    },
+    {
+      "check": "ledger money",
+      "expected": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+      "actual": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+      "pass": true
+    },
+    {
+      "check": "ledger share cap",
+      "expected": "10000000000000",
+      "actual": "10000000000000",
+      "pass": true
+    },
+    {
+      "check": "ledger vault",
+      "expected": "0x71b973aFEBFD303A967649f917c0Ee0381258DEa",
+      "actual": "0x71b973aFEBFD303A967649f917c0Ee0381258DEa",
+      "pass": true
+    },
+    {
+      "check": "ledger ceiling",
+      "expected": "1070000000",
+      "actual": "1070000000",
+      "pass": true
+    },
+    {
+      "check": "ledger is accruing",
+      "expected": "true",
+      "actual": "true",
+      "pass": true
+    },
+    {
+      "check": "market stock",
+      "expected": "0x3035Ff7cE7A77edA1e8F23566430CEa279BA6d5b",
+      "actual": "0x3035Ff7cE7A77edA1e8F23566430CEa279BA6d5b",
+      "pass": true
+    },
+    {
+      "check": "market money",
+      "expected": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+      "actual": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+      "pass": true
+    },
+    {
+      "check": "market price source",
+      "expected": "0x16Dd116A667BcD36d00598ba1Ea395F4C3934c4A",
+      "actual": "0x16Dd116A667BcD36d00598ba1Ea395F4C3934c4A",
+      "pass": true
+    },
+    {
+      "check": "market spread",
+      "expected": "50",
+      "actual": "50",
+      "pass": true
+    },
+    {
+      "check": "market vault",
+      "expected": "0x71b973aFEBFD303A967649f917c0Ee0381258DEa",
+      "actual": "0x71b973aFEBFD303A967649f917c0Ee0381258DEa",
+      "pass": true
+    },
+    {
+      "check": "market cash wrapped",
+      "expected": "1000000000000",
+      "actual": "1000000000000",
+      "pass": true
+    },
+    {
+      "check": "vault stock token",
+      "expected": "0x3035Ff7cE7A77edA1e8F23566430CEa279BA6d5b",
+      "actual": "0x3035Ff7cE7A77edA1e8F23566430CEa279BA6d5b",
+      "pass": true
+    },
+    {
+      "check": "vault money token",
+      "expected": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+      "actual": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+      "pass": true
+    },
+    {
+      "check": "vault price source",
+      "expected": "0x16Dd116A667BcD36d00598ba1Ea395F4C3934c4A",
+      "actual": "0x16Dd116A667BcD36d00598ba1Ea395F4C3934c4A",
+      "pass": true
+    },
+    {
+      "check": "vault calendar",
+      "expected": "0x704B518d0f16D0e4992759B2F8ddfB1C389eC2ac",
+      "actual": "0x704B518d0f16D0e4992759B2F8ddfB1C389eC2ac",
+      "pass": true
+    },
+    {
+      "check": "vault ledger",
+      "expected": "0x577EbA8e48960CDc229311bE913b4d10Ac726A13",
+      "actual": "0x577EbA8e48960CDc229311bE913b4d10Ac726A13",
+      "pass": true
+    },
+    {
+      "check": "vault market maker",
+      "expected": "0xE9b7C5b40333772eDE43C1C07071140d96fe12a1",
+      "actual": "0xE9b7C5b40333772eDE43C1C07071140d96fe12a1",
+      "pass": true
+    },
+    {
+      "check": "vault demo mode",
+      "expected": "true",
+      "actual": "true",
+      "pass": true
+    },
+    {
+      "check": "vault owner",
+      "expected": "0x9b5208D4c5AEdd02698B2E29d1d6F09764a91ac8",
+      "actual": "0x9b5208D4c5AEdd02698B2E29d1d6F09764a91ac8",
+      "pass": true
+    },
+    {
+      "check": "vault not paused",
+      "expected": "false",
+      "actual": "false",
+      "pass": true
+    },
+    {
+      "check": "vault stock balance is open",
+      "expected": "true",
+      "actual": "true",
+      "pass": true
+    },
+    {
+      "check": "vault money balance is open",
+      "expected": "true",
+      "actual": "true",
+      "pass": true
+    },
+    {
+      "check": "market may take vault stock",
+      "expected": "true",
+      "actual": "true",
+      "pass": true
+    },
+    {
+      "check": "deployer permission revoked",
+      "expected": "false",
+      "actual": "false",
+      "pass": true
+    },
+    {
+      "check": "lender balance of the pool seed",
+      "expected": "200000000000",
+      "actual": "200000000000",
+      "pass": true
+    },
+    {
+      "check": "seeds taken in full",
+      "expected": "1000000000",
+      "actual": "1000000000",
+      "pass": true
+    }
+  ],
+  "transactions": [
+    {
+      "step": "calendar",
+      "link": "https://testnet.bscscan.com/tx/0x3babf44676a68df650e305c8a0237a8103586df698c47dfadf8348a6e14e7b65",
+      "block": 150848211,
+      "gasUsed": "818922",
+      "created": "0x704b518d0f16d0e4992759b2f8ddfb1c389ec2ac"
+    },
+    {
+      "step": "priceSource",
+      "link": "https://testnet.bscscan.com/tx/0xcaf2ad049ddc41d7febb98fe2b4ef3b79f3b28c58190a85d7434d324ff07ae81",
+      "block": 150848215,
+      "gasUsed": "749643",
+      "created": "0x16dd116a667bcd36d00598ba1ea395f4c3934c4a"
+    },
+    {
+      "step": "stockWrapper",
+      "link": "https://testnet.bscscan.com/tx/0x3f8d635d2edb27e0d1b0bd106f3865b4e09d6c6d2b50830319e3e6a8ed5dc033",
+      "block": 150848219,
+      "gasUsed": "2480810",
+      "created": "0x3035ff7ce7a77eda1e8f23566430cea279ba6d5b"
+    },
+    {
+      "step": "ledger",
+      "link": "https://testnet.bscscan.com/tx/0xa5d58cacc3469dfb0261e62785108c4a5cdb34dcdee3cc07957ca95e02ac0b9d",
+      "block": 150848224,
+      "gasUsed": "1063261",
+      "created": "0x577eba8e48960cdc229311be913b4d10ac726a13"
+    },
+    {
+      "step": "marketMaker",
+      "link": "https://testnet.bscscan.com/tx/0x4fdbfab2ece75a22e39650283d1f0563192773a99bcb077ebdc5f8a2597cc2bd",
+      "block": 150848228,
+      "gasUsed": "1425611",
+      "created": "0xe9b7c5b40333772ede43c1c07071140d96fe12a1"
+    },
+    {
+      "step": "PositionLib",
+      "link": "https://testnet.bscscan.com/tx/0x93085ca96228192470415c4426ec0937d93ef707ed323dc80ae62cbb4e543db9",
+      "block": 150848232,
+      "gasUsed": "2508000",
+      "created": "0x4f1eaf504a7c29a32866237a7d9a6508a50ecc12"
+    },
+    {
+      "step": "LendingLib",
+      "link": "https://testnet.bscscan.com/tx/0xc7f4d49d89b7e0e210dd6a78f1ce353d05132736d337390665a1f9c49674a670",
+      "block": 150848236,
+      "gasUsed": "1648646",
+      "created": "0xe7bfd30daa02ec8153246b034d62f49e262399fe"
+    },
+    {
+      "step": "TickPlanLib",
+      "link": "https://testnet.bscscan.com/tx/0x652908d0679272690b58d454f31ab57cc2ffbf601552b297ec968a0515530a4b",
+      "block": 150848240,
+      "gasUsed": "2213363",
+      "created": "0x39d4ec51612efb50ca15ce2b5d5891dbd9530dbf"
+    },
+    {
+      "step": "TickSettleLib",
+      "link": "https://testnet.bscscan.com/tx/0xc708a2e9e1de26f5b20f9538c425f28955691a3b9ada6f641ae30105c32c2f68",
+      "block": 150848245,
+      "gasUsed": "2100809",
+      "created": "0xfa73d64d73a25ba43a1886ba1e31e160770fdc46"
+    },
+    {
+      "step": "vault",
+      "link": "https://testnet.bscscan.com/tx/0x77efc13ab5eca7e849cc58377c6eeb8e6e645f9c1319011fbf6d0d5100bf99eb",
+      "block": 150848249,
+      "gasUsed": "3009844",
+      "created": "0x71b973afebfd303a967649f917c0ee0381258dea"
+    },
+    {
+      "step": "ledger.setVault",
+      "link": "https://testnet.bscscan.com/tx/0x92d07c227a7a52f47d66b50c139cd5e2f76963611bd51ad2766420fb59513d90",
+      "block": 150848254,
+      "gasUsed": "33192"
+    },
+    {
+      "step": "marketMaker.setVault",
+      "link": "https://testnet.bscscan.com/tx/0x91d97ef4f230dcc3227077f0ab41f97a72643520f2d581fe67588e0960b84314",
+      "block": 150848257,
+      "gasUsed": "45280"
+    },
+    {
+      "step": "ledger.mint",
+      "link": "https://testnet.bscscan.com/tx/0x67d9d210e0fb7a7060db07dcba3511edaee41dfca910e9102530203002115f46",
+      "block": 150848260,
+      "gasUsed": "35487"
+    },
+    {
+      "step": "ledger.approve",
+      "link": "https://testnet.bscscan.com/tx/0x055557cae45733aee3503d98c25154c93589e87a53ae9fa5498d6cc51e105e9a",
+      "block": 150848263,
+      "gasUsed": "46904"
+    },
+    {
+      "step": "ledger.fund",
+      "link": "https://testnet.bscscan.com/tx/0x59bc3345754c69b0fa96a8b3eede46849ba3cbea1d58640f96f92d80af2602a8",
+      "block": 150848266,
+      "gasUsed": "415326"
+    },
+    {
+      "step": "market.mint",
+      "link": "https://testnet.bscscan.com/tx/0xe116a4a98531936ed3962c60ab668d8d76fabcfa8af63a3acaed982bb67a6b96",
+      "block": 150848270,
+      "gasUsed": "35487"
+    },
+    {
+      "step": "market.approve",
+      "link": "https://testnet.bscscan.com/tx/0x94dc24fa4c106e319b80ec349390fa06a806839812a5ff1cde467e75119749a6",
+      "block": 150848273,
+      "gasUsed": "46904"
+    },
+    {
+      "step": "market.wrap",
+      "link": "https://testnet.bscscan.com/tx/0x7bbd810663ac7096300d010ae8e8235cdb252b8fc0bd9eb35dff34675ae5cdf7",
+      "block": 150848277,
+      "gasUsed": "356372"
+    },
+    {
+      "step": "pool.mint",
+      "link": "https://testnet.bscscan.com/tx/0xe19092c7247eeeb743c9818b97211b29068f79f550a14dd01a4d63c84329fc28",
+      "block": 150848290,
+      "gasUsed": "35487"
+    },
+    {
+      "step": "pool.approve",
+      "link": "https://testnet.bscscan.com/tx/0x702702f4784b9015de6a00051b3e5bf442903d2da9eb4cd39cbe8260c7489a98",
+      "block": 150848293,
+      "gasUsed": "46904"
+    },
+    {
+      "step": "pool.wrap",
+      "link": "https://testnet.bscscan.com/tx/0xef1326d3d93a2b5680551263122e1b7d4dd85ae55c898ea48318c0ab1741fa4d",
+      "block": 150848297,
+      "gasUsed": "354372"
+    },
+    {
+      "step": "pool.operator",
+      "link": "https://testnet.bscscan.com/tx/0x25f474d9d51100fbb295205b74a47c22eb7938c89bc02708988d2f0631e55148",
+      "block": 150848301,
+      "gasUsed": "51210"
+    },
+    {
+      "step": "pool.supply",
+      "link": "https://testnet.bscscan.com/tx/0xab4c4b28c582ab9dc9e1ac7b3795556df148e71aed88e9932d86211df18b3fbd",
+      "block": 150848318,
+      "gasUsed": "2237206"
+    },
+    {
+      "step": "keeper.seed",
+      "link": "https://testnet.bscscan.com/tx/0x2937535b3fabef4a21e25137a3266ec9080d9899f2209367b36f28477b1cbd3f",
+      "block": 150848332,
+      "gasUsed": "1502372"
+    },
+    {
+      "step": "pool.revoke",
+      "link": "https://testnet.bscscan.com/tx/0x6b0f6b8e52a243952ccc337e7f0d1bad6f06b73ec0bae7857be958d238600c10",
+      "block": 150848336,
+      "gasUsed": "29262"
+    }
+  ],
+  "gasUsed": "23290674",
+  "tbnbSpent": "0.0023290674"
+}

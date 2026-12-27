@@ -26,3 +26,6 @@ const evidence = await runStory({
   log: (line) => console.log(line),
 });
 if (!evidence.passed) process.exitCode = 1;
+
+// The relayer SDK keeps the process alive after its work is done.
+process.exit(process.exitCode ?? 0);

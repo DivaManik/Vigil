@@ -46,3 +46,6 @@ writeFileSync('docs/evidence/testnet-deploy.json', JSON.stringify(evidence, null
 console.log(
   `written docs/evidence/testnet-deploy.json: ${record.tbnbSpent} tBNB over ${record.transactions.length} transactions`,
 );
+
+// The relayer SDK keeps the process alive after its work is done.
+process.exit(process.exitCode ?? 0);
