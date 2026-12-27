@@ -298,7 +298,7 @@ keeper fund (0.02 cUSDC a run). Whether that fee covers the gas is not calibrate
 ## The continuous 24 hour run
 
 Measured with the keeper on testnet, market closed: one vault's five phases use 9.0 to 10.3 million gas and the
-ledger accrual 0.4 million, about 0.001 tBNB a vault at 0.1 gwei. The run has 0.093 tBNB, for two vaults at one
+ledger accrual 0.4 million, about 0.001 tBNB a vault at 0.1 gwei. The run has 0.095 tBNB, for two vaults at one
 heartbeat an hour with room to spare.
 
 ```
