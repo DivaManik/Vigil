@@ -82,6 +82,11 @@ refused a second borrow (mined, moved nothing), saw part of a demo price rise sa
 capped sale of 5% and an emergency sale, repaid, took collateral back, lent and withdrew. A second key was refused
 when it tried to read the debt.
 
+The [safety checks](docs/evidence/testnet-safety.json) paused the deployed vault: borrow and supply were refused,
+while ticks, repayment and every withdrawal kept working. The [price jump guard](docs/evidence/testnet-jump-guard.json)
+was checked on a second, throwaway deployment with a mock oracle: an unconfirmed 40% fall stopped borrowing and
+selling until it was confirmed 10 minutes later.
+
 ## How Vigil differs
 
 Vigil's column describes its design.

@@ -59,11 +59,12 @@ export const librarySource = (name: string) => `contracts/vault/${name}.sol`;
 export function constructorArgs(
   a: Pick<Addresses, 'calendar' | 'priceSource' | 'stockWrapper' | 'moneyWrapper' | 'ledger' | 'marketMaker'>,
   admin: Address,
+  oracle: Address = EXTERNAL.oracle,
 ) {
   return {
     calendar: [PARAMS.dailyWindowH, PARAMS.longCloseWindowH, PARAMS.demoMode],
     priceSource: [
-      EXTERNAL.oracle,
+      oracle,
       EXTERNAL.tslab,
       a.calendar,
       PARAMS.maxJumpBps,
@@ -88,6 +89,8 @@ export interface Context {
   /** For tests on a local fork. Left out, only chain 97 is accepted. */
   chainId?: number;
   moneyToken?: Address;
+  /** A mock oracle, for the throwaway deployment of scripts/jump.ts. */
+  oracle?: Address;
   broadcast?: (raw: Hex, key: string) => Promise<unknown>;
   log?: (line: string) => void;
 }
@@ -166,7 +169,8 @@ export async function deployVigil(context: Context): Promise<Deployed> {
     Artifact
   >;
   const known = { moneyWrapper: money } as Parameters<typeof constructorArgs>[0];
-  const args = (key: keyof ReturnType<typeof constructorArgs>) => constructorArgs(known, me)[key] as unknown[];
+  const args = (key: keyof ReturnType<typeof constructorArgs>) =>
+    constructorArgs(known, me, context.oracle)[key] as unknown[];
   for (const key of ['calendar', 'priceSource', 'stockWrapper', 'ledger', 'marketMaker'] as const) {
     known[key] = await deploy(key, sources[key], args(key));
   }
@@ -236,7 +240,7 @@ export async function deployVigil(context: Context): Promise<Deployed> {
   await expect('calendar demo mode', calendar, sources.calendar.abi, 'demoMode', true);
 
   const price = sources.priceSource.abi;
-  await expect('price oracle', priceSource, price, 'oracle', EXTERNAL.oracle);
+  await expect('price oracle', priceSource, price, 'oracle', context.oracle ?? EXTERNAL.oracle);
   await expect('price asset', priceSource, price, 'asset', EXTERNAL.tslab);
   await expect('price calendar', priceSource, price, 'calendar', calendar);
   await expect('price max jump', priceSource, price, 'maxJumpBps', PARAMS.maxJumpBps);

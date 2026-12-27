@@ -1,0 +1,286 @@
+{
+  "ids": [
+    "M-14"
+  ],
+  "generatedAt": "2026-12-27T06:55:14.217Z",
+  "script": "scripts/safety-run.ts",
+  "chainId": 97,
+  "note": "All tokens, the T-bill ledger and the buyer are mocks. Price changes and the open session are demo overrides. One wallet is owner, borrower, lender and keeper. cTSLAB in 1e-6 shares, cUSDC in micro units.",
+  "contracts": {
+    "vault": "0x71b973aFEBFD303A967649f917c0Ee0381258DEa"
+  },
+  "steps": [
+    {
+      "id": "pause",
+      "title": "The owner pauses the vault",
+      "transactions": [
+        {
+          "call": "session",
+          "hash": "0x39fb10ddcd12b4d2446befc54f96424ab2b07d6672bbb6916580f8da881c9ef8",
+          "url": "https://testnet.bscscan.com/tx/0x39fb10ddcd12b4d2446befc54f96424ab2b07d6672bbb6916580f8da881c9ef8",
+          "gasUsed": "28307"
+        },
+        {
+          "call": "pause",
+          "hash": "0xb94b24f2548757832f82b8b9ca62979fbfa30b815f9d4562a76c70cd2d8d37fb",
+          "url": "https://testnet.bscscan.com/tx/0xb94b24f2548757832f82b8b9ca62979fbfa30b815f9d4562a76c70cd2d8d37fb",
+          "gasUsed": "46901"
+        }
+      ],
+      "expected": {
+        "paused": "true"
+      },
+      "observed": {
+        "paused": "true"
+      },
+      "pass": true
+    },
+    {
+      "id": "paused-borrow",
+      "title": "While paused a borrow is refused",
+      "transactions": [],
+      "expected": {
+        "reason": "ActionPaused"
+      },
+      "observed": {
+        "reason": "ActionPaused",
+        "reverted": "https://testnet.bscscan.com/tx/0x435da303b527a33401fa0234b3d1ce7ac5673f9f85937bd40121bac5e8064b87",
+        "gasUsed": "291157"
+      },
+      "pass": true
+    },
+    {
+      "id": "paused-supply",
+      "title": "While paused a supply is refused",
+      "transactions": [],
+      "expected": {
+        "reason": "ActionPaused"
+      },
+      "observed": {
+        "reason": "ActionPaused",
+        "reverted": "https://testnet.bscscan.com/tx/0x14b9f57508fd60886fef52f2b3eeef77288a001c25958bade4d040736d4f08bb",
+        "gasUsed": "32000"
+      },
+      "pass": true
+    },
+    {
+      "id": "paused-lock",
+      "title": "While paused the guardian still works: demo price +50%, a tick locks savings",
+      "transactions": [
+        {
+          "call": "price",
+          "hash": "0x580e82a39368dbc89102dfc3a9a36058ce1c01cb5a517b1bc60f6cb31fbc085d",
+          "url": "https://testnet.bscscan.com/tx/0x580e82a39368dbc89102dfc3a9a36058ce1c01cb5a517b1bc60f6cb31fbc085d",
+          "gasUsed": "33008"
+        },
+        {
+          "call": "tickAccrue",
+          "hash": "0xf31824151e2caa036e4ebb6c52830bbb8efcae46b37e84828778937204723610",
+          "url": "https://testnet.bscscan.com/tx/0xf31824151e2caa036e4ebb6c52830bbb8efcae46b37e84828778937204723610",
+          "gasUsed": "1267393"
+        },
+        {
+          "call": "tickDefend",
+          "hash": "0x15b1f8c176c1d63c468f9ae2449039edbe5279501f94b40745bcc76ad7873ae9",
+          "url": "https://testnet.bscscan.com/tx/0x15b1f8c176c1d63c468f9ae2449039edbe5279501f94b40745bcc76ad7873ae9",
+          "gasUsed": "2200306"
+        },
+        {
+          "call": "tickLockPlan",
+          "hash": "0x0de1f25612b773326fe8651bbc5e3b815dfd9bda444f8b0151b6cc7939ba81fe",
+          "url": "https://testnet.bscscan.com/tx/0x0de1f25612b773326fe8651bbc5e3b815dfd9bda444f8b0151b6cc7939ba81fe",
+          "gasUsed": "1216178"
+        },
+        {
+          "call": "tickSell",
+          "hash": "0xe128dd8f9c88e3e46ae6364520460854d3b515dbbba2c7f3e50c394948ca9530",
+          "url": "https://testnet.bscscan.com/tx/0xe128dd8f9c88e3e46ae6364520460854d3b515dbbba2c7f3e50c394948ca9530",
+          "gasUsed": "3490015"
+        },
+        {
+          "call": "tickFinish",
+          "hash": "0xce9547cb45d63164803c7c20f7b7fb1e7e384e7e307d5058be91ef2d17e46a4b",
+          "url": "https://testnet.bscscan.com/tx/0xce9547cb45d63164803c7c20f7b7fb1e7e384e7e307d5058be91ef2d17e46a4b",
+          "gasUsed": "2126688"
+        }
+      ],
+      "expected": {
+        "action": "1"
+      },
+      "observed": {
+        "action": "1",
+        "savingsSharesBefore": "0",
+        "savingsShares": "147614569"
+      },
+      "pass": true
+    },
+    {
+      "id": "paused-repay",
+      "title": "While paused half of the debt can be repaid",
+      "transactions": [
+        {
+          "call": "price",
+          "hash": "0xd8f0edfa662326eece2bd62399032aecd4ccb51769076799761a751c97b87543",
+          "url": "https://testnet.bscscan.com/tx/0xd8f0edfa662326eece2bd62399032aecd4ccb51769076799761a751c97b87543",
+          "gasUsed": "33008"
+        },
+        {
+          "call": "repay",
+          "hash": "0x8fb1c90efc3cc869a2e933142a22b35b9a7e376e25b3a13be99dbda2d8a9229b",
+          "url": "https://testnet.bscscan.com/tx/0x8fb1c90efc3cc869a2e933142a22b35b9a7e376e25b3a13be99dbda2d8a9229b",
+          "gasUsed": "2080795"
+        }
+      ],
+      "expected": {
+        "moved": "80894187"
+      },
+      "observed": {
+        "moved": "80894187",
+        "debtBefore": "161788375",
+        "debt": "80894210"
+      },
+      "pass": true
+    },
+    {
+      "id": "paused-withdraw-stock",
+      "title": "While paused collateral can be taken back",
+      "transactions": [
+        {
+          "call": "withdraw",
+          "hash": "0x544c558e1249252a42444a7c2d589d357d45b9c55ec43544054e2393f629cb35",
+          "url": "https://testnet.bscscan.com/tx/0x544c558e1249252a42444a7c2d589d357d45b9c55ec43544054e2393f629cb35",
+          "gasUsed": "2127334"
+        }
+      ],
+      "expected": {
+        "moved": "100000",
+        "stock": "1772146"
+      },
+      "observed": {
+        "moved": "100000",
+        "stock": "1772146"
+      },
+      "pass": true
+    },
+    {
+      "id": "paused-withdraw-supply",
+      "title": "While paused a lender can withdraw",
+      "transactions": [
+        {
+          "call": "withdraw",
+          "hash": "0xd3af63a79ebb9d1b1df869850335bd87a1155f99521cc14d87e7793190f2363d",
+          "url": "https://testnet.bscscan.com/tx/0xd3af63a79ebb9d1b1df869850335bd87a1155f99521cc14d87e7793190f2363d",
+          "gasUsed": "2289686"
+        }
+      ],
+      "expected": {
+        "moved": "10000000"
+      },
+      "observed": {
+        "moved": "10000000",
+        "lenderBalanceBefore": "200500832065",
+        "lenderBalance": "200492371781"
+      },
+      "pass": true
+    },
+    {
+      "id": "paused-withdraw-savings",
+      "title": "While paused savings can be taken back: 1 cUSDC of them",
+      "transactions": [
+        {
+          "call": "withdraw",
+          "hash": "0xbea6f0f10deceeb1e8d898dca6dd5a3c6e0f8d7ebf683084e4bf30a0bf83fec9",
+          "url": "https://testnet.bscscan.com/tx/0xbea6f0f10deceeb1e8d898dca6dd5a3c6e0f8d7ebf683084e4bf30a0bf83fec9",
+          "gasUsed": "2318910"
+        }
+      ],
+      "expected": {
+        "moved": "1000000"
+      },
+      "observed": {
+        "moved": "1000000",
+        "savingsSharesBefore": "147614569",
+        "savingsShares": "146614578"
+      },
+      "pass": true
+    },
+    {
+      "id": "unpause",
+      "title": "The owner unpauses, and borrowing works again",
+      "transactions": [
+        {
+          "call": "unpause",
+          "hash": "0x7c1da31eb1097ad6f19e867e0b13e366fe9edcedc689f01ac6f249f501468ad1",
+          "url": "https://testnet.bscscan.com/tx/0x7c1da31eb1097ad6f19e867e0b13e366fe9edcedc689f01ac6f249f501468ad1",
+          "gasUsed": "24905"
+        },
+        {
+          "call": "borrow",
+          "hash": "0x1d9e43144531f9395dc1ffec2a9b3b8a673017e57e631527ccaf208f08233601",
+          "url": "https://testnet.bscscan.com/tx/0x1d9e43144531f9395dc1ffec2a9b3b8a673017e57e631527ccaf208f08233601",
+          "gasUsed": "2529338"
+        }
+      ],
+      "expected": {
+        "paused": "false",
+        "received": "1000000"
+      },
+      "observed": {
+        "paused": "false",
+        "received": "1000000"
+      },
+      "pass": true
+    },
+    {
+      "id": "withdraw-savings",
+      "title": "Asking for more than the savings returns exactly all of them",
+      "transactions": [
+        {
+          "call": "withdraw",
+          "hash": "0xcf1d162e6eba527facd113fd036ee8adb6bb93a2ad4d4c2f75378fefaef6c43d",
+          "url": "https://testnet.bscscan.com/tx/0xcf1d162e6eba527facd113fd036ee8adb6bb93a2ad4d4c2f75378fefaef6c43d",
+          "gasUsed": "2317250"
+        }
+      ],
+      "expected": {
+        "movedMoreThan": "0",
+        "savingsShares": "0"
+      },
+      "observed": {
+        "moved": "146616255",
+        "savingsShares": "0"
+      },
+      "pass": true
+    },
+    {
+      "id": "demo-off",
+      "title": "The demo price and the forced session are switched off",
+      "transactions": [
+        {
+          "call": "price",
+          "hash": "0xcbeb8eccdcdc53d24c7a937e3cbbe2dca946e57c3e456c990a8792ee5432fd4f",
+          "url": "https://testnet.bscscan.com/tx/0xcbeb8eccdcdc53d24c7a937e3cbbe2dca946e57c3e456c990a8792ee5432fd4f",
+          "gasUsed": "22816"
+        },
+        {
+          "call": "session",
+          "hash": "0x05b1b13978a96762551ecade90ccb527b8680907c332a54e74d328422799f868",
+          "url": "https://testnet.bscscan.com/tx/0x05b1b13978a96762551ecade90ccb527b8680907c332a54e74d328422799f868",
+          "gasUsed": "27644"
+        }
+      ],
+      "expected": {
+        "multiplierBps": "10000",
+        "forcedSession": "0",
+        "paused": "false"
+      },
+      "observed": {
+        "multiplierBps": "10000",
+        "forcedSession": "0",
+        "paused": "false"
+      },
+      "pass": true
+    }
+  ],
+  "passed": true
+}

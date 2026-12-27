@@ -166,6 +166,37 @@ block no older than their own last receipt.
 | tickFinish | 2,125,962 |
 | One tick | 10,296,519 |
 
+## Safety checks (M-14, M-15)
+
+```
+node scripts/safety-run.ts
+```
+
+Run it with the keeper stopped. It uses the position the evidence run left. It pauses the vault and
+unpauses it, takes savings back, and ends both demo switches. It then deploys a second, throwaway Vigil
+whose price source reads a **mock oracle**, because the Venus oracle behind the deployed one cannot be
+moved. If it stops while the vault is paused, run it again: it continues and unpauses.
+
+**Run on 2026-12-27 on chain 97: every step passed**, with no deviation from the documented behaviour.
+
+On the deployed vault ([`testnet-safety.json`](evidence/testnet-safety.json)):
+
+- While paused, a [borrow](https://testnet.bscscan.com/tx/0x435da303b527a33401fa0234b3d1ce7ac5673f9f85937bd40121bac5e8064b87) and a [supply](https://testnet.bscscan.com/tx/0x14b9f57508fd60886fef52f2b3eeef77288a001c25958bade4d040736d4f08bb) reverted with `ActionPaused`.
+- While paused, a tick locked savings, and repay, collateral withdrawal, lender withdrawal and savings
+  withdrawal each moved exactly what was asked.
+- After unpausing, borrowing worked again. Asking for more savings than there were returned all of them.
+- At the end the vault is not paused, the price multiplier is 100% and no session is forced.
+
+On the throwaway deployment ([`testnet-jump-guard.json`](evidence/testnet-jump-guard.json)), after its oracle
+fell 40% at once:
+
+- The price read as valid but not confirmed. A [borrow](https://testnet.bscscan.com/tx/0x6019fbde63eb8a0076e07067155956732b6f692ebd9ffe4172542cfd17bce1e0) reverted with `PriceNotUsable`, a collateral
+  withdrawal moved nothing, and a tick sold nothing (action 7, "not at target yet").
+- After the 10 minute delay the price was confirmed, and the next tick sold 0.8741 of 2 cTSLAB to
+  repay debt (action 5).
+
+The two runs cost about 0.0076 tBNB together.
+
 ## tBNB needed
 
 **Spent so far on the product:** 0.0087 tBNB (deployment 0.0023, evidence run 0.0064). The
@@ -282,8 +313,9 @@ every transaction with its link, tBNB used, balances) and saves the log as
 
 ## Pause
 
-**TO DO: no vault, no script.** Pause stops only `borrow` and `supply`. Repayment,
-withdrawals and ticks keep working, so pause does not stop a sale. Use it when a
+Pause stops only `borrow` and `supply`. Repayment,
+withdrawals and ticks keep working, so pause does not stop a sale (checked on testnet, see the safety
+checks above). The owner calls `pause()` and `unpause()`; there is no script for an incident. Use it when a
 price or contract fault would make new debt or new lender money unsafe. Unpause
 when the cause is understood.
 

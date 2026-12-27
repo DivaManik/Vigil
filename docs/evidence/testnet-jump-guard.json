@@ -1,0 +1,265 @@
+{
+  "ids": [
+    "M-15"
+  ],
+  "generatedAt": "2026-12-27T07:08:49.382Z",
+  "script": "scripts/safety-run.ts",
+  "chainId": 97,
+  "note": "A second, throwaway deployment made only for this check: its price source reads a mock oracle that we set. The guard code and its settings are those of the deployed contracts. All tokens are mocks. cTSLAB in 1e-6 shares, cUSDC in micro units.",
+  "contracts": {
+    "mockOracle": "0x61D4DAb9dCD2cCeBE22Df2d37a2D5042CcD28e07",
+    "vault": "0xE8E54D68d19FC02B5C1563432cfb34353F7143ce",
+    "priceSource": "0xc56273C24EE124af9b3720Df40d577405A89C402"
+  },
+  "priceCents": 40000,
+  "runs": "2",
+  "deployment": "https://testnet.bscscan.com/address/0xE8E54D68d19FC02B5C1563432cfb34353F7143ce",
+  "steps": [
+    {
+      "id": "jump-position",
+      "title": "Throwaway vault: deposit 2 cTSLAB and borrow 40% of their value",
+      "transactions": [
+        {
+          "call": "faucet",
+          "hash": "0xcab0b34047ed8b417a3d70a4b172f581a05a89a0b6833c0b2b64821899613782",
+          "url": "https://testnet.bscscan.com/tx/0xcab0b34047ed8b417a3d70a4b172f581a05a89a0b6833c0b2b64821899613782",
+          "gasUsed": "33560"
+        },
+        {
+          "call": "approve",
+          "hash": "0x3862b7fede5473b6126238b5b17e381abdeb2f26d1d4577f01d46fead26ccf9d",
+          "url": "https://testnet.bscscan.com/tx/0x3862b7fede5473b6126238b5b17e381abdeb2f26d1d4577f01d46fead26ccf9d",
+          "gasUsed": "46256"
+        },
+        {
+          "call": "wrap",
+          "hash": "0x04e5448e8f134e4e7b411bc47bd80b752e5dbfd0bfd91a96f271a19d8c2c2fb4",
+          "url": "https://testnet.bscscan.com/tx/0x04e5448e8f134e4e7b411bc47bd80b752e5dbfd0bfd91a96f271a19d8c2c2fb4",
+          "gasUsed": "394366"
+        },
+        {
+          "call": "operator",
+          "hash": "0x9819ef90cea6de7a266530760fc9109eade6954abe15ed19258e3b3f8571d8cd",
+          "url": "https://testnet.bscscan.com/tx/0x9819ef90cea6de7a266530760fc9109eade6954abe15ed19258e3b3f8571d8cd",
+          "gasUsed": "46217"
+        },
+        {
+          "call": "operatorMoney",
+          "hash": "0x86fed2049235d563ab32df5f56c45150bf51f2358a63b96cee08fba18a78c026",
+          "url": "https://testnet.bscscan.com/tx/0x86fed2049235d563ab32df5f56c45150bf51f2358a63b96cee08fba18a78c026",
+          "gasUsed": "51210"
+        },
+        {
+          "call": "open",
+          "hash": "0xb7d9ff2830156b91ae2eef1050e365fde91f69ddd8eea277ff6e2130416dd237",
+          "url": "https://testnet.bscscan.com/tx/0xb7d9ff2830156b91ae2eef1050e365fde91f69ddd8eea277ff6e2130416dd237",
+          "gasUsed": "1681824"
+        },
+        {
+          "call": "deposit",
+          "hash": "0x90104a72586036110642e822647158d89bd500f7b564402913b3cf243ddec2ba",
+          "url": "https://testnet.bscscan.com/tx/0x90104a72586036110642e822647158d89bd500f7b564402913b3cf243ddec2ba",
+          "gasUsed": "2045961"
+        },
+        {
+          "call": "session",
+          "hash": "0x6fe27f70bd0234b7af384950c08f422ff67d9c76a66080ec9627849ad33321d2",
+          "url": "https://testnet.bscscan.com/tx/0x6fe27f70bd0234b7af384950c08f422ff67d9c76a66080ec9627849ad33321d2",
+          "gasUsed": "45407"
+        },
+        {
+          "call": "borrow",
+          "hash": "0xb776557fcd2da4d46c6748f3b4ab99986ff4ef803aedebaf478b40725c63b007",
+          "url": "https://testnet.bscscan.com/tx/0xb776557fcd2da4d46c6748f3b4ab99986ff4ef803aedebaf478b40725c63b007",
+          "gasUsed": "2501578"
+        }
+      ],
+      "expected": {
+        "received": "320000000"
+      },
+      "observed": {
+        "received": "320000000"
+      },
+      "pass": true
+    },
+    {
+      "id": "jump",
+      "title": "The mock oracle falls 40% at once: the price is not confirmed",
+      "transactions": [
+        {
+          "call": "setPrice",
+          "hash": "0x86c441159b150c38d93667c46cef3e4a85fc8c27794360195383268f89143e62",
+          "url": "https://testnet.bscscan.com/tx/0x86c441159b150c38d93667c46cef3e4a85fc8c27794360195383268f89143e62",
+          "gasUsed": "31512"
+        },
+        {
+          "call": "read",
+          "hash": "0x31293cdf7cb830683bd14faf2644d8e01b10e2866667e6cc2d312b090da61dc9",
+          "url": "https://testnet.bscscan.com/tx/0x31293cdf7cb830683bd14faf2644d8e01b10e2866667e6cc2d312b090da61dc9",
+          "gasUsed": "72454"
+        }
+      ],
+      "expected": {
+        "valid": "true",
+        "confirmed": "false"
+      },
+      "observed": {
+        "priceCents": "24000",
+        "valid": "true",
+        "confirmed": "false",
+        "jumpSince": "1798354652"
+      },
+      "pass": true
+    },
+    {
+      "id": "jump-borrow",
+      "title": "Until it is confirmed a borrow is refused",
+      "transactions": [],
+      "expected": {
+        "reason": "PriceNotUsable"
+      },
+      "observed": {
+        "reason": "PriceNotUsable",
+        "reverted": "https://testnet.bscscan.com/tx/0x6019fbde63eb8a0076e07067155956732b6f692ebd9ffe4172542cfd17bce1e0",
+        "gasUsed": "262248"
+      },
+      "pass": true
+    },
+    {
+      "id": "jump-withdraw",
+      "title": "Until it is confirmed no collateral leaves a vault with debt",
+      "transactions": [
+        {
+          "call": "withdraw",
+          "hash": "0x7d64000957f72a92bfe5a6e70d17f880d01c3a86b910dc4c281fa35ecd148346",
+          "url": "https://testnet.bscscan.com/tx/0x7d64000957f72a92bfe5a6e70d17f880d01c3a86b910dc4c281fa35ecd148346",
+          "gasUsed": "1926814"
+        }
+      ],
+      "expected": {
+        "moved": "0",
+        "stock": "2000000"
+      },
+      "observed": {
+        "moved": "0",
+        "stock": "2000000"
+      },
+      "pass": true
+    },
+    {
+      "id": "jump-tick",
+      "title": "Until it is confirmed a tick sells nothing",
+      "transactions": [
+        {
+          "call": "tickAccrue",
+          "hash": "0xbf57d0d0f9577c1502504fb1dab3ac981e762cef5d97c308e552dc0033328196",
+          "url": "https://testnet.bscscan.com/tx/0xbf57d0d0f9577c1502504fb1dab3ac981e762cef5d97c308e552dc0033328196",
+          "gasUsed": "1258267"
+        },
+        {
+          "call": "tickDefend",
+          "hash": "0x0a0db2e3bd377ac28f83894a9750bf7a7b8c7c5ed25ad89ecfb2f9e21fafb7a7",
+          "url": "https://testnet.bscscan.com/tx/0x0a0db2e3bd377ac28f83894a9750bf7a7b8c7c5ed25ad89ecfb2f9e21fafb7a7",
+          "gasUsed": "1945090"
+        },
+        {
+          "call": "tickLockPlan",
+          "hash": "0xfbd5123ecc561df4358378ae614707b7a1ad5b27184da7e102daee16b5568e03",
+          "url": "https://testnet.bscscan.com/tx/0xfbd5123ecc561df4358378ae614707b7a1ad5b27184da7e102daee16b5568e03",
+          "gasUsed": "168706"
+        },
+        {
+          "call": "tickSell",
+          "hash": "0xdc7000056a0112a9470fb38fd5a59a8d54e68a878d99a8ce74ce7ea8f5d5cd1d",
+          "url": "https://testnet.bscscan.com/tx/0xdc7000056a0112a9470fb38fd5a59a8d54e68a878d99a8ce74ce7ea8f5d5cd1d",
+          "gasUsed": "3550434"
+        },
+        {
+          "call": "tickFinish",
+          "hash": "0x2f7b37ea198f4bdd63865e3e94a5e492c6dfc7ceb24bb49f56b9e91532e9a603",
+          "url": "https://testnet.bscscan.com/tx/0x2f7b37ea198f4bdd63865e3e94a5e492c6dfc7ceb24bb49f56b9e91532e9a603",
+          "gasUsed": "1897119"
+        }
+      ],
+      "expected": {
+        "stock": "2000000",
+        "confirmed": "false"
+      },
+      "observed": {
+        "stock": "2000000",
+        "action": "7",
+        "debt": "320000039",
+        "confirmed": "false"
+      },
+      "pass": true
+    },
+    {
+      "id": "jump-confirmed",
+      "title": "Ten minutes later the same price is confirmed",
+      "transactions": [
+        {
+          "call": "read",
+          "hash": "0x9818ade6d7f0bc14501c1782e2ce39388aae73f69e620a907666e2b05eba1894",
+          "url": "https://testnet.bscscan.com/tx/0x9818ade6d7f0bc14501c1782e2ce39388aae73f69e620a907666e2b05eba1894",
+          "gasUsed": "46158"
+        }
+      ],
+      "expected": {
+        "confirmed": "true"
+      },
+      "observed": {
+        "valid": "true",
+        "confirmed": "true"
+      },
+      "pass": true
+    },
+    {
+      "id": "jump-sale",
+      "title": "The next tick then sells stock to repay debt",
+      "transactions": [
+        {
+          "call": "tickAccrue",
+          "hash": "0x713d3cad1fabe73714ce290983beb366bfa9859fffe9767a20fbf9af824d367a",
+          "url": "https://testnet.bscscan.com/tx/0x713d3cad1fabe73714ce290983beb366bfa9859fffe9767a20fbf9af824d367a",
+          "gasUsed": "1240935"
+        },
+        {
+          "call": "tickDefend",
+          "hash": "0x31d5579d67dcde18ea358de442f991a5773b951e4e5f6f6745c9a8a971227fd5",
+          "url": "https://testnet.bscscan.com/tx/0x31d5579d67dcde18ea358de442f991a5773b951e4e5f6f6745c9a8a971227fd5",
+          "gasUsed": "2173015"
+        },
+        {
+          "call": "tickLockPlan",
+          "hash": "0x215e9762edad695a5744fa0d0815465400ed5fede5fe01b2eec0f61f80c75482",
+          "url": "https://testnet.bscscan.com/tx/0x215e9762edad695a5744fa0d0815465400ed5fede5fe01b2eec0f61f80c75482",
+          "gasUsed": "1188982"
+        },
+        {
+          "call": "tickSell",
+          "hash": "0x9a092cd22d407c490a37633d5e668d6c50c2b808b6bf0613bcdb6b7aa28677e3",
+          "url": "https://testnet.bscscan.com/tx/0x9a092cd22d407c490a37633d5e668d6c50c2b808b6bf0613bcdb6b7aa28677e3",
+          "gasUsed": "3452323"
+        },
+        {
+          "call": "tickFinish",
+          "hash": "0xeda9ddd61ee852b479370e2ec6fed04a0a46b6f48c0575eb65ea8523a1f66a27",
+          "url": "https://testnet.bscscan.com/tx/0xeda9ddd61ee852b479370e2ec6fed04a0a46b6f48c0575eb65ea8523a1f66a27",
+          "gasUsed": "2125236"
+        }
+      ],
+      "expected": {
+        "stockBelow": "2000000",
+        "debtBelow": "320000039"
+      },
+      "observed": {
+        "stock": "1125900",
+        "action": "5",
+        "debtBefore": "320000039",
+        "debt": "111265252"
+      },
+      "pass": true
+    }
+  ],
+  "passed": true
+}
