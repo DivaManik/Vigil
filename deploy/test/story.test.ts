@@ -65,6 +65,8 @@ void describe('the evidence run on a testnet fork', { skip: process.env.VIGIL_FO
         'price-down',
         'sale',
         'emergency',
+        'repay',
+        'withdraw-stock',
         'lend',
         'withdraw',
         'stranger',

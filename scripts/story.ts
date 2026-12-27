@@ -300,6 +300,35 @@ export async function runStory(context: StoryContext) {
     },
   );
 
+  await step('repay', 'Repay a quarter of the debt with the borrowed cUSDC', async () => {
+    const before = BigInt(await sender.note('repay.before', async () => String((await position()).debt)));
+    const amount = before / 4n;
+    await operator(moneyWrapper, 'operator');
+    await encrypted('repay', 'repay', 'uint64', [amount]);
+    const got = await moved();
+    const { debt } = await position();
+    return {
+      expected: { moved: amount, debtAtMost: before - amount + SHARE },
+      observed: { moved: got, debtBefore: before, debt },
+      // Interest of the seconds in between may be added.
+      pass: got === amount && debt >= before - amount && debt < before - amount + SHARE,
+    };
+  });
+
+  await step('withdraw-stock', 'Take 0.5 cTSLAB of collateral back, which the target health still allows', async () => {
+    const amount = SHARE / 2n;
+    const before = BigInt(await sender.note('withdrawStock.before', async () => String((await position()).stock)));
+    await ensurePrice(10_000n);
+    await encrypted('withdraw', 'withdrawStock', 'uint64', [amount]);
+    const got = await moved();
+    const { stock } = await position();
+    return {
+      expected: { moved: amount, stock: before - amount },
+      observed: { moved: got, stock },
+      pass: got === amount && stock === before - amount,
+    };
+  });
+
   await step('lend', 'Lend 1,000 cUSDC to the pool', async () => {
     const before = BigInt(await sender.note('lend.before', async () => String(await lent())));
     await send('mint', moneyToken, TOKEN_ABI, 'mint', [me, SUPPLY]);
