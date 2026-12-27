@@ -6,11 +6,11 @@ A confidential vault for tokenised stock on BNB Smart Chain, built on the Zama P
 borrow test dollars; collateral, debt, savings and your robot's settings stay encrypted. A keeper that can read
 none of it keeps watch. Elsewhere the keeper profits when you fail; at Vigil the keeper is paid to keep you safe.
 
-> **Status, 2026-12-26.** The contracts are written in this repository and **not deployed to any network**. The
-> website therefore runs on a **preview adapter**: the same rules in your browser, nothing on chain, and every
-> page says so. The screens for the deployed contracts are built and have been run against `VigilVault` on a local mock
-> chain, not on testnet.
-> <!-- TODO: rewrite this block after the testnet deployment -->
+> **Status, 2026-12-27.** Deployed to **BSC testnet (chain 97)**; see [the addresses](#deployed-on-bsc-testnet). One
+> scripted run of 45 transactions exercised the vault there, including four ticks of five transactions each and reading the values back.
+> Source code is **not yet verified** on any explorer, the keeper has not been run, and the website is not
+> hosted and has not been tried against the deployed contracts. All tokens, the T-bill ledger and the buyer are
+> mocks.
 
 | | |
 |---|---|
@@ -18,14 +18,15 @@ none of it keeps watch. Elsewhere the keeper profits when you fail; at Vigil the
 | Video (3 minutes) | TODO: link |
 | X post or thread | TODO: link |
 | Repository | TODO: public link |
-| Contracts on BSC testnet | TODO: addresses and verification links |
+| Contracts on BSC testnet | [Addresses](#deployed-on-bsc-testnet); verification links: TODO |
 | CI badge | TODO: badge (workflow: `.github/workflows/ci.yml`) |
 | Tests | TODO: "N passing" from a clean run of `npm test` |
 
 ## Try it without a wallet
 
 Open the website (TODO: link) or [run it locally](#run-it-locally). No extension, no faucet, no sign-up. The
-expected results below are the preview's; prices are relative to $400.
+expected results below are the preview's; prices are relative to $400. A local build now talks to the
+deployed contracts instead of the preview, and these steps have **not** been tried that way.
 
 | Step | Do | Expected |
 |---|---|---|
@@ -51,9 +52,35 @@ on 2026-12-26; no weights are given for this track):
 |---|---|---|
 | "Use case: Does confidentiality unlock something that wasn't possible before?" | A loan whose liquidation point nobody can hunt, and a keeper that protects a position it cannot read. [Comparison](#how-vigil-differs), `/simulate` | |
 | "Confidentiality design: What stays encrypted, and who can decrypt it?" | [Privacy table](#privacy), `/privacy`, [`docs/privacy.md`](docs/privacy.md), [`docs/threat-model.md`](docs/threat-model.md) | No check on a block explorer |
-| "Functionality: Does it work end-to-end on BNB Smart Chain testnet?" | `contracts/VigilVault.sol`, `keeper/`, `web/`; local mock and fork evidence in [`docs/gates.md`](docs/gates.md) | **Not on testnet yet.** TODO: deployment, run evidence, real gas and FHE costs |
+| "Functionality: Does it work end-to-end on BNB Smart Chain testnet?" | Deployed on chain 97; [`docs/evidence/testnet-run.json`](docs/evidence/testnet-run.json) has a transaction link per step and the decrypted results. Checks before deployment in [`docs/gates.md`](docs/gates.md) | The website and the keeper have not run against it; source not verified; FHE cost used is not reported by the chain |
 | "UX: Does it make working with encrypted state feel simple?" | The steps above: sealed values with one **Reveal**, one signature for many values, a guest wallet, plain sentences for refusals | Not tried with Zama's live relayer or a real wallet extension |
 | "Mainnet readiness: Is the code clean, well-tested, and documented?" | `test/`, `sim/`, `keeper/test/`, `web/test/`, CI workflow, [`docs/slither.md`](docs/slither.md), [`docs/mainnet-plan.md`](docs/mainnet-plan.md), [`docs/runbook.md`](docs/runbook.md), a read-only run against BSC mainnet in [`docs/evidence/mainnet-dryrun.json`](docs/evidence/mainnet-dryrun.json) | No audit: the [security review](docs/security-review.md) is internal. TODO: test count and coverage figure |
+
+## Deployed on BSC testnet
+
+Chain 97, deployed 2026-12-27 from block 150848249. All 42 settings were read back as expected
+([`testnet-deploy.json`](docs/evidence/testnet-deploy.json)). The code on chain matches the production build of this
+repository (`scripts/check-bytecode.ts`); it is not yet published on an explorer.
+
+| Contract | Address |
+|---|---|
+| VigilVault | [`0x71b973aFEBFD303A967649f917c0Ee0381258DEa`](https://testnet.bscscan.com/address/0x71b973aFEBFD303A967649f917c0Ee0381258DEa) |
+| UsEquityCalendar | [`0x704B518d0f16D0e4992759B2F8ddfB1C389eC2ac`](https://testnet.bscscan.com/address/0x704B518d0f16D0e4992759B2F8ddfB1C389eC2ac) |
+| VenusPriceSource | [`0x16Dd116A667BcD36d00598ba1Ea395F4C3934c4A`](https://testnet.bscscan.com/address/0x16Dd116A667BcD36d00598ba1Ea395F4C3934c4A) |
+| ConfidentialTSLAB (cTSLAB wrapper) | [`0x3035Ff7cE7A77edA1e8F23566430CEa279BA6d5b`](https://testnet.bscscan.com/address/0x3035Ff7cE7A77edA1e8F23566430CEa279BA6d5b) |
+| TBillLedger (mock) | [`0x577EbA8e48960CDc229311bE913b4d10Ac726A13`](https://testnet.bscscan.com/address/0x577EbA8e48960CDc229311bE913b4d10Ac726A13) |
+| DemoMarketMaker (mock) | [`0xE9b7C5b40333772eDE43C1C07071140d96fe12a1`](https://testnet.bscscan.com/address/0xE9b7C5b40333772eDE43C1C07071140d96fe12a1) |
+| PositionLib (library) | [`0x4f1EAF504A7C29A32866237a7D9a6508A50ECc12`](https://testnet.bscscan.com/address/0x4f1EAF504A7C29A32866237a7D9a6508A50ECc12) |
+| LendingLib (library) | [`0xe7BFd30DaA02Ec8153246B034d62F49E262399Fe`](https://testnet.bscscan.com/address/0xe7BFd30DaA02Ec8153246B034d62F49E262399Fe) |
+| TickPlanLib (library) | [`0x39d4eC51612EFb50cA15cE2B5d5891Dbd9530dBF`](https://testnet.bscscan.com/address/0x39d4eC51612EFb50cA15cE2B5d5891Dbd9530dBF) |
+| TickSettleLib (library) | [`0xfa73d64D73a25ba43a1886Ba1E31E160770fdc46`](https://testnet.bscscan.com/address/0xfa73d64D73a25ba43a1886Ba1E31E160770fdc46) |
+
+It uses Zama's cUSDCMock `0xbD875FBC6048461f703691793049Da082CeF9e78`, the mock TSLAB `0x10d63B1203E5A0719AbbE927C8BFc87135b2F129` and Venus's testnet oracle.
+
+In the [evidence run](docs/evidence/testnet-run.json), one wallet wrapped and deposited 10 shares, borrowed, was
+refused a second borrow (mined, moved nothing), saw part of a demo price rise saved, a fall repaid from savings, a
+capped sale of 5% and an emergency sale, repaid, took collateral back, lent and withdrew. A second key was refused
+when it tried to read the debt.
 
 ## How Vigil differs
 

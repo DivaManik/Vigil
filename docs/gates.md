@@ -1,8 +1,9 @@
 # Feasibility gates G1 to G6
 
 Stage 1, run on 2026-12-26 with no transaction sent to any network. On 2026-12-27 the owner
-allowed the live checks on BSC testnet: see "Live checks on chain 97". The product is still
-not deployed.
+allowed the live checks on BSC testnet: see "Live checks on chain 97". Later the
+same day the product was deployed to chain 97 and run once (`docs/runbook.md`,
+`docs/evidence/testnet-run.json`); "Still untested" below is as of the live checks.
 
 "Local mock" means the FHEVM cleartext mock of `@fhevm/hardhat-plugin-v3`. "Fork"
 means a local copy of BSC testnet state. "Read-only" means `eth_call` against a public

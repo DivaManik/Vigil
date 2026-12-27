@@ -32,12 +32,14 @@ export interface StoryContext extends Omit<SenderOptions, 'journal'> {
 export interface StoryStep {
   id: string;
   title: string;
-  transactions: { hash: Hex; url: string; gasUsed: string }[];
+  transactions: { call: string; hash: Hex; url: string; gasUsed: string }[];
   expected: Record<string, string>;
   observed: Record<string, string>;
   pass: boolean;
 }
 
+const HCU_NOTE =
+  'Every transaction listed was mined successfully, so each stayed within the HCU limits of chain 97 (20,000,000 per transaction and 5,000,000 of depth, read in live-gates.json). The chain does not report the HCU a transaction used.';
 const ACL_ABI = parseAbi(['function isAllowed(bytes32,address) view returns (bool)']);
 const DEMO_ABI = parseAbi([
   'function setPriceOverride(uint256)',
@@ -185,7 +187,8 @@ export async function runStory(context: StoryContext) {
       for (const key of await sender.keys(`${id}.`)) {
         const receipt = await sendOnce(key, async () => ({}));
         const hash = receipt.transactionHash;
-        transactions.push({ hash, url: `${EXPLORER}${hash}`, gasUsed: String(receipt.gasUsed) });
+        const call = key.slice(id.length + 1).split(/[:#]/)[0]!;
+        transactions.push({ call, hash, url: `${EXPLORER}${hash}`, gasUsed: String(receipt.gasUsed) });
       }
       const text = (o: Record<string, unknown>) =>
         Object.fromEntries(Object.entries(o).map(([k, v]) => [k, String(v)]));
@@ -401,6 +404,7 @@ export async function runStory(context: StoryContext) {
     note: 'All tokens, the T-bill ledger and the buyer are mocks. Price changes and the open session are demo overrides. One wallet plays borrower, lender, keeper and demo operator. Amounts are its own test values, decrypted by it: cTSLAB in 1e-6 shares, cUSDC in micro units.',
     contracts: { vault, ...deployment.contracts },
     priceAtStartCents: Number(priceCents),
+    hcu: HCU_NOTE,
     steps,
     keeperFundEstimate: {
       label: 'demo seed',

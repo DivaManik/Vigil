@@ -41,3 +41,6 @@ const failures = await verifyAll(
   (line) => console.log(line),
 );
 if (failures.length > 0) process.exitCode = 1;
+
+// An explorer client can keep the process alive.
+process.exit(process.exitCode ?? 0);

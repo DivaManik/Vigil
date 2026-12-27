@@ -10,3 +10,8 @@ paths = ['''(^|/)node_modules/''', '''^\.cache/''', '''^\.git/''', '''^artifacts
 description = "Test values that are not secrets: Hardhat's first published development key, and a fake key"
 regexTarget = "secret"
 regexes = ['''^0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80$''', '''^0xnotakey-SECRET$''']
+
+[[allowlists]]
+description = "Public addresses of the mock TSLAB and mock USDC on BSC testnet, taken for tokens by their key names"
+regexTarget = "secret"
+regexes = ['''^0x10d63B1203E5A0719AbbE927C8BFc87135b2F129$''', '''^0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC$''']

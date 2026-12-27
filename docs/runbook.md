@@ -1,9 +1,9 @@
 # Runbook
 
 **Status, 2026-12-27.** The vault, the keeper and the deployment scripts are written.
-**The product has not been deployed.** The deployment has run only on local forks of BSC
-testnet. On BSC testnet only the live checks below have run. Only commands whose script is in the repository are written out.
-Everything else is marked **TO DO**.
+**Deployed to BSC testnet (chain 97) on 2026-12-27**, and the evidence run passed there.
+Source is not verified, the keeper has not been run and the website is not hosted. Only
+commands whose script is in the repository are written out. Everything else is marked **TO DO**.
 
 ## Commands that exist
 
@@ -14,7 +14,8 @@ Everything else is marked **TO DO**.
 | Price source and calendar tests (WSL) | `bash test/plain/run.sh` | needs the root `npm install` and Foundry |
 | Plaintext model tests | `cd sim && node --test "test/*.test.ts"` | |
 | Deploy to testnet | see "Deploy to testnet" | sends real testnet transactions |
-| Verify sources | `node scripts/verify.ts` | after a deployment |
+| Check deployed code against the build | `node scripts/check-bytecode.ts` | reads only |
+| Verify sources | `node scripts/verify.ts` | publishes source; not run yet |
 | Evidence run (M-13) | `node scripts/evidence.ts` | sends real testnet transactions |
 | Deployment tests on forks (WSL) | `VIGIL_FORK=1 npx hardhat test nodejs deploy/test/<name>.test.ts` | slow: every read is remote. No transaction leaves the machine |
 | tBNB estimate from forks (WSL) | `VIGIL_FORK=1 npx hardhat run scripts/gas-estimate.ts` | writes `docs/evidence/gas-estimate.json` |
@@ -54,7 +55,24 @@ What the forks showed and could not show:
 
 ## Deploy to testnet
 
-**Not run yet.** `deploy/testnet.ts` deploys to chain 97 and refuses every other chain.
+**Done on 2026-12-27.** Vault `0x71b973aFEBFD303A967649f917c0Ee0381258DEa`, block 150848249: 25 transactions, 0.0023 tBNB,
+42 of 42 settings read back. Every transaction, its gas and the checks are in
+`docs/evidence/testnet-deploy.json`. `deploy/testnet.ts` deploys to chain 97 and refuses every other chain.
+
+| Contract | Address |
+|---|---|
+| VigilVault | [`0x71b973aFEBFD303A967649f917c0Ee0381258DEa`](https://testnet.bscscan.com/address/0x71b973aFEBFD303A967649f917c0Ee0381258DEa) |
+| UsEquityCalendar | [`0x704B518d0f16D0e4992759B2F8ddfB1C389eC2ac`](https://testnet.bscscan.com/address/0x704B518d0f16D0e4992759B2F8ddfB1C389eC2ac) |
+| VenusPriceSource | [`0x16Dd116A667BcD36d00598ba1Ea395F4C3934c4A`](https://testnet.bscscan.com/address/0x16Dd116A667BcD36d00598ba1Ea395F4C3934c4A) |
+| ConfidentialTSLAB (cTSLAB wrapper) | [`0x3035Ff7cE7A77edA1e8F23566430CEa279BA6d5b`](https://testnet.bscscan.com/address/0x3035Ff7cE7A77edA1e8F23566430CEa279BA6d5b) |
+| TBillLedger (mock) | [`0x577EbA8e48960CDc229311bE913b4d10Ac726A13`](https://testnet.bscscan.com/address/0x577EbA8e48960CDc229311bE913b4d10Ac726A13) |
+| DemoMarketMaker (mock) | [`0xE9b7C5b40333772eDE43C1C07071140d96fe12a1`](https://testnet.bscscan.com/address/0xE9b7C5b40333772eDE43C1C07071140d96fe12a1) |
+| PositionLib (library) | [`0x4f1EAF504A7C29A32866237a7D9a6508A50ECc12`](https://testnet.bscscan.com/address/0x4f1EAF504A7C29A32866237a7D9a6508A50ECc12) |
+| LendingLib (library) | [`0xe7BFd30DaA02Ec8153246B034d62F49E262399Fe`](https://testnet.bscscan.com/address/0xe7BFd30DaA02Ec8153246B034d62F49E262399Fe) |
+| TickPlanLib (library) | [`0x39d4eC51612EFb50cA15cE2B5d5891Dbd9530dBF`](https://testnet.bscscan.com/address/0x39d4eC51612EFb50cA15cE2B5d5891Dbd9530dBF) |
+| TickSettleLib (library) | [`0xfa73d64D73a25ba43a1886Ba1E31E160770fdc46`](https://testnet.bscscan.com/address/0xfa73d64D73a25ba43a1886Ba1E31E160770fdc46) |
+
+To deploy again:
 
 1. Make a **new, testnet-only** key and give it tBNB (see "tBNB needed").
 2. Put it in `.env` at the repository root (git-ignored), never in a command line:
@@ -100,14 +118,24 @@ shares, far above what the demo can reach. Funding raises the index ceiling from
 
 ## Verify the sources
 
+**Prepared, not run.** Publishing source needs the owner's approval. Then it is one command:
+
 ```
 node scripts/verify.ts
 ```
 
 It submits the ten contracts (six contracts and four libraries) to Sourcify, and to BscScan
 testnet when `ETHERSCAN_API_KEY` is set in the environment or `.env` (one Etherscan API key
-serves BscScan). Run it from the same build that was deployed. It has been tried only against
-a local stand-in for the two explorers.
+serves BscScan). It builds with the production profile itself; the contracts must be those
+that were deployed. Check that first:
+
+```
+npx hardhat clean && npx hardhat build --build-profile production --no-tests
+node scripts/check-bytecode.ts
+```
+
+On 2026-12-27 all ten matched. The submission has been tried only against a local stand-in
+for the two explorers.
 
 ## Evidence run (M-13)
 
@@ -123,10 +151,39 @@ with `pass: false` and the script exits with an error. Run it **before** startin
 keeper, or the keeper ticks the same vault. If it stops halfway, run it again. It moves the
 demo price and session, so anyone using the site at that moment sees it.
 
-These two scripts have not run on testnet. Their relayer code (`deploy/lib/fhe.ts`) ran there
-in the live checks; on the forks a local mock does that part.
+**Run on 2026-12-27: all 13 steps passed**, 45 transactions, 64.1 million gas, 0.0064 tBNB
+(`docs/evidence/testnet-run.json`). It stopped once: the public RPC answered the read after
+`tickAccrue` from a block behind, so the script saw no plan. The vault had advanced
+correctly; the next run restarted the expired plan. The script and the keeper now read at a
+block no older than their own last receipt.
+
+| Tick step, on the deployed vault | Live gas |
+| --- | ---: |
+| tickAccrue | 1,267,141 |
+| tickDefend | 2,199,379 |
+| tickLockPlan | 1,214,821 |
+| tickSell | 3,489,216 |
+| tickFinish | 2,125,962 |
+| One tick | 10,296,519 |
 
 ## tBNB needed
+
+**Spent so far on the product:** 0.0087 tBNB (deployment 0.0023, evidence run 0.0064). The
+wallet held 0.1359 tBNB after the run.
+
+**Keeper, with the live tick gas** above, at 0.1 gwei (testnet asked 0.05 after the run).
+The ledger and lender accrual gas in it is still from the mock.
+
+| Price in market hours | One 24 h run, 1 vault | 20 days, 1 vault | 20 days, 5 vaults | 20 days, 20 vaults |
+| --- | --- | --- | --- | --- |
+| Unchanged | 0.021 | 0.41 | 2.0 | 7.9 |
+| Moves every hour | 0.059 | 1.2 | 5.9 | 23 |
+| Moves every 5 minutes | 0.19 | 3.8 | 19 | 76 |
+
+The wallet covers one 24 hour run with one vault at 6 hour heartbeats in the first two
+cases, not the third.
+
+### The earlier fork estimate
 
 From `scripts/gas-estimate.ts` (`docs/evidence/gas-estimate.json`), at the testnet gas
 price it read, 0.1 gwei:
@@ -174,8 +231,8 @@ How sure this is:
 ## Run the keeper
 
 `keeper/` (see its README). It has run against a stub vault on a local chain, and against
-the real vault on the local FHEVM mock (`deploy/test/keeper-events.test.ts`). It has not run
-on any network. It is permissionless, so anyone can run it; on mainnet there are at least two
+the real vault on the local FHEVM mock (`deploy/test/keeper-events.test.ts`). The keeper process has not
+run on any network; its five tick calls ran on testnet inside the evidence run. It is permissionless, so anyone can run it; on mainnet there are at least two
 independent operators.
 
 ```
@@ -210,8 +267,7 @@ keeper fund (0.02 cUSDC a run). Whether that fee covers the gas is not calibrate
 
 ## The continuous 24 hour run
 
-**Not started.** After deployment, and after the live checks have given real gas per tick,
-choose `HEARTBEAT_SECONDS` to fit the wallet, then run the keeper for at least 24 hours
+**Not started, and not yet approved.** With the live gas per tick above, choose `HEARTBEAT_SECONDS` to fit the wallet, then run the keeper for at least 24 hours
 without a restart:
 
 ```

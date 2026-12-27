@@ -36,6 +36,7 @@ const evidence = {
   deployer: cli.account.address,
   compiler: { version: '0.8.27', buildProfile: 'production', evmVersion: 'cancun', optimizerRuns: 200 },
   note: 'All tokens, the T-bill ledger and the buyer are mocks. No source has been published to an explorer.',
+  hcu: 'Every transaction succeeded under the live HCU limits; the chain does not report the HCU used.',
   addresses: result.addresses,
   deployBlock: result.deployBlock,
   checks: result.checks,
