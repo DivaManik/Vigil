@@ -30,6 +30,12 @@ export class FakeVault implements Chain {
   /** Largest block span one log request may cover. */
   maxRange = 1_000_000n;
   requests = 0;
+  /** Logs before this block were thrown away by the node. */
+  prunedBefore = 0n;
+  /** Of every four log requests, this many reach a node that has thrown the logs away. */
+  flaky = 0;
+  /** Blocks the node throws away with every log request: its history is a moving window. */
+  pruneStep = 0n;
   ledgerBehind = false;
 
   async head() {
@@ -38,6 +44,10 @@ export class FakeVault implements Chain {
 
   async users(from: bigint, to: bigint) {
     this.requests++;
+    this.prunedBefore += this.pruneStep;
+    // The message viem gives for this answer of a public BSC testnet node.
+    if (this.requests % 4 < this.flaky) throw new Error('Details: pruned history unavailable');
+    if (from < this.prunedBefore) throw new Error('RPC Request failed.\nDetails: pruned history unavailable');
     if (to - from + 1n > this.maxRange) throw new Error('exceed maximum block range');
     const hit = this.logs.filter((l) => l.block >= from && l.block <= to);
     return {

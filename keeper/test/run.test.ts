@@ -20,6 +20,11 @@ describe('configuration', () => {
     assert.equal(config.logFile, 'keeper-log.jsonl');
     assert.equal(config.fromBlock, 12n);
     assert.equal(config.statusFile, 'status.json');
+    assert.equal(config.stateFile, 'keeper-state.json');
+    assert.deepEqual(config.knownVaults, []);
+    const known = `0x${'aa'.repeat(20)}`;
+    assert.deepEqual(readConfig({ ...ENV, KNOWN_VAULTS: `${known}, ${known}` }).knownVaults, [known, known]);
+    assert.throws(() => readConfig({ ...ENV, KNOWN_VAULTS: 'me' }), /KNOWN_VAULTS/);
   });
 
   for (const name of Object.keys(ENV)) {

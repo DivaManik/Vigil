@@ -49,6 +49,52 @@ describe('finding positions', () => {
   });
 });
 
+describe('a node that has thrown old logs away', () => {
+  it('starts from the oldest block it still has, and says which one', async () => {
+    const vault = vaultWith(3, 0);
+    vault.prunedBefore = 10_000n;
+    const state = newState(0n);
+    const result = await runCycle(vault, state, options, go);
+    assert.deepEqual(result.errors, []);
+    // A margin past the oldest block: the window moves on while the keeper reads.
+    assert.equal(state.historyFrom, 11_000n);
+    assert.deepEqual([...state.positions], [who(2), who(3)]);
+    assert.equal(state.scannedTo, 100_000n);
+    assert.ok(vault.requests < 150, `${vault.requests} requests`);
+  });
+
+  it('asks again before believing it: the nodes behind one address differ', async () => {
+    const vault = vaultWith(3, 2);
+    vault.flaky = 3;
+    const state = newState(0n);
+    await runCycle(vault, state, options, go);
+    assert.equal(state.positions.size, 3);
+    assert.equal(state.lenders.size, 2);
+    assert.equal(state.historyFrom, null);
+  });
+
+  it('gets past a window that moves while it searches', async () => {
+    const vault = vaultWith(3, 0);
+    vault.prunedBefore = 10_000n;
+    vault.pruneStep = 5n;
+    const state = newState(0n);
+    const result = await runCycle(vault, state, options, go);
+    assert.deepEqual(result.errors, []);
+    assert.equal(state.scannedTo, 100_000n);
+    assert.ok(vault.requests < 400, `${vault.requests} requests`);
+    assert.deepEqual([...state.positions], [who(2), who(3)]);
+  });
+
+  it('keeps the vaults it was given, whose opening it can no longer read', async () => {
+    const vault = vaultWith(1, 0);
+    vault.prunedBefore = 50_000n;
+    const state = newState(0n);
+    state.positions.add(who(1));
+    await runCycle(vault, state, options, go);
+    assert.equal(vault.runs, 1n);
+  });
+});
+
 describe('a cycle', () => {
   it('accrues the ledger before the ticks, only when it has something to send', async () => {
     const vault = vaultWith(1, 0);

@@ -17,6 +17,10 @@ export interface Config {
   logRange: bigint;
   lendersPerCycle: number;
   statusFile: string;
+  /** Where the vaults and lenders found so far are kept. */
+  stateFile: string;
+  /** Owners to tick even if the node no longer has the logs of their opening. */
+  knownVaults: Address[];
 }
 
 /** What deploy/testnet.ts writes (web/src/lib/chain/deployment.json). */
@@ -47,6 +51,13 @@ export function readConfig(env: Record<string, string | undefined>, deployment?:
     if (!Number.isSafeInteger(value) || value <= 0) throw new Error(`${name} must be a positive whole number.`);
     return value;
   };
+  const knownVaults = (env.KNOWN_VAULTS ?? '')
+    .split(',')
+    .map((v) => v.trim())
+    .filter(Boolean);
+  if (knownVaults.some((v) => !/^0x[0-9a-fA-F]{40}$/.test(v))) {
+    throw new Error('KNOWN_VAULTS must be addresses separated by commas.');
+  }
   return {
     privateKey: need('KEEPER_PRIVATE_KEY', /^0x[0-9a-fA-F]{64}$/) as `0x${string}`,
     rpcUrl: need('RPC_URL', /^https?:\/\/\S+$/),
@@ -59,5 +70,7 @@ export function readConfig(env: Record<string, string | undefined>, deployment?:
     logRange: BigInt(whole('LOG_RANGE', 5000)),
     lendersPerCycle: whole('LENDERS_PER_CYCLE', 5),
     statusFile: env.STATUS_FILE || 'status.json',
+    stateFile: env.STATE_FILE || 'keeper-state.json',
+    knownVaults: knownVaults as Address[],
   };
 }

@@ -4,6 +4,7 @@ import { createPublicClient, createWalletClient, defineChain, http } from 'viem'
 import { privateKeyToAccount } from 'viem/accounts';
 import { type Deployment, readConfig } from './config.ts';
 import { newState, runCycle, safeMessage } from './cycle.ts';
+import { loadState, saveState } from './state.ts';
 import { loop } from './loop.ts';
 import { writeStatus } from './status.ts';
 import { viemChain } from './viem-chain.ts';
@@ -39,6 +40,9 @@ function record(entry: Record<string, unknown>) {
 const balance = () => client.getBalance({ address: account.address }).catch(() => null);
 const chain = viemChain(client, wallet, config.vault, (sent) => record({ type: 'sent', ...sent }));
 const state = newState(config.fromBlock);
+loadState(config.stateFile, config.vault, state);
+for (const who of config.knownVaults) state.positions.add(who);
+let toldHistory: bigint | null = null;
 
 const stop = new AbortController();
 const stopped = () => stop.signal.aborted;
@@ -97,6 +101,12 @@ await loop(
     report();
     try {
       const result = await runCycle(chain, state, config, stopped);
+      if (state.historyFrom !== null && state.historyFrom !== toldHistory) {
+        toldHistory = state.historyFrom;
+        console.warn(`the node has no logs before block ${toldHistory}: older vaults must be in KNOWN_VAULTS`);
+        record({ type: 'history-pruned', from: toldHistory });
+      }
+      saveState(config.stateFile, config.vault, state);
       status.completed = result.completed;
       status.skipped = result.skipped;
       for (const error of result.errors) console.error(error);

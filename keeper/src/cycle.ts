@@ -24,6 +24,8 @@ export interface State {
   /** Owner events already counted, with their block. */
   seen: Map<string, bigint>;
   lendersBookedAt: number | null;
+  /** Oldest block the node still has logs for, once it has refused an older one. */
+  historyFrom: bigint | null;
 }
 
 export interface CycleOptions {
@@ -56,6 +58,7 @@ export function newState(fromBlock: bigint): State {
     started: false,
     seen: new Map(),
     lendersBookedAt: null,
+    historyFrom: null,
   };
 }
 
@@ -64,6 +67,40 @@ export function safeMessage(error: unknown): string {
   const e = error as { shortMessage?: string; message?: string };
   const line = (e?.shortMessage ?? e?.message ?? String(error)).split('\n')[0]!;
   return line.replace(/\b(?:https?|wss?):\/\/\S+/g, '<url>').slice(0, 300);
+}
+
+const isPruned = (error: unknown) => /pruned history/i.test(String((error as Error)?.message));
+/** A public address may stand for several nodes that keep different amounts of history. */
+const PRUNED_TRIES = 8;
+/** The window of kept logs moves with the chain, so reading starts this far inside it. */
+const PRUNED_MARGIN = 1_000n;
+
+/** One log request, asked again while the node that got it says the logs are gone. */
+async function users(chain: Chain, from: bigint, to: bigint) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await chain.users(from, to);
+    } catch (error) {
+      if (!isPruned(error) || attempt >= PRUNED_TRIES) throw error;
+    }
+  }
+}
+
+/** The oldest block the node still answers for, between one it refused and the head. */
+async function oldestKept(chain: Chain, refused: bigint, head: bigint): Promise<bigint> {
+  let low = refused;
+  let high = head;
+  while (high - low > 1n) {
+    const middle = (low + high) / 2n;
+    try {
+      await users(chain, middle, middle);
+      high = middle;
+    } catch (error) {
+      if (!isPruned(error)) throw error;
+      low = middle;
+    }
+  }
+  return high;
 }
 
 /** Reads events up to the head, halving the block range each time the RPC refuses it. */
@@ -75,7 +112,7 @@ async function discover(chain: Chain, state: State, logRange: bigint, stopped: (
   while (from <= head && !stopped()) {
     const to = from + range - 1n < head ? from + range - 1n : head;
     try {
-      const found = await chain.users(from, to);
+      const found = await users(chain, from, to);
       for (const who of found.positions) {
         if (state.started && !state.positions.has(who)) state.opened.add(who);
         state.positions.add(who);
@@ -89,6 +126,12 @@ async function discover(chain: Chain, state: State, logRange: bigint, stopped: (
         }
       }
     } catch (error) {
+      if (isPruned(error) && from < head) {
+        // Those events are gone from this node: vaults opened then come from the saved list or KNOWN_VAULTS.
+        const inside = (await oldestKept(chain, from, head)) + PRUNED_MARGIN;
+        from = state.historyFrom = inside < head ? inside : head;
+        continue;
+      }
       if (to === from) throw error;
       range = (to - from + 1n) / 2n;
       continue;

@@ -24,6 +24,8 @@ KEEPER_PRIVATE_KEY=0x... node src/main.ts
 | `HEARTBEAT_SECONDS` | a vault with no public change is ticked this often | 21600 |
 | `FOLLOW_UPS` | ticks a cooldown apart after something that can start a sale | 15 |
 | `LOG_FILE` | one JSON line per start, read, transaction and stop | `keeper-log.jsonl` |
+| `KNOWN_VAULTS` | vault owners to tick even if the node no longer has the logs of their opening | empty |
+| `STATE_FILE` | where the vaults and lenders found so far are kept | `keeper-state.json` |
 | `LOG_RANGE` | most blocks in one log request; halved by itself when the RPC refuses it | 5000 |
 | `LENDERS_PER_CYCLE` | lenders booked with `accrueLender` once a heartbeat | 5 |
 | `STATUS_FILE` | where the status is written | `status.json` |
@@ -31,7 +33,10 @@ KEEPER_PRIVATE_KEY=0x... node src/main.ts
 ## One read
 
 1. New vaults, lenders and owner actions are read from the vault's events, with the last 20
-   blocks looked at again. The list is kept in memory: a restart reads from `FROM_BLOCK`.
+   blocks looked at again. The list is saved in
+   `STATE_FILE`, so a restart reads on from where it was. Public BSC nodes throw old logs away: the keeper
+   then reads from just inside what the node still has and says so. A vault opened before that block, and not
+   yet saved, has to be named in `KNOWN_VAULTS`.
 2. The price (`peek`), the session (`isOpen`, `inPreCloseWindow`, `strictTargetActive`) and each
    vault's phase are read. A vault is due as listed below.
 3. Before the first due tick, `ledger.accrue()` if it has something to send.
