@@ -14,19 +14,19 @@ none of it keeps watch. Elsewhere the keeper profits when you fail; at Vigil the
 
 | | |
 |---|---|
-| Live website | TODO: link |
-| Video (3 minutes) | TODO: link |
-| X post or thread | TODO: link |
-| Repository | TODO: public link |
-| Contracts on BSC testnet | [Addresses](#deployed-on-bsc-testnet); verification links: TODO |
-| CI badge | TODO: badge (workflow: `.github/workflows/ci.yml`) |
-| Tests | TODO: "N passing" from a clean run of `npm test` |
+| Contracts on BSC testnet | [Addresses](#deployed-on-bsc-testnet), deployed |
+| Live website | *Waits for publication: not hosted yet* |
+| Video (3 minutes) | *Waits for publication: not recorded yet* |
+| X post or thread | *Waits for publication* |
+| Repository and CI badge | *Waits for publication on GitHub* (workflow: `.github/workflows/ci.yml`) |
+| Source verification | *Waits for publication: prepared (`node scripts/verify.ts`), not run* |
+| Tests | 653 passing at commit `084cf3b`, on the local mock ([detail](#run-it-locally)) |
 
 ## Try it without a wallet
 
-Open the website (TODO: link) or [run it locally](#run-it-locally). No extension, no faucet, no sign-up. The
-expected results below are the preview's; prices are relative to $400. A local build now talks to the
-deployed contracts instead of the preview, and these steps have **not** been tried that way.
+These steps are for the hosted website, whose link *waits for publication*: no extension, no faucet, no sign-up.
+The expected results were seen in the website's in-memory preview, before deployment; prices are relative to $400.
+A build of the website now talks to the deployed contracts, and these steps have **not** been tried that way.
 
 | Step | Do | Expected |
 |---|---|---|
@@ -51,10 +51,10 @@ on 2026-12-26; no weights are given for this track):
 | Criterion, quoted | Where to see it | Not there yet |
 |---|---|---|
 | "Use case: Does confidentiality unlock something that wasn't possible before?" | A loan whose liquidation point nobody can hunt, and a keeper that protects a position it cannot read. [Comparison](#how-vigil-differs), `/simulate` | |
-| "Confidentiality design: What stays encrypted, and who can decrypt it?" | [Privacy table](#privacy), `/privacy`, [`docs/privacy.md`](docs/privacy.md), [`docs/threat-model.md`](docs/threat-model.md) | No check on a block explorer |
+| "Confidentiality design: What stays encrypted, and who can decrypt it?" | [Privacy table](#privacy), `/privacy`, [`docs/privacy.md`](docs/privacy.md), [`docs/threat-model.md`](docs/threat-model.md) | Not yet looked at on a block explorer |
 | "Functionality: Does it work end-to-end on BNB Smart Chain testnet?" | Deployed on chain 97; [`docs/evidence/testnet-run.json`](docs/evidence/testnet-run.json) has a transaction link per step and the decrypted results. Checks before deployment in [`docs/gates.md`](docs/gates.md) | The website and the keeper have not run against it; source not verified; FHE cost used is not reported by the chain |
-| "UX: Does it make working with encrypted state feel simple?" | The steps above: sealed values with one **Reveal**, one signature for many values, a guest wallet, plain sentences for refusals | Not tried with Zama's live relayer or a real wallet extension |
-| "Mainnet readiness: Is the code clean, well-tested, and documented?" | `test/`, `sim/`, `keeper/test/`, `web/test/`, CI workflow, [`docs/slither.md`](docs/slither.md), [`docs/mainnet-plan.md`](docs/mainnet-plan.md), [`docs/runbook.md`](docs/runbook.md), a read-only run against BSC mainnet in [`docs/evidence/mainnet-dryrun.json`](docs/evidence/mainnet-dryrun.json) | No audit: the [security review](docs/security-review.md) is internal. TODO: test count and coverage figure |
+| "UX: Does it make working with encrypted state feel simple?" | The steps above: sealed values with one **Reveal**, one signature for many values, a guest wallet, plain sentences for refusals | Zama's relayer was tried on testnet from Node ([`docs/gates.md`](docs/gates.md)), not from a browser; no real wallet extension tried |
+| "Mainnet readiness: Is the code clean, well-tested, and documented?" | `test/`, `sim/`, `keeper/test/`, `web/test/`, CI workflow, [`docs/slither.md`](docs/slither.md), [`docs/mainnet-plan.md`](docs/mainnet-plan.md), [`docs/runbook.md`](docs/runbook.md), a read-only run against BSC mainnet in [`docs/evidence/mainnet-dryrun.json`](docs/evidence/mainnet-dryrun.json) | No audit: the [security review](docs/security-review.md) is internal. No coverage figure is quoted |
 
 ## Deployed on BSC testnet
 
@@ -126,7 +126,7 @@ Vigil's column describes its design.
 
 | Part | What it is here |
 |---|---|
-| Preview adapter | Until deployment, the website keeps everything in the browser tab |
+| Preview adapter | Used only when the deployment file names no vault: everything stays in the browser tab. The committed file names the testnet vault |
 | Share buyer (`DemoMarketMaker`) | A mock that buys at the oracle price minus 0.5% |
 | Savings (`TBillLedger`) | A mock standing in for short-term US government bonds, 3.5% a year |
 | Demo switches | Public buttons that move the price or force the market session for 1 hour. A deployment with `demoMode = false` has none |
@@ -168,8 +168,12 @@ Everything (Node 22.24.0, see `.nvmrc`; we use Linux under WSL2):
 
 ```sh
 npm run setup   # root and web packages
-npm test        # contracts, simulation, keeper, website    TODO: "N passing"
+npm test        # contracts, simulation, keeper, website
 ```
+
+At commit `084cf3b` each part of `npm test` was run separately, not as one command: contracts and offline
+deployment tests 334 passing (1 skipped, 2 todo), simulation 141, keeper 68 and 13 on a local chain (under Linux),
+website 97 (under Windows). That is 653 passing and none failing, all on the local mock or in plaintext.
 
 Other commands: `npm run lint`, `npm run coverage`, `npm run slither`, `npm run secrets`. The website's local
 chain and browser tests are described in [`web/README.md`](web/README.md), the keeper in

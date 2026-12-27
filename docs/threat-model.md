@@ -1,8 +1,9 @@
 # Threat model
 
-**Status, 2026-12-27.** No audit. Nothing is deployed. `VigilVault` is written and
-tested on a local FHE mock only, which keeps values in cleartext and measures no real
-encryption service.
+**Status, 2026-12-27.** No audit. `VigilVault` is deployed to BSC testnet, where one
+scripted run passed ([`evidence/testnet-run.json`](evidence/testnet-run.json)); the
+source is not verified on an explorer. The tests named on this page run on a local FHE
+mock, which keeps values in cleartext and measures no real encryption service.
 
 An **internal review, not an audit**, by a team member who did not write the vault, is
 in [`security-review.md`](security-review.md), with proofs in `test/review/`. Its five

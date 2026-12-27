@@ -1,9 +1,12 @@
 # Privacy: who can see what
 
-**Status, 2026-12-26.** The vault is written (`contracts/VigilVault.sol` and
+**Status, 2026-12-27.** The vault is written (`contracts/VigilVault.sol` and
 `contracts/vault/`) and this page was checked against the committed code. Its tests
-run on a local FHE mock that keeps values in cleartext. Nothing is deployed, and
-nothing has been checked on a block explorer. The design is in
+run on a local FHE mock that keeps values in cleartext. The vault is deployed to BSC
+testnet and one scripted run passed there
+([`evidence/testnet-run.json`](evidence/testnet-run.json)), in which a second wallet
+was refused decryption. That run does not test every row on this page, the source is
+not verified on an explorer, and there is no audit. The design is in
 [`vault-spec.md`](vault-spec.md) and [`decisions.md`](decisions.md).
 
 ## Claim
