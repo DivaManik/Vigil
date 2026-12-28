@@ -3,17 +3,17 @@
     "M-03",
     "M-04"
   ],
-  "generatedAt": "2026-12-28T15:22:01.376Z",
+  "generatedAt": "2026-12-28T15:27:01.180Z",
   "script": "deploy/mainnet-dryrun.ts",
   "method": "Reads of BSC mainnet at one block, and our two contracts deployed only into an in-memory local fork of that block. No transaction was sent to any network.",
   "passed": true,
   "chainId": 56,
   "rpc": "https://bsc-rpc.publicnode.com",
   "block": {
-    "number": 142006946,
-    "hash": "0x4629dcac2490818923f5edf6d341884b170ba57ca7fee981d4ae650f76bb9277",
-    "timestamp": 1798471249,
-    "utc": "2026-12-28T15:20:49.000Z"
+    "number": 142007612,
+    "hash": "0x814cdd2157b8757b2e2f1cc3e56c96f325ddb5c35a3d0455424d0d8581d40d66",
+    "timestamp": 1798471549,
+    "utc": "2026-12-28T15:25:49.000Z"
   },
   "price": {
     "asset": "TSLAB",
@@ -59,7 +59,7 @@
         "price18": "384821950561098079520",
         "venusMaxAgeSeconds": 3800,
         "feedUpdatedAt": 1798468980,
-        "feedAgeSeconds": 2269
+        "feedAgeSeconds": 2569
       },
       {
         "role": "pivot",
@@ -68,7 +68,7 @@
         "price18": "382080000000000000000",
         "venusMaxAgeSeconds": 3900,
         "feedUpdatedAt": 1798469122,
-        "feedAgeSeconds": 2127
+        "feedAgeSeconds": 2427
       }
     ]
   },
@@ -81,42 +81,16 @@
       "strictTargetActive": false
     },
     "nysePublished": {
-      "sources": [
-        {
-          "url": "https://www.nyse.com/trade/hours-calendars",
-          "readFrom": "the site, during the run",
-          "fetchedAt": "2026-12-28T15:20:54.346Z",
-          "sha256": "a0ea02181fedc83d39064e4f91350afe36ac7a220944a186d0a3d3951a5fa40e",
-          "years": [
-            "2027",
-            "2028",
-            "2029"
-          ]
-        },
-        {
-          "url": "https://ir.theice.com/press/news-details/2025/NYSE-Group-Announces-2026-2027-and-2028-Holiday-and-Early-Closings-Calendar/default.aspx",
-          "readFrom": "a saved copy",
-          "fetchedAt": "2026-12-28T15:17:32.455Z",
-          "sha256": "2b0dc66d88648013541d67ac648ec172c39afb065bd3bbd6c87e780388566d83",
-          "years": [
-            "2026",
-            "2027",
-            "2028"
-          ]
-        }
-      ],
-      "comparedYears": [
-        "2027"
-      ],
-      "newYorkDate": "2026-12-28",
-      "newYorkTime": "Monday 10:20:49",
-      "dayType": "regular day",
-      "coreSession": "09:30-16:00 New York",
-      "open": true,
-      "inPreCloseWindow": false,
-      "strictTargetActive": false
+      "url": "https://www.nyse.com/trade/hours-calendars",
+      "fetchedAt": "2026-12-28T15:25:54.402Z",
+      "pageSha256": "a0ea02181fedc83d39064e4f91350afe36ac7a220944a186d0a3d3951a5fa40e",
+      "years": [
+        "2027",
+        "2028",
+        "2029"
+      ]
     },
-    "scope": "Checks the single instant of this block (regular day). Other days, DST and boundaries are covered by test/plain/UsEquityCalendar.t.sol."
+    "scope": "The session was NOT checked against NYSE on this run: its page no longer lists 2026. The calendar contract's answers above are recorded as read, unverified. The closed-market run (mainnet-dryrun.json) did check them for its own moment."
   },
   "checks": [
     {
@@ -294,24 +268,6 @@
       "pass": true
     },
     {
-      "check": "calendar isOpen matches NYSE",
-      "expected": "true",
-      "actual": "true",
-      "pass": true
-    },
-    {
-      "check": "calendar inPreCloseWindow matches NYSE",
-      "expected": "false",
-      "actual": "false",
-      "pass": true
-    },
-    {
-      "check": "calendar strictTargetActive matches NYSE",
-      "expected": "false",
-      "actual": "false",
-      "pass": true
-    },
-    {
       "check": "setPriceOverride reverts",
       "expected": "DemoDisabled",
       "actual": "DemoDisabled",
@@ -328,6 +284,20 @@
       "expected": "false",
       "actual": "false",
       "pass": true
+    }
+  ],
+  "skipped": [
+    {
+      "check": "calendar isOpen matches NYSE",
+      "reason": "NYSE's page does not list 2026"
+    },
+    {
+      "check": "calendar inPreCloseWindow matches NYSE",
+      "reason": "NYSE's page does not list 2026"
+    },
+    {
+      "check": "calendar strictTargetActive matches NYSE",
+      "reason": "NYSE's page does not list 2026"
     }
   ]
 }

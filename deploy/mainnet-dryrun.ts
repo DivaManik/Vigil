@@ -8,14 +8,13 @@
 // UsEquityCalendar are deployed into an in-memory fork on this machine, using Hardhat's local
 // test account; no private key or wallet is read or created.
 //
-// The expected NYSE session is taken from NYSE's own publications as fetched during the run, with New
-// York time from the runtime's time zone database, so it does not depend on the contract's own tables.
-// NYSE's page dropped 2026 in December 2026, so NYSE Group's announcement of that year is read too.
-// The announcement's host refuses some clients; NYSE_2026_FILE=<saved copy of that page> reads it from
-// disk, and the evidence file says so.
+// The expected NYSE session is taken from NYSE's page as fetched during the run, with New York
+// time from the runtime's time zone database, so it does not depend on the contract's own tables.
+// If the page no longer lists a year that is needed, the session is not checked, and the evidence
+// says so (the page dropped 2026 in December 2026).
 
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHardhatRuntimeEnvironment } from 'hardhat/hre';
 import {
   BaseError,
@@ -31,9 +30,8 @@ import {
 
 const RPC_URL = process.env.BSC_RPC_URL ?? 'https://bsc-rpc.publicnode.com';
 const NYSE_URL = 'https://www.nyse.com/trade/hours-calendars';
-const NYSE_2026_URL =
-  'https://ir.theice.com/press/news-details/2025/NYSE-Group-Announces-2026-2027-and-2028-Holiday-and-Early-Closings-Calendar/default.aspx';
 const OUT = process.env.DRYRUN_OUT ?? 'docs/evidence/mainnet-dryrun.json';
+const USER_AGENT = 'vigil-dryrun (read-only)';
 const MULTICALL3: Address = '0xcA11bde05977b3631167028862bE2a173976CA11';
 
 const config = JSON.parse(readFileSync('contracts/config/bsc-mainnet.json', 'utf8'));
@@ -98,16 +96,10 @@ function textOf(fragment: string): string {
     .trim();
 }
 
-async function download(url: string): Promise<string> {
-  const response = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; docs-reader)' } });
-  if (!response.ok) throw new Error(`NYSE page ${url}: HTTP ${response.status}`);
-  return response.text();
-}
-
-async function readNysePublication(url: string, savedCopy?: string) {
-  const page = savedCopy ? readFileSync(savedCopy, 'utf8') : await download(url);
-  // For a saved copy, the time it was written is the time it was fetched.
-  const fetchedAt = (savedCopy ? statSync(savedCopy).mtime : new Date()).toISOString();
+async function fetchNyseCalendar() {
+  const response = await fetch(NYSE_URL, { headers: { 'user-agent': USER_AGENT } });
+  if (!response.ok) throw new Error(`NYSE page: HTTP ${response.status}`);
+  const page = await response.text();
   const body = page.replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/g, ' ');
 
   // Holiday table: header "Holiday | 2026 | 2027 | 2028", one row per holiday.
@@ -137,58 +129,26 @@ async function readNysePublication(url: string, savedCopy?: string) {
     }
   }
 
+  const listed = years.filter((year): year is string => !!year);
+  const count = [...holidays.keys()].filter((d) => d.startsWith('2027')).length;
+  if (count !== 10) throw new Error(`NYSE page: parsed ${count} holidays for 2027, expected 10; layout changed?`);
+  if (earlyCloses.size === 0) throw new Error('NYSE page: no early closes parsed; layout changed?');
+
   return {
-    url,
-    readFrom: savedCopy ? 'a saved copy' : 'the site, during the run',
-    fetchedAt,
+    url: NYSE_URL,
+    fetchedAt: new Date().toISOString(),
     sha256: createHash('sha256').update(page).digest('hex'),
-    years,
+    years: listed,
     holidays,
     earlyCloses,
   };
 }
 
-/** NYSE's current page, filled in with the announcement of 2026. The two must agree where both speak. */
-async function fetchNyseCalendar() {
-  const current = await readNysePublication(NYSE_URL);
-  const announced = await readNysePublication(NYSE_2026_URL, process.env.NYSE_2026_FILE);
-  // Only the years the calendar contract covers. (In December 2026 the two differ on July 2028.)
-  const shared = ['2026', '2027'].filter((year) => current.years.includes(year) && announced.years.includes(year));
-  if (shared.length === 0) throw new Error('NYSE pages: no year in common to compare');
-  for (const year of shared) {
-    const dates = (all: Iterable<string>) =>
-      [...all]
-        .filter((d) => d.startsWith(year))
-        .sort()
-        .join();
-    if (
-      dates(current.holidays.keys()) !== dates(announced.holidays.keys()) ||
-      dates(current.earlyCloses) !== dates(announced.earlyCloses)
-    ) {
-      throw new Error(`NYSE pages disagree on ${year}`);
-    }
-  }
-  const holidays = new Map([...announced.holidays, ...current.holidays]);
-  const earlyCloses = new Set([...announced.earlyCloses, ...current.earlyCloses]);
-
-  for (const year of ['2026', '2027']) {
-    const count = [...holidays.keys()].filter((d) => d.startsWith(year)).length;
-    if (count !== 10) throw new Error(`NYSE page: parsed ${count} holidays for ${year}, expected 10; layout changed?`);
-  }
-  if (earlyCloses.size === 0) throw new Error('NYSE page: no early closes parsed; layout changed?');
-
-  return {
-    sources: [current, announced].map((p) => ({
-      url: p.url,
-      readFrom: p.readFrom,
-      fetchedAt: p.fetchedAt,
-      sha256: p.sha256,
-      years: p.years,
-    })),
-    comparedYears: shared,
-    holidays,
-    earlyCloses,
-  };
+/** The session of a day depends on that day and its neighbours, so the page must list all their years. */
+function missingYears(listed: string[], timestamp: number): string[] {
+  const day = (offset: number) =>
+    new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format((timestamp + offset * 86_400) * 1000);
+  return [...new Set([-1, 0, 1].map((offset) => day(offset).slice(0, 4)))].filter((year) => !listed.includes(year));
 }
 
 function nyseSession(calendar: Awaited<ReturnType<typeof fetchNyseCalendar>>, timestamp: number) {
@@ -336,7 +296,9 @@ async function main(): Promise<void> {
 
   // NYSE's own page.
   const published = await fetchNyseCalendar();
-  const expected = nyseSession(published, blockTime);
+  const missing = missingYears(published.years, blockTime);
+  const expected = missing.length === 0 ? nyseSession(published, blockTime) : undefined;
+  const skipped: { check: string; reason: string }[] = [];
 
   // M-03: our two contracts on a local fork of that block.
   const hre = await createHardhatRuntimeEnvironment({
@@ -408,9 +370,15 @@ async function main(): Promise<void> {
   const inPreCloseWindow = await call<boolean>(calendar, 'inPreCloseWindow');
   const strictTargetActive = await call<boolean>(calendar, 'strictTargetActive');
   check('calendar covers this year', true, await call<boolean>(calendar, 'isCovered'));
-  check('calendar isOpen matches NYSE', expected.open, isOpen);
-  check('calendar inPreCloseWindow matches NYSE', expected.inPreCloseWindow, inPreCloseWindow);
-  check('calendar strictTargetActive matches NYSE', expected.strictTargetActive, strictTargetActive);
+  for (const [name, actual, field] of [
+    ['isOpen', isOpen, 'open'],
+    ['inPreCloseWindow', inPreCloseWindow, 'inPreCloseWindow'],
+    ['strictTargetActive', strictTargetActive, 'strictTargetActive'],
+  ] as const) {
+    const title = `calendar ${name} matches NYSE`;
+    if (expected) check(title, expected[field], actual);
+    else skipped.push({ check: title, reason: `NYSE's page does not list ${missing.join(', ')}` });
+  }
 
   // Demo overrides must revert with demoMode = false (M-05).
   const revertsWithDemoDisabled = async (c: { address: Address; abi: Abi }, functionName: string, args: unknown[]) => {
@@ -492,17 +460,28 @@ async function main(): Promise<void> {
         inPreCloseWindow,
         strictTargetActive,
       },
-      nysePublished: { sources: published.sources, comparedYears: published.comparedYears, ...expected },
-      scope: `Checks the single instant of this block (${expected.dayType}). Other days, DST and boundaries are covered by test/plain/UsEquityCalendar.t.sol.`,
+      nysePublished: {
+        url: published.url,
+        fetchedAt: published.fetchedAt,
+        pageSha256: published.sha256,
+        years: published.years,
+        ...expected,
+      },
+      scope: expected
+        ? `Checks the single instant of this block (${expected.dayType}). Other days, DST and boundaries are covered by test/plain/UsEquityCalendar.t.sol.`
+        : `The session was NOT checked against NYSE on this run: its page no longer lists ${missing.join(', ')}. The calendar contract's answers above are recorded as read, unverified. The closed-market run (mainnet-dryrun.json) did check them for its own moment.`,
     },
     checks,
+    skipped,
   };
 
   mkdirSync('docs/evidence', { recursive: true });
   writeFileSync(OUT, JSON.stringify(evidence, null, 2) + '\n');
 
   const failed = checks.filter((c) => !c.pass);
-  console.log(`block ${blockNumber}  price ${priceCents} cents  NYSE ${expected.dayType}, open ${expected.open}`);
+  const session = expected ? `NYSE ${expected.dayType}, open ${expected.open}` : 'session not checked against NYSE';
+  console.log(`block ${blockNumber}  price ${priceCents} cents  ${session}`);
+  for (const s of skipped) console.log(`SKIPPED ${s.check}: ${s.reason}`);
   console.log(`${checks.length - failed.length}/${checks.length} checks passed -> ${OUT}`);
   for (const f of failed) console.log(`FAIL ${f.check}: expected ${f.expected}, got ${f.actual}`);
   if (failed.length > 0) process.exitCode = 1;
