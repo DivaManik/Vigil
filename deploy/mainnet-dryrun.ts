@@ -31,7 +31,7 @@ import {
 const RPC_URL = process.env.BSC_RPC_URL ?? 'https://bsc-rpc.publicnode.com';
 const NYSE_URL = 'https://www.nyse.com/trade/hours-calendars';
 const OUT = process.env.DRYRUN_OUT ?? 'docs/evidence/mainnet-dryrun.json';
-const USER_AGENT = 'vigil-dryrun (read-only)';
+const USER_AGENT = 'readonly-calendar-check/1.0';
 const MULTICALL3: Address = '0xcA11bde05977b3631167028862bE2a173976CA11';
 
 const config = JSON.parse(readFileSync('contracts/config/bsc-mainnet.json', 'utf8'));
