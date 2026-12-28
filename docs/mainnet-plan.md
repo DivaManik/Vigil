@@ -6,10 +6,12 @@ commitment. BNB Smart Chain is chain 56.
 ## What exists today
 
 A read-only dry run on a fork of BSC mainnet: our price source reads TSLAB from the
-Venus ResilientOracle and the calendar matches the NYSE page for that moment
-(`docs/evidence/mainnet-dryrun.json`, script `deploy/mainnet-dryrun.ts`, addresses
-in `contracts/config/bsc-mainnet.json`). The run was on a weekend, so the
-open-market case is not shown. No transaction was sent.
+Venus ResilientOracle and the calendar matches NYSE's published one for that moment
+(script `deploy/mainnet-dryrun.ts`, addresses in `contracts/config/bsc-mainnet.json`).
+It passed once with the market closed (Saturday 2026-12-26,
+`docs/evidence/mainnet-dryrun.json`) and once in the regular session (Monday
+2026-12-28, `docs/evidence/mainnet-dryrun-open-market.json`). Each run checks one
+moment. No transaction was sent.
 
 ## 1. Zama on BNB mainnet
 
