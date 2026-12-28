@@ -102,6 +102,28 @@ describe('an error line', () => {
   });
 });
 
+describe('a wallet running low', () => {
+  it('sends nothing it cannot pay for, without errors, and goes on once topped up', async () => {
+    const vault = vaultWith(3, 2);
+    vault.affordable = 1;
+    vault.ledgerBehind = true;
+    const state = newState(0n);
+    const result = await runCycle(vault, state, options, go);
+    assert.equal(vault.runs, 1n);
+    assert.equal(result.lowBalance, true);
+    assert.deepEqual(result.errors, []);
+    assert.ok(!vault.calls.some((c) => c.startsWith('accrueLender')), vault.calls.join(' '));
+    vault.calls = [];
+    const again = await runCycle(vault, state, options, go);
+    assert.deepEqual(vault.calls, []);
+    assert.equal(again.lowBalance, true);
+    vault.affordable = Infinity;
+    const after = await runCycle(vault, state, options, go);
+    assert.equal(after.lowBalance, false);
+    assert.equal(vault.runs, 3n);
+  });
+});
+
 describe('a cycle', () => {
   it('accrues the ledger before the ticks, only when it has something to send', async () => {
     const vault = vaultWith(1, 0);

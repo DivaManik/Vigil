@@ -43,6 +43,8 @@ export interface CycleResult {
   completed: number;
   skipped: number;
   errors: string[];
+  /** Something was due that the wallet could not pay for, so it was not sent. */
+  lowBalance: boolean;
 }
 
 export function newState(fromBlock: bigint): State {
@@ -154,7 +156,13 @@ export async function runCycle(
   options: CycleOptions,
   stopped: () => boolean,
 ): Promise<CycleResult> {
-  const result: CycleResult = { reasons: [], completed: 0, skipped: 0, errors: [] };
+  const result: CycleResult = { reasons: [], completed: 0, skipped: 0, errors: [], lowBalance: false };
+  /** A transaction the wallet cannot pay would only be refused, again and again. */
+  const canPay = async () => {
+    if (await chain.canPay()) return true;
+    result.lowBalance = true;
+    return false;
+  };
   /** One failure must not keep the others waiting. */
   const attempt = async (what: string, work: () => Promise<void>) => {
     if (stopped()) return;
@@ -179,7 +187,7 @@ export async function runCycle(
       const watch = state.watches.get(user);
       const { phase } = await chain.position(user);
       const reason = due(watch, signals, phase, state.acted.get(user) ?? null, now, rule, state.opened.has(user));
-      if (!reason) return;
+      if (!reason || !(await canPay())) return;
       result.reasons.push(reason);
       await attempt('ledger', accrueFirst);
       const outcome = await tickPosition(chain, user, stopped);
@@ -201,7 +209,9 @@ export async function runCycle(
     state.lendersBookedAt = now;
     for (let i = 0; i < Math.min(options.lendersPerCycle, lenders.length) && !stopped(); i++) {
       const lender = lenders[state.cursor++ % lenders.length]!;
-      await attempt(`lender ${lender}`, () => chain.accrueLender(lender));
+      await attempt(`lender ${lender}`, async () => {
+        if (await canPay()) await chain.accrueLender(lender);
+      });
     }
   });
   return result;

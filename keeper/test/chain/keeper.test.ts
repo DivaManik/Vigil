@@ -56,7 +56,7 @@ describe('the keeper on a local chain', () => {
     await ledger.write.setPending([1_000_100_000n]);
 
     const result = await runCycle(keeper(), newState(0n), options, go);
-    assert.deepEqual(result, { reasons: ['new', 'new'], completed: 2, skipped: 0, errors: [] });
+    assert.deepEqual(result, { reasons: ['new', 'new'], completed: 2, skipped: 0, errors: [], lowBalance: false });
     assert.deepEqual(await counts(user(1)), [1, 1, 1, 1, 1]);
     assert.deepEqual(await counts(user(2)), [1, 1, 1, 1, 1]);
     assert.equal(await ledger.read.accruals(), 1n);
@@ -93,7 +93,7 @@ describe('the keeper on a local chain', () => {
     await vault.write.open([user(1)]);
     await vault.write.setPriceValid([false]);
     const result = await runCycle(keeper(), newState(0n), options, go);
-    assert.deepEqual(result, { reasons: ['new'], completed: 0, skipped: 1, errors: [] });
+    assert.deepEqual(result, { reasons: ['new'], completed: 0, skipped: 1, errors: [], lowBalance: false });
     assert.deepEqual(await counts(user(1)), [1, 0, 0, 0, 0]);
   });
 

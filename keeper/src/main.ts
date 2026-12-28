@@ -94,9 +94,12 @@ record({
   pollSeconds: config.intervalMs / 1000,
   heartbeatSeconds: config.heartbeat,
   followUps: config.followUps,
+  // Anything the reader of this run has to know, such as a setting that is not the default.
+  note: process.env.RUN_NOTE || undefined,
   balance: await balance(),
 });
 let first = true;
+let low = false;
 await loop(
   async () => {
     status.lastRunAt = new Date().toISOString();
@@ -112,6 +115,17 @@ await loop(
       status.completed = result.completed;
       status.skipped = result.skipped;
       for (const error of result.errors) console.error(error);
+      // With nothing due the flag says nothing about the wallet, so only a send brings it back.
+      const stillLow = result.lowBalance || (low && result.reasons.length === 0);
+      if (stillLow !== low) {
+        low = stillLow;
+        console.warn(
+          low
+            ? 'the wallet cannot pay for another tick: nothing is sent until it is topped up'
+            : 'the wallet can pay again',
+        );
+        record({ type: low ? 'balance-low' : 'balance-ok', balance: await balance() });
+      }
       record({ type: 'poll', reasons: result.reasons, errors: result.errors.length, balance: await balance() });
       if (first || result.reasons.length > 0) {
         first = false;

@@ -7,7 +7,7 @@ const HOURS_NEEDED = 24;
 
 interface Entry {
   time: string;
-  type: 'start' | 'poll' | 'sent' | 'stop';
+  type: 'start' | 'poll' | 'sent' | 'stop' | 'balance-low' | 'balance-ok';
   [key: string]: unknown;
 }
 
@@ -43,6 +43,13 @@ export function summariseRun(lines: string[]) {
   const continuous = longestGapSeconds <= Math.max(600, 10 * Number(first.pollSeconds));
   const hours = Math.floor(((seconds(last) - seconds(first)) / 3600) * 100) / 100;
 
+  // Stretches in which something was due and the wallet could not pay; `to` is null if it never could again.
+  const lowBalance: { from: string; to: string | null }[] = [];
+  for (const e of entries) {
+    if (e.type === 'balance-low') lowBalance.push({ from: e.time, to: null });
+    if (e.type === 'balance-ok' && lowBalance.length > 0) lowBalance.at(-1)!.to ??= e.time;
+  }
+
   const sent = entries.filter((e) => e.type === 'sent');
   const gas = sent.reduce((sum, e) => sum + BigInt(e.gasUsed as string), 0n);
   const cost = sent.reduce((sum, e) => sum + BigInt(e.gasUsed as string) * BigInt(e.gasPrice as string), 0n);
@@ -62,6 +69,8 @@ export function summariseRun(lines: string[]) {
     followUps: Number(first.followUps),
     longestGapSeconds,
     continuous,
+    note: (first.note as string | undefined) ?? null,
+    lowBalance,
     restarts: entries.filter((e) => e.type === 'start').length - 1,
     gaps,
     ticks: sent.filter((e) => e.call === 'tickFinish' && e.ok).length,

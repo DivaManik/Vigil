@@ -37,6 +37,8 @@ export class FakeVault implements Chain {
   /** Blocks the node throws away with every log request: its history is a moving window. */
   pruneStep = 0n;
   ledgerBehind = false;
+  /** Ticks the wallet can still pay for. */
+  affordable = Infinity;
 
   async head() {
     return this.headBlock;
@@ -96,6 +98,10 @@ export class FakeVault implements Chain {
     if (step !== 'tickFinish' && this.stale) throw new Error('PlanExpired');
     this.phase = step === 'tickFinish' ? 0 : this.phase + 1;
     if (step === 'tickFinish') this.runs++;
+  }
+
+  async canPay() {
+    return this.runs < this.affordable;
   }
 
   async ledgerDue() {

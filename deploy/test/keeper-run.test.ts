@@ -86,6 +86,17 @@ describe('the keeper run evidence', () => {
     assert.equal(summary.passed, true);
   });
 
+  it('carries the note of the run, and says when the wallet could not pay', () => {
+    const lines = day();
+    lines[0] = start(0).replace('"type":"start"', '"type":"start","note":"followUps 3, not the default"');
+    lines.splice(10, 0, line(2400, { type: 'balance-low', balance: '1' }));
+    lines.splice(20, 0, line(5100, { type: 'balance-ok', balance: '2' }));
+    const summary = summariseRun(lines);
+    assert.equal(summary.note, 'followUps 3, not the default');
+    assert.deepEqual(summary.lowBalance, [{ from: at(2400), to: at(5100) }]);
+    assert.deepEqual(summariseRun(day()).lowBalance, []);
+  });
+
   it('does not pass for another chain', () => {
     const lines = day();
     lines[0] = start(0, 31_337);

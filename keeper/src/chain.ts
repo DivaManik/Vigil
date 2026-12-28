@@ -35,6 +35,8 @@ export interface Chain {
   position(user: Address): Promise<Position>;
   tick(step: Step, user: Address): Promise<void>;
   /** True when `ledger.accrue()` would move money. */
+  /** Whether the wallet holds enough for one more vault's tick at the current gas price. */
+  canPay(): Promise<boolean>;
   ledgerDue(): Promise<boolean>;
   accrueLedger(): Promise<void>;
   accrueLender(lender: Address): Promise<void>;

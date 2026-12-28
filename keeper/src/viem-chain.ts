@@ -12,6 +12,8 @@ import { freshReads } from './fresh.ts';
 import { submit } from './submit.ts';
 
 const RECEIPT_TIMEOUT_MS = 120_000;
+/** Above the gas of one vault's five phases (10.3 million) with the ledger accrual. */
+const TICK_GAS = 12_000_000n;
 
 /** One transaction the keeper sent and saw mined. */
 export interface Sent {
@@ -144,6 +146,14 @@ export function viemChain(
     },
 
     tick: (step, user) => send({ address: vault, abi: vaultAbi, functionName: step, args: [user] }),
+
+    async canPay() {
+      const [balance, price] = await Promise.all([
+        client.getBalance({ address: account.address }),
+        client.getGasPrice(),
+      ]);
+      return balance >= TICK_GAS * price;
+    },
 
     async ledgerDue() {
       const address = await ledger();

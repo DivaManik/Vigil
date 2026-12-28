@@ -1,6 +1,10 @@
 // Runs keeper/src/main.ts for a set number of seconds and then stops it as Ctrl+C would.
 //
 //   node scripts/keeper-timed.mjs [label] <seconds>
+//   RUN_UNTIL=2027-01-05T00:00:00Z node scripts/keeper-timed.mjs
+//
+// With RUN_UNTIL (deploy/vigil-keeper.service) the end stays put across restarts, and a stop before it exits
+// with 1.
 //
 // The label does nothing here: it lets keeper-day.ps1 find the keepers it started.
 //
@@ -8,9 +12,15 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
+import { endedEarly, runWindow } from './run-window.mjs';
+
 const root = path.resolve(import.meta.dirname, '..');
-const seconds = Number(process.argv.at(-1));
-if (!(seconds > 0)) throw new Error('Usage: node scripts/keeper-timed.mjs [label] <seconds>');
+const { seconds, end } = runWindow(process.env, process.argv.at(-1), Date.now());
+if (seconds === 0) {
+  console.log(`the run is over (${process.env.RUN_UNTIL})`);
+  process.exit(0);
+}
+if (end !== null) process.env.RUN_ID ||= process.env.RUN_UNTIL;
 
 const env = path.join(root, '.env');
 if (!process.env.KEEPER_PRIVATE_KEY && existsSync(env)) {
@@ -36,4 +46,4 @@ if (wrapper) {
   }, 10_000).unref();
 }
 await import('../keeper/src/main.ts');
-process.exit(process.exitCode ?? 0);
+process.exit(endedEarly(end, Date.now()) ? 1 : (process.exitCode ?? 0));

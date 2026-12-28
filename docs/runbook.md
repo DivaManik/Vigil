@@ -338,6 +338,26 @@ it, a trial task that had no vault to tick was used to kill node and the wrapper
 test uses the same vault contract, so the keeper ticks its vaults too. The market is closed unless a demo
 control opens it.
 
+## The keeper on a small Linux server
+
+For a machine that stays on, `deploy/vigil-keeper.service` runs the keeper as a systemd **user** service of an
+unprivileged account with lingering enabled. It opens no port, needs no root and no package install: Node 22.18
+or newer, and these files under `~/vigil/`:
+
+| Path | Contents |
+|---|---|
+| `app/` | `git archive` of `keeper/src`, `keeper/package.json`, `scripts/keeper-timed.mjs`, `scripts/run-window.mjs` and `web/src/lib/chain/deployment.json`, plus `node_modules` for `viem`, installed elsewhere from the lockfile |
+| `keeper.env` (mode 600) | `KEEPER_PRIVATE_KEY`, `RUN_UNTIL`, `HEARTBEAT_SECONDS`, `FOLLOW_UPS`, `KNOWN_VAULTS`, `RUN_NOTE`, `LOG_FILE`, `STATUS_FILE`, `STATE_FILE` |
+| `data/` | the log, the status file and the saved list of vaults |
+
+`systemctl --user enable --now vigil-keeper` starts it. It is limited to 200 MB, a quarter of a core and a low
+CPU weight. It restarts after a failure and after a server restart, and stops sending for good at `RUN_UNTIL`.
+If the wallet cannot pay for a tick it sends nothing, logs `balance-low`, and goes on when it is topped up.
+To remove it: `systemctl --user disable --now vigil-keeper`, delete `~/.config/systemd/user/vigil-keeper.service`
+and `~/vigil`, then `systemctl --user daemon-reload`.
+
+Never run two keepers with the same wallet: stop the other one first.
+
 ## Pause
 
 Pause stops only `borrow` and `supply`. Repayment,

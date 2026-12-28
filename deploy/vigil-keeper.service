@@ -1,0 +1,31 @@
+# The keeper as a systemd USER service on a small Linux server, for one run that ends at RUN_UNTIL.
+# Install as ~/.config/systemd/user/vigil-keeper.service; the account needs lingering enabled. See
+# docs/runbook.md.
+[Unit]
+Description=Vigil keeper (BSC testnet)
+StartLimitIntervalSec=1800
+StartLimitBurst=20
+
+[Service]
+WorkingDirectory=%h/vigil/app
+# KEEPER_PRIVATE_KEY and the settings; mode 600.
+EnvironmentFile=%h/vigil/keeper.env
+ExecStart=/usr/bin/node --max-old-space-size=128 scripts/keeper-timed.mjs
+# A stop before RUN_UNTIL exits with 1 and is started again; after RUN_UNTIL it exits with 0 and stays down.
+Restart=on-failure
+RestartSec=60
+# A transaction in flight may finish.
+TimeoutStopSec=150
+MemoryHigh=160M
+MemoryMax=200M
+CPUWeight=20
+CPUQuota=25%
+Nice=10
+TasksMax=64
+NoNewPrivileges=yes
+UMask=0077
+LogRateLimitIntervalSec=60
+LogRateLimitBurst=100
+
+[Install]
+WantedBy=default.target
