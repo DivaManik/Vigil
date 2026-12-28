@@ -333,10 +333,21 @@ writes nothing unless the run is on chain 97, at least 24 hours long and without
 Earlier trial starts of that morning exposed two faults, fixed before these: the public node had thrown the old
 logs away, and it sometimes refused a transaction because its queue was full.
 
-**Current run: started 2026-12-27 at 12:06 UTC, due to end on 2026-12-28 at 12:21 UTC. No result yet.** Before
-it, a trial task that had no vault to tick was used to kill node and the wrapper; both came back. The website
-test uses the same vault contract, so the keeper ticks its vaults too. The market is closed unless a demo
-control opens it.
+**Laptop run, not continuous and not evidence.** 2026-12-27 12:06 UTC to 2026-12-28 00:46 UTC: 12.65 hours,
+9 ticks, no failed send, 0.0086 tBNB. It has a hole from 17:11 to 23:58 UTC on 2026-12-27 because the laptop was
+shut down; the task started the keeper again afterwards. It was stopped to move the keeper to a server, so
+`keeper-run.ts` wrote nothing. Log: [`keeper-run-laptop-2026-12-27.jsonl`](evidence/keeper-run-laptop-2026-12-27.jsonl).
+
+**Current run: on a small Linux server, started 2026-12-28 00:47 UTC, stops by itself on 2026-12-29 at
+01:01 UTC. No result yet.** Heartbeat 3 hours. **`FOLLOW_UPS` is 3, not the default 15**, because of the
+test-money budget; the setting stays for the whole run. 0.005 tBNB was added from the deploy wallet before the
+start ([transaction](https://testnet.bscscan.com/tx/0x80e0a67b9d8e5d2263bf912f140048fbc8d482df7f01714b465110f058d8e973)),
+so the run began with 0.0568 tBNB. The log's start entry records the setting and this reason. The website test
+uses the same vault contract, so the keeper ticks its vaults too. The market is closed unless a demo control
+opens it.
+
+When it has ended, copy `data/keeper-log.jsonl` from the server and run `node scripts/keeper-run.ts <file>`.
+If the log has a `balance-low` entry, the evidence must say when nothing was sent for lack of tBNB.
 
 ## The keeper on a small Linux server
 
