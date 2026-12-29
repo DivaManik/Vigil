@@ -54,7 +54,9 @@ void describe('G2/G3 wrap on a BSC testnet fork', async () => {
     await user!.writeContract({ address: token, abi: erc20, functionName: 'approve', args: [wrapper.address, amount] });
     await wrapper.write.wrap([me, amount]);
     // Permits start at wall clock - 3 s but are checked against the latest block, which lags on slow disks.
-    await networkHelpers.time.increaseTo(Math.floor(Date.now() / 1000) + 1);
+    // Each block is at least 1 s after the one before, so the chain can already be ahead of the wall clock.
+    const now = Math.floor(Date.now() / 1000) + 1;
+    if (now > (await networkHelpers.time.latest())) await networkHelpers.time.increaseTo(now);
     const wrapped = await fhevm.helpers.decryptUint64({
       euint64: await wrapper.read.confidentialBalanceOf([me]),
       contractAddress: wrapper.address,

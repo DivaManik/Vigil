@@ -19,7 +19,9 @@ void describe('G1 counter (local mock)', async () => {
       await counter.write.increment([input.externalEuint32, input.inputProof]);
     }
     // Permits start at wall clock - 3 s but are checked against the latest block, which lags on slow disks.
-    await networkHelpers.time.increaseTo(Math.floor(Date.now() / 1000) + 1);
+    // Each block is at least 1 s after the one before, so the chain can already be ahead of the wall clock.
+    const now = Math.floor(Date.now() / 1000) + 1;
+    if (now > (await networkHelpers.time.latest())) await networkHelpers.time.increaseTo(now);
     const handle = await counter.read.getCount();
     const clear = await fhevm.helpers.decryptUint32({
       euint32: handle,
