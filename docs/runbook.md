@@ -338,16 +338,38 @@ logs away, and it sometimes refused a transaction because its queue was full.
 shut down; the task started the keeper again afterwards. It was stopped to move the keeper to a server, so
 `keeper-run.ts` wrote nothing. Log: [`keeper-run-laptop-2026-12-27.jsonl`](evidence/keeper-run-laptop-2026-12-27.jsonl).
 
-**Current run: on a small Linux server, started 2026-12-28 00:47 UTC, stops by itself on 2026-12-29 at
-01:01 UTC. No result yet.** Heartbeat 3 hours. **`FOLLOW_UPS` is 3, not the default 15**, because of the
-test-money budget; the setting stays for the whole run. 0.005 tBNB was added from the deploy wallet before the
-start ([transaction](https://testnet.bscscan.com/tx/0x80e0a67b9d8e5d2263bf912f140048fbc8d482df7f01714b465110f058d8e973)),
-so the run began with 0.0568 tBNB. The log's start entry records the setting and this reason. The website test
-uses the same vault contract, so the keeper ticks its vaults too. The market is closed unless a demo control
-opens it.
+**The 24 hour run, on a small Linux server: 2026-12-28 00:47 UTC to 2026-12-29 01:01 UTC.** 24.24 hours in one
+process, no restart, the longest gap between log entries 80 seconds. It stopped sending by itself at its set end
+time. Record: `keeperRun` in [`testnet-run.json`](evidence/testnet-run.json); log:
+[`keeper-run.jsonl`](evidence/keeper-run.jsonl). **`FOLLOW_UPS` was 3, not the default 15**, because of the
+test-money budget. Heartbeat 3 hours, a read every 60 seconds.
 
-When it has ended, copy `data/keeper-log.jsonl` from the server and run `node scripts/keeper-run.ts <file>`.
-If the log has a `balance-low` entry, the evidence must say when nothing was sent for lack of tBNB.
+| | |
+|---|---|
+| Ticks | 39 completed: 13 rounds of 3 vaults |
+| Transactions | 217, all successful (39 of each of the 5 tick steps, 13 ledger accruals, 9 lender accruals) |
+| Gas and cost | 388,614,496 gas, 0.038967 tBNB (sum over the receipts) |
+| Balance | 0.056759 tBNB at the start, 0.037792 at the end, with 0.02 added in between |
+| Low balance | never: no `balance-low` entry |
+
+Rounds, by the time of their first transaction (UTC): the first after the start at 00:47; heartbeats at 03:48,
+06:49, 09:50, 12:51, 17:40 and 00:01; the market open at 14:30 and 3 follow-ups at 14:33, 14:36 and 14:39; the
+pre-close window at 20:00; the close at 21:00. The pre-close window and the close got one round each and no
+follow-up, as the rule says for a daily close. The keeper saw no price change, so no tick was caused by a price.
+Whether a tick sold stock is encrypted, and the log cannot show it.
+
+**Top-ups.** The wallet got 0.005 tBNB from the deploy wallet before the start
+([transaction](https://testnet.bscscan.com/tx/0x80e0a67b9d8e5d2263bf912f140048fbc8d482df7f01714b465110f058d8e973))
+and 0.02 tBNB at 15:06 UTC during the run
+([transaction](https://testnet.bscscan.com/tx/0x819b6af39f458dc22a16635f6994774ffa8c374b0050630e311f2c67b109e4be)),
+when it was down to 0.0298. Nothing was restarted and no setting changed. Start plus 0.02 minus end equals the
+sum over the receipts to the wei.
+
+**Errors.** One poll, at 14:17:16 UTC: the event read and the reads for all 3 vaults failed with `fetch failed`
+(4 errors). Nothing was sent and no tick was due. The next poll had no errors, and all 3 vaults were ticked at
+14:30.
+
+The website test uses the same vault contract, so these vaults are test positions of this project.
 
 ## The keeper on a small Linux server
 

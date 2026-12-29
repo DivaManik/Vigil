@@ -8,10 +8,11 @@ none of it keeps watch. Elsewhere the keeper profits when you fail; at Vigil the
 
 > **Status, 2026-12-27.** Deployed to **BSC testnet (chain 97)**; see [the addresses](#deployed-on-bsc-testnet). One
 > scripted run of 45 transactions exercised the vault there, including four ticks of five transactions each and reading the values back.
-> Source code is **not yet verified** on any explorer, the keeper has no finished 24-hour run, and the
-> website is not hosted: it has been run on one laptop against the deployed contracts, in Edge, with Zama's relayer
-> and a stand-in for the wallet extension. All tokens, the T-bill ledger and the buyer are
-> mocks.
+> Source code is **not yet verified** on any explorer. The keeper ran on testnet for 24.24 hours, to 2026-12-29 01:01
+> UTC, without a restart: 39 ticks over three test vaults, with 3 follow-ups instead of the default 15
+> ([record](docs/runbook.md#the-continuous-24-hour-run)). The website is not hosted: it has been run on one laptop
+> against the deployed contracts, in Edge, with Zama's relayer and a stand-in for the wallet extension. All tokens,
+> the T-bill ledger and the buyer are mocks.
 
 | | |
 |---|---|
