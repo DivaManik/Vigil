@@ -455,7 +455,7 @@ The numbers are in `docs/vault-spec.md` sections 1.1, 3 and 4.4.
 **Changes spec:** 6.2, 6.4, 6.6, 6.7.
 
 
-**Amended 2026-12-26, to the ledger as built** (`ITBillLedger`, commits 31e3708 and 5259714):
+**Amended 2026-12-26, to the ledger as built** (`ITBillLedger`, commits d50bfcf and f979986):
 - `accrue()` raises the index and sends the vault the matching cUSDC in the same call. The vault pulls nothing. It calls `accrue()` first in `supply` and `withdrawSupply`.
 - All savings shares, pool cash included, stay at or below the ledger's `capShares`.
 - The vault opens its own token balances with a zero wrap.

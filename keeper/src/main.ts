@@ -9,8 +9,7 @@ import { loop } from './loop.ts';
 import { writeStatus } from './status.ts';
 import { viemChain } from './viem-chain.ts';
 
-const deploymentFile =
-  process.env.DEPLOYMENT_FILE || new URL('../../web/src/lib/chain/deployment.json', import.meta.url);
+const deploymentFile = process.env.DEPLOYMENT_FILE || new URL('../../deploy/deployment.json', import.meta.url);
 const config = readConfig(
   process.env,
   existsSync(deploymentFile) ? (JSON.parse(readFileSync(deploymentFile, 'utf8')) as Deployment) : undefined,

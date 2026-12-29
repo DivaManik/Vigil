@@ -67,7 +67,7 @@ export const PRICE_CASES = {
   'price moves every 5 minutes in market hours': 300,
 } as const;
 
-/** web/src/lib/guest: what one guest is sent, and the default grants a day. */
+/** The website's guest wallet: what one guest is sent, and the default grants a day. */
 const GAS_GRANT = 4_000_000_000_000_000n;
 const GUESTS_PER_DAY = 50;
 const DAYS = 20;

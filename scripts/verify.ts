@@ -18,8 +18,8 @@ process.chdir(path.resolve(import.meta.dirname, '..'));
 if (existsSync('.env')) process.loadEnvFile('.env');
 const apiKey = process.env.ETHERSCAN_API_KEY?.trim() ?? '';
 
-const DEPLOYMENT = 'web/src/lib/chain/deployment.json';
-const { vault, rpcUrl } = (await import('../web/src/lib/chain/deployment.json', { with: { type: 'json' } })).default;
+const DEPLOYMENT = 'deploy/deployment.json';
+const { vault, rpcUrl } = (await import('../deploy/deployment.json', { with: { type: 'json' } })).default;
 if (!vault) throw new Error('No deployment yet: run deploy/testnet.ts first.');
 const client = createPublicClient({ transport: http(rpcUrl) });
 const admin = await client.readContract({ address: vault as `0x${string}`, abi: adminOf, functionName: 'owner' });

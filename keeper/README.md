@@ -19,7 +19,7 @@ KEEPER_PRIVATE_KEY=0x... node src/main.ts
 | `RPC_URL` | JSON-RPC endpoint | from the deployment file |
 | `VAULT_ADDRESS` | the vault | from the deployment file |
 | `FROM_BLOCK` | block the vault was deployed in; events are read from here | from the deployment file |
-| `DEPLOYMENT_FILE` | the file `deploy/testnet.ts` writes | `web/src/lib/chain/deployment.json` |
+| `DEPLOYMENT_FILE` | the file `deploy/testnet.ts` writes | `deploy/deployment.json` |
 | `INTERVAL_SECONDS` | how often public data is read (no gas) | 60 |
 | `HEARTBEAT_SECONDS` | a vault with no public change is ticked this often | 21600 |
 | `FOLLOW_UPS` | ticks a cooldown apart after something that can start a sale | 15 |

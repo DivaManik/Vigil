@@ -10,7 +10,7 @@ import { createPublicClient, http, type Hex } from 'viem';
 import { artifact } from '../deploy/lib/artifacts.ts';
 import { targets } from './verify-core.ts';
 
-const DEPLOYMENT = 'web/src/lib/chain/deployment.json';
+const DEPLOYMENT = 'deploy/deployment.json';
 const { rpcUrl } = JSON.parse(readFileSync(DEPLOYMENT, 'utf8')) as { rpcUrl: string };
 const client = createPublicClient({ transport: http(rpcUrl) });
 

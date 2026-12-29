@@ -6,43 +6,27 @@ A confidential vault for tokenised stock on BNB Smart Chain, built on the Zama P
 borrow test dollars; collateral, debt, savings and your robot's settings stay encrypted. A keeper that can read
 none of it keeps watch. Elsewhere the keeper profits when you fail; at Vigil the keeper is paid to keep you safe.
 
+**The website is being finished and will be added to this repository later.** What is here now: the contracts, the
+keeper, the plaintext simulation, the deployment and evidence scripts, the tests and the documents.
+
 > **Status, 2026-12-27.** Deployed to **BSC testnet (chain 97)**; see [the addresses](#deployed-on-bsc-testnet). One
 > scripted run of 45 transactions exercised the vault there, including four ticks of five transactions each and reading the values back.
 > Source code is **not yet verified** on any explorer. The keeper ran on testnet for 24.24 hours, to 2026-12-29 01:01
 > UTC, without a restart: 39 ticks over three test vaults, with 3 follow-ups instead of the default 15
 > ([record](docs/runbook.md#the-continuous-24-hour-run)). The website is not hosted: it has been run on one laptop
-> against the deployed contracts, in Edge, with Zama's relayer and a stand-in for the wallet extension. All tokens,
+> against the deployed contracts, in Edge, with Zama's relayer and a stand-in for the wallet extension; its code is not
+> in this repository yet. All tokens,
 > the T-bill ledger and the buyer are mocks.
 
 | | |
 |---|---|
 | Contracts on BSC testnet | [Addresses](#deployed-on-bsc-testnet), deployed |
-| Live website | *Waits for publication: not hosted yet* |
+| Website | *Being finished; will be added later. Not hosted yet* |
 | Video (3 minutes) | *Waits for publication: not recorded yet* |
 | X post or thread | *Waits for publication* |
-| Repository and CI badge | *Waits for publication on GitHub* (workflow: `.github/workflows/ci.yml`) |
+| CI workflow | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
 | Source verification | *Waits for publication: prepared (`node scripts/verify.ts`), not run* |
-| Tests | 653 passing at commit `084cf3b`, on the local mock ([detail](#run-it-locally)) |
-
-## Try it without a wallet
-
-These steps are for the hosted website, whose link *waits for publication*: no extension, no faucet, no sign-up.
-The expected results were seen in the website's in-memory preview, before deployment; prices are relative to $400.
-A build of the website now talks to the deployed contracts, and these exact steps have **not** been followed that way. The same actions, with other amounts, were run
-on testnet with `web/scripts/testnet-checklist.mjs`.
-
-| Step | Do | Expected |
-|---|---|---|
-| 1 | Press **Try as guest** | A guest wallet appears under the menu |
-| 2 | **Test the robot** → **Open the market** | The market shows as open, marked "set for testing". The override ends after 1 hour |
-| 3 | **Borrow** → **Get 10 test shares**, **Make private** 10, **Open my vault**, **Put in** 10 | A vault exists; its values are hidden |
-| 4 | **Borrow** 5000 | "Nothing moved (refused privately)": over the limit, and no error gives the limit away |
-| 5 | **Borrow** 1600, then **Show my numbers** | 10 shares locked, you owe $1,600, loan status Safe |
-| 6 | **Let a stranger try to read my loan** | Refused. In the preview this is simulated; on chain Zama's access list decides |
-| 7 | **Test the robot** → **+25%** → **Check my loan now**, then **History** → **Show what it did** | "Price rose — the robot saved part of the gain." About 0.6 share became about $298 of savings |
-| 8 | **Test the robot** → **−30%** → **Check my loan now**, then **History** → **Show what it did** | "Price fell — the robot paid part of your loan from your safety savings." Debt about $1,300, savings $0, no shares sold, no penalty |
-| 9 | **Lend** → **Get 1,000 test dollars**, **Put in the pool** 400, **Show my numbers** | $400 in the pool and your lender rate, 3.25% a year |
-| 10 | **Test the robot** → **Back to normal** | Real price and session again |
+| Tests | Contracts, simulation and keeper, on the local mock ([detail](#run-it-locally)) |
 
 ## The five judging criteria
 
@@ -53,11 +37,11 @@ on 2026-12-26; no weights are given for this track):
 
 | Criterion, quoted | Where to see it | Not there yet |
 |---|---|---|
-| "Use case: Does confidentiality unlock something that wasn't possible before?" | A loan whose liquidation point nobody can hunt, and a keeper that protects a position it cannot read. [Comparison](#how-vigil-differs), `/simulate` | |
-| "Confidentiality design: What stays encrypted, and who can decrypt it?" | [Privacy table](#privacy), `/privacy`, [`docs/privacy.md`](docs/privacy.md), [`docs/threat-model.md`](docs/threat-model.md) | Not yet looked at on a block explorer |
+| "Use case: Does confidentiality unlock something that wasn't possible before?" | A loan whose liquidation point nobody can hunt, and a keeper that protects a position it cannot read. [Comparison](#how-vigil-differs), [simulation](sim/README.md) | |
+| "Confidentiality design: What stays encrypted, and who can decrypt it?" | [Privacy table](#privacy), [`docs/privacy.md`](docs/privacy.md), [`docs/threat-model.md`](docs/threat-model.md) | Not yet looked at on a block explorer |
 | "Functionality: Does it work end-to-end on BNB Smart Chain testnet?" | Deployed on chain 97; [`docs/evidence/testnet-run.json`](docs/evidence/testnet-run.json) has a transaction link per step and the decrypted results. Checks before deployment in [`docs/gates.md`](docs/gates.md) | The website and the keeper have not run against it; source not verified; FHE cost used is not reported by the chain |
-| "UX: Does it make working with encrypted state feel simple?" | The steps above: hidden values with one **Show my numbers**, one signature for many values, a guest wallet, plain sentences for refusals | Zama's relayer worked from a browser on testnet (encryption, user decryption, a refused stranger), with some 503 answers along the way; no real wallet extension tried |
-| "Mainnet readiness: Is the code clean, well-tested, and documented?" | `test/`, `sim/`, `keeper/test/`, `web/test/`, CI workflow, [`docs/slither.md`](docs/slither.md), [`docs/mainnet-plan.md`](docs/mainnet-plan.md), [`docs/runbook.md`](docs/runbook.md), read-only runs against BSC mainnet with the US market [closed](docs/evidence/mainnet-dryrun.json) and [during market hours](docs/evidence/mainnet-dryrun-open-market.json) (the second without the NYSE session check) | No audit: the [security review](docs/security-review.md) is internal. No coverage figure is quoted |
+| "UX: Does it make working with encrypted state feel simple?" | The website, which will be added later | Zama's relayer worked from a browser on testnet (encryption, user decryption, a refused stranger), with some 503 answers along the way; no real wallet extension tried |
+| "Mainnet readiness: Is the code clean, well-tested, and documented?" | `test/`, `sim/`, `keeper/test/`, CI workflow, [`docs/slither.md`](docs/slither.md), [`docs/mainnet-plan.md`](docs/mainnet-plan.md), [`docs/runbook.md`](docs/runbook.md), read-only runs against BSC mainnet with the US market [closed](docs/evidence/mainnet-dryrun.json) and [during market hours](docs/evidence/mainnet-dryrun-open-market.json) (the second without the NYSE session check) | No audit: the [security review](docs/security-review.md) is internal. No coverage figure is quoted |
 
 ## Deployed on BSC testnet
 
@@ -134,14 +118,12 @@ Vigil's column describes its design.
 
 | Part | What it is here |
 |---|---|
-| Preview adapter | Used only when the deployment file names no vault: everything stays in the browser tab. The committed file names the testnet vault |
 | Share buyer (`DemoMarketMaker`) | A mock that buys at the oracle price minus 0.5% |
 | Savings (`TBillLedger`) | A mock standing in for short-term US government bonds, 3.5% a year |
 | Demo switches | Public buttons that move the price or force the market session for 1 hour. A deployment with `demoMode = false` has none |
 | Test money | Venus's test TSLAB and a USDC mock. No value |
 | Testnet price | Venus's testnet oracle returns a fixed $400, so staleness cannot be detected there |
 | Encryption in local tests | The fhevm cleartext mock: no real FHE |
-| Website chain tests | The real vault and libraries; the stock token, cUSDC wrapper and price oracle are test doubles (`web/chain/contracts/TestDoubles.sol`); encryption is the local mock |
 
 This is a hackathon prototype, not a licensed financial product.
 
@@ -166,31 +148,24 @@ Price data: the DoltHub database `post-no-preference/stocks`, CC BY-SA 4.0 ([`si
 
 ## Run it locally
 
-The website alone (Node 22.18 or later):
+Node 22.24.0, see `.nvmrc`; we use Linux under WSL2:
 
 ```sh
-cd web && npm ci && npm run build && npm start   # http://localhost:3000
+npm ci
+npm test        # contracts, simulation, keeper
 ```
 
-Everything (Node 22.24.0, see `.nvmrc`; we use Linux under WSL2):
+At commit `8c091ec` each part was run separately, not as one command: contracts and offline deployment tests 334
+passing (1 skipped, 2 todo), simulation 141, keeper 68 and 13 on a local chain (under Linux), none failing, all on the
+local mock or in plaintext.
 
-```sh
-npm run setup   # root and web packages
-npm test        # contracts, simulation, keeper, website
-```
-
-At commit `084cf3b` each part of `npm test` was run separately, not as one command: contracts and offline
-deployment tests 334 passing (1 skipped, 2 todo), simulation 141, keeper 68 and 13 on a local chain (under Linux),
-website 97 (under Windows). That is 653 passing and none failing, all on the local mock or in plaintext.
-
-Other commands: `npm run lint`, `npm run coverage`, `npm run slither`, `npm run secrets`. The website's local
-chain and browser tests are described in [`web/README.md`](web/README.md), the keeper in
+Other commands: `npm run lint`, `npm run coverage`, `npm run slither`, `npm run secrets`. The keeper is described in
 [`keeper/README.md`](keeper/README.md). Nothing above sends a transaction to a public network.
 
 ## Architecture in short
 
 ```
-browser (web/)  --encrypted input, user decryption-->  Zama relayer
+website (later) --encrypted input, user decryption-->  Zama relayer
       |                                                     |
       v                                                     v
   VigilVault  <---- five tick steps ----  keeper/ (reads public data only)

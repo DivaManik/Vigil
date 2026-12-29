@@ -218,14 +218,14 @@ The section 16 fallback (accrue, guard, lock) is not enough either.
 ### With the D33 arithmetic, as it stands now
 
 `TickD33.sol`, `G4-hcu-d33.test.ts`: the corrected bounds and rounding of `vault-spec.md`
-1.1 and 4.4 (as of commit `70ba865`), and the real `DemoMarketMaker.sell`. Heaviest case
+1.1 and 4.4 (as of commit `1bb408f`), and the real `DemoMarketMaker.sell`. Heaviest case
 measured (sale after savings, strict target), worst case that the ledger index has
 moved, so `yieldOwed` is updated in every transaction. Measured again on 2026-12-27 with
-the buyer's quote as multiply and shift (commit `69e4b99`).
+the buyer's quote as multiply and shift (commit `637dc5e`).
 
 **Three transactions (D33): fit, not used.** `tickSettle` is total 17,658,346 (11.7%
 margin) and depth 4,495,000 (10.1%), and `tickPlans` has 10.8% of the total left. Before
-`69e4b99` `tickSettle` was over the depth limit.
+`637dc5e` `tickSettle` was over the depth limit.
 
 **Splits that fit**, with the sale and the vault's stock and debt update in one
 transaction, as spec 4.4 requires:
@@ -252,7 +252,7 @@ add up to about 18.2M total, sale and finish to about 19.5M. So the tick stays a
 
 ### What the prototype did not measure
 
-These are in the final `vault-spec.md` (commit `7c715c4`) or the pushed ledger
+These are in the final `vault-spec.md` (commit `6131de6`) or the pushed ledger
 interface and are **not** in any number above. They are part of the real vault's numbers.
 
 - The second lender rate (paused yield, D34) and the `accruing()` read.

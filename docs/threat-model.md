@@ -7,7 +7,7 @@ mock, which keeps values in cleartext and measures no real encryption service.
 
 An **internal review, not an audit**, by a team member who did not write the vault, is
 in [`security-review.md`](security-review.md), with proofs in `test/review/`. Its five
-findings: F-1, F-2 and F-5 were fixed in `2b319bc`; F-3 (the rate tier) is accepted and
+findings: F-1, F-2 and F-5 were fixed in `cca004d`; F-3 (the rate tier) is accepted and
 disclosed (D36); F-4 (a rounding shortfall) is accepted.
 
 Status words:

@@ -86,7 +86,7 @@ To deploy again:
    node deploy/testnet.ts
    ```
 4. It ends with "N/N settings read back as expected". Only then does it write
-   `web/src/lib/chain/deployment.json` (vault, block, addresses, public RPC), which the
+   `deploy/deployment.json` (vault, block, addresses, public RPC), which the
    website and the keeper read. Commit that file.
 
 **If it stops halfway, run it again.** Each transaction is signed and written to
@@ -379,7 +379,7 @@ or newer, and these files under `~/vigil/`:
 
 | Path | Contents |
 |---|---|
-| `app/` | `git archive` of `keeper/src`, `keeper/package.json`, `scripts/keeper-timed.mjs`, `scripts/run-window.mjs` and `web/src/lib/chain/deployment.json`, plus `node_modules` for `viem`, installed elsewhere from the lockfile |
+| `app/` | `git archive` of `keeper/src`, `keeper/package.json`, `scripts/keeper-timed.mjs`, `scripts/run-window.mjs` and `deploy/deployment.json`, plus `node_modules` for `viem`, installed elsewhere from the lockfile |
 | `keeper.env` (mode 600) | `KEEPER_PRIVATE_KEY`, `RUN_UNTIL`, `HEARTBEAT_SECONDS`, `FOLLOW_UPS`, `KNOWN_VAULTS`, `RUN_NOTE`, `LOG_FILE`, `STATUS_FILE`, `STATE_FILE` |
 | `data/` | the log, the status file and the saved list of vaults |
 

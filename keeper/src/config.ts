@@ -23,7 +23,7 @@ export interface Config {
   knownVaults: Address[];
 }
 
-/** What deploy/testnet.ts writes (web/src/lib/chain/deployment.json). */
+/** What deploy/testnet.ts writes (deploy/deployment.json). */
 export interface Deployment {
   chainId: number;
   rpcUrl: string;

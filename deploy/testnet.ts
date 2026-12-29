@@ -18,7 +18,7 @@ console.log(`money token: the official cUSDCMock ${EXTERNAL.cusdc}`);
 const result = await deployVigil({
   ...cli.context,
   journal: 'deploy/state/testnet.json',
-  out: 'web/src/lib/chain/deployment.json',
+  out: 'deploy/deployment.json',
   log: (line) => console.log(line),
 });
 
