@@ -37,3 +37,18 @@ describe('the saved list of vaults and lenders', () => {
     assert.equal(state.scannedTo, 4n);
   });
 });
+
+describe('what else is kept', () => {
+  it('the empty vaults and the spending of the day', () => {
+    const at = file();
+    const before = newState(5n);
+    before.positions.add(A);
+    before.empty.add(A);
+    before.spent = { day: 20_000, wei: 123n };
+    saveState(at, VAULT, before);
+    const after = newState(5n);
+    loadState(at, VAULT, after);
+    assert.deepEqual([...after.empty], [A]);
+    assert.deepEqual(after.spent, { day: 20_000, wei: 123n });
+  });
+});

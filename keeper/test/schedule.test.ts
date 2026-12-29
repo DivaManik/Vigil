@@ -152,3 +152,20 @@ describe('follow-ups after a capped sale, which leaves no public trace', () => {
     }
   });
 });
+
+describe('follow-ups before a long close', () => {
+  const few: Schedule = { ...rule, followUps: 3, longCloseFollowUps: 14 };
+
+  it('are more when the strict target starts, so that capped sales can finish before the break', () => {
+    const watch = completed(settled(), with_({ strict: true }), 'session', 60, few);
+    assert.equal(watch.left, 14);
+  });
+
+  it('are the ordinary number at any other time, and without the setting', () => {
+    assert.equal(completed(settled(), with_({ cents: 39_000n }), 'price', 60, few).left, 3);
+    assert.equal(
+      completed(settled(), with_({ strict: true }), 'session', 60, { ...few, longCloseFollowUps: undefined }).left,
+      3,
+    );
+  });
+});

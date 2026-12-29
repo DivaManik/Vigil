@@ -14,7 +14,7 @@ export class FakeVault implements Chain {
   broken: string | null = null;
   /** Runs before each call, as another keeper's transaction landing first would. */
   before: ((call: string) => void) | null = null;
-  logs: { block: bigint; kind: 'position' | 'lender' | 'action' | 'choices'; who: Address }[] = [];
+  logs: { block: bigint; kind: 'position' | 'lender' | 'action' | 'choices' | 'deposit'; who: Address }[] = [];
   /** The chain's clock, in seconds. */
   now = 1_000_000;
   market: Signals = {
@@ -56,12 +56,13 @@ export class FakeVault implements Chain {
       positions: hit.filter((l) => l.kind === 'position').map((l) => l.who),
       lenders: hit.filter((l) => l.kind === 'lender').map((l) => l.who),
       actions: hit
-        .filter((l) => l.kind === 'action' || l.kind === 'choices')
+        .filter((l) => l.kind === 'action' || l.kind === 'choices' || l.kind === 'deposit')
         .map((l) => ({
           id: `${l.block}:${l.who}:${l.kind}`,
           block: l.block,
           user: l.who,
           choices: l.kind === 'choices',
+          deposit: l.kind === 'deposit',
         })),
     };
   }

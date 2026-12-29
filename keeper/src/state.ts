@@ -10,6 +10,9 @@ interface Saved {
   scannedTo: string;
   positions: Address[];
   lenders: Address[];
+  /** Missing in files written by earlier versions. */
+  empty?: Address[];
+  spent?: { day: number; wei: string };
 }
 
 export function loadState(file: string, vault: Address, state: State): void {
@@ -18,6 +21,8 @@ export function loadState(file: string, vault: Address, state: State): void {
   if (saved.vault.toLowerCase() !== vault.toLowerCase()) return;
   for (const who of saved.positions) state.positions.add(who);
   for (const who of saved.lenders) state.lenders.add(who);
+  for (const who of saved.empty ?? []) state.empty.add(who);
+  if (saved.spent) state.spent = { day: saved.spent.day, wei: BigInt(saved.spent.wei) };
   const scannedTo = BigInt(saved.scannedTo);
   if (scannedTo > state.scannedTo) state.scannedTo = scannedTo;
 }
@@ -28,6 +33,8 @@ export function saveState(file: string, vault: Address, state: State): void {
     scannedTo: String(state.scannedTo),
     positions: [...state.positions],
     lenders: [...state.lenders],
+    empty: [...state.empty],
+    spent: { day: state.spent.day, wei: String(state.spent.wei) },
   };
   writeStatus(file, saved);
 }

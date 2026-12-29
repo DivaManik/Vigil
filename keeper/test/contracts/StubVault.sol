@@ -43,6 +43,7 @@ contract StubVault {
     event VaultOpened(address indexed user);
     event Supplied(address indexed lender);
     event Repaid(address indexed user);
+    event Deposited(address indexed user);
 
     error TickOutOfOrder(uint8 phase);
     error PlanExpired();
@@ -54,6 +55,7 @@ contract StubVault {
 
     function open(address user) external {
         emit VaultOpened(user);
+        emit Deposited(user);
     }
 
     function repay(address user) external {

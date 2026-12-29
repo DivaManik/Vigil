@@ -7,7 +7,8 @@
 // next one needs the cooldown (D13), so after anything that can create a need to sell, the vault is ticked
 // again a cooldown later, `followUps` times. Fifteen covers the most capped sales a position can need: 14, from
 // health 1.05 (below it the sale is uncapped) up to the highest guard, Very careful before a long close (2.1),
-// after which the vault no longer sells.
+// after which the vault no longer sells. A smaller `followUps` leaves the rest to later ticks; `longCloseFollowUps`
+// keeps the full run before a long close, when there is no later.
 
 /** Public values of the price source and the calendar. */
 export interface Signals {
@@ -26,6 +27,8 @@ export interface Schedule {
   /** The vault's sale cooldown: 1800, or 120 in demo mode. */
   cooldown: number;
   followUps: number;
+  /** More follow-ups while the strict target applies (before and through a long close). */
+  longCloseFollowUps?: number;
 }
 
 /** What the keeper remembers about a vault. */
@@ -105,7 +108,7 @@ export function completed(
   const followedUp = !!watch && watch.at.length > 0 && now >= watch.at[0]!;
   const risk = reason === 'new' || reason === 'choices' || (!!watch && needsSelling(watch.signals, signals));
   if (risk) {
-    left = rule.followUps;
+    left = signals.strict ? Math.max(rule.followUps, rule.longCloseFollowUps ?? 0) : rule.followUps;
     countedAt = now;
   } else if (followedUp && now - countedAt >= rule.cooldown) {
     left -= 1;

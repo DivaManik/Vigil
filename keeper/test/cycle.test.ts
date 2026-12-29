@@ -11,7 +11,10 @@ const options = { logRange: 5_000n, lendersPerCycle: 2, heartbeat: 21_600, follo
 function vaultWith(positions: number, lenders: number) {
   const vault = new FakeVault();
   vault.headBlock = 100_000n;
-  for (let i = 1; i <= positions; i++) vault.logs.push({ block: BigInt(i) * 7_000n, kind: 'position', who: who(i) });
+  for (let i = 1; i <= positions; i++) {
+    for (const kind of ['position', 'deposit'] as const)
+      vault.logs.push({ block: BigInt(i) * 7_000n, kind, who: who(i) });
+  }
   for (let i = 1; i <= lenders; i++) vault.logs.push({ block: BigInt(i) * 9_000n, kind: 'lender', who: who(100 + i) });
   return vault;
 }
@@ -211,6 +214,7 @@ describe('event-driven ticks', () => {
     const { vault, cycle } = await watched();
     vault.headBlock += 1n;
     vault.logs.push({ block: vault.headBlock, kind: 'position', who: who(2) });
+    vault.logs.push({ block: vault.headBlock, kind: 'deposit', who: who(2) });
     assert.deepEqual((await cycle()).reasons, ['opened']);
   });
 
@@ -230,5 +234,69 @@ describe('event-driven ticks', () => {
     await cycle();
     assert.deepEqual((await cycle(1_000)).reasons, []);
     assert.deepEqual((await cycle(1_200)).reasons, ['follow-up']);
+  });
+});
+
+describe('a vault nothing was ever put in', () => {
+  const opened = () => {
+    const vault = vaultWith(0, 0);
+    vault.logs.push({ block: 10n, kind: 'position', who: who(1) });
+    return vault;
+  };
+
+  it('is not ticked, however the price moves, until its first deposit', async () => {
+    const vault = opened();
+    const state = newState(0n);
+    assert.deepEqual((await runCycle(vault, state, options, go)).reasons, []);
+    vault.market.cents -= 100n;
+    assert.deepEqual((await runCycle(vault, state, options, go)).reasons, []);
+    assert.deepEqual(vault.calls, []);
+    vault.headBlock += 1n;
+    vault.logs.push({ block: vault.headBlock, kind: 'deposit', who: who(1) });
+    assert.equal((await runCycle(vault, state, options, go)).completed, 1);
+    // The overlap reads the opening again: the vault stays funded.
+    vault.market.cents -= 100n;
+    assert.equal((await runCycle(vault, state, options, go)).completed, 1);
+  });
+
+  it('is ticked when its events may have a gap: a deposit could be in it', async () => {
+    const vault = opened();
+    const state = newState(0n);
+    await runCycle(vault, state, options, go);
+    vault.headBlock += 50_000n;
+    vault.prunedBefore = state.scannedTo + 100n;
+    assert.equal((await runCycle(vault, state, options, go)).completed, 1);
+  });
+});
+
+describe('the daily cap', () => {
+  it('stops new ticks and lender bookings, and says so', async () => {
+    const vault = vaultWith(3, 2);
+    const state = newState(0n);
+    const asked: boolean[] = [];
+    const maySpend = (urgent: boolean) => {
+      asked.push(urgent);
+      return vault.runs < 1n;
+    };
+    const result = await runCycle(vault, state, { ...options, maySpend }, go);
+    assert.equal(vault.runs, 1n);
+    assert.equal(result.capReached, true);
+    assert.equal(result.lowBalance, false);
+    assert.deepEqual(result.errors, []);
+    assert.ok(!vault.calls.some((c) => c.startsWith('accrueLender')));
+    assert.ok(asked.every((urgent) => !urgent));
+  });
+
+  it('marks a tick before a long close as urgent, only while a sale is possible', async () => {
+    const asked: boolean[] = [];
+    const maySpend = (urgent: boolean) => !asked.push(urgent) || true;
+    const vault = vaultWith(1, 0);
+    vault.market.strict = true;
+    await runCycle(vault, newState(0n), { ...options, maySpend }, go);
+    assert.deepEqual(asked, [true]);
+    asked.length = 0;
+    vault.market.open = false;
+    await runCycle(vault, newState(0n), { ...options, maySpend }, go);
+    assert.deepEqual(asked, [false]);
   });
 });

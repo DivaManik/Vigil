@@ -110,6 +110,7 @@ export function viemChain(
             block: log.blockNumber,
             user: log.args.user,
             choices: log.eventName === 'ChoicesUpdated',
+            deposit: log.eventName === 'Deposited',
           });
         }
       }

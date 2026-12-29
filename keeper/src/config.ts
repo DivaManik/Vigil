@@ -1,5 +1,6 @@
 // Settings come from the environment; vault, block and RPC may come from the deployment file instead.
 // The key only ever comes from the environment, and is never written or repeated anywhere.
+import { parseEther } from 'viem';
 import type { Address } from './chain.ts';
 
 export interface Config {
@@ -13,6 +14,11 @@ export interface Config {
   /** Seconds. */
   heartbeat: number;
   followUps: number;
+  longCloseFollowUps: number;
+  /** Most the keeper spends on gas in one UTC day, in wei. */
+  dailyCap: bigint;
+  /** Below this balance, in wei, the status file says the keeper is low on gas. */
+  lowBalance: bigint;
   logFile: string;
   logRange: bigint;
   lendersPerCycle: number;
@@ -51,6 +57,13 @@ export function readConfig(env: Record<string, string | undefined>, deployment?:
     if (!Number.isSafeInteger(value) || value <= 0) throw new Error(`${name} must be a positive whole number.`);
     return value;
   };
+  const coin = (name: string, fallback: string) => {
+    const value = env[name]?.trim() || fallback;
+    if (!/^\d+(\.\d{1,18})?$/.test(value) || parseEther(value) === 0n)
+      throw new Error(`${name} must be an amount above 0.`);
+    return parseEther(value);
+  };
+  const followUps = whole('FOLLOW_UPS', 15);
   const knownVaults = (env.KNOWN_VAULTS ?? '')
     .split(',')
     .map((v) => v.trim())
@@ -65,7 +78,10 @@ export function readConfig(env: Record<string, string | undefined>, deployment?:
     fromBlock: BigInt(need('FROM_BLOCK', /^\d+$/)),
     intervalMs: whole('INTERVAL_SECONDS', 60) * 1000,
     heartbeat: whole('HEARTBEAT_SECONDS', 21_600),
-    followUps: whole('FOLLOW_UPS', 15),
+    followUps,
+    longCloseFollowUps: whole('FOLLOW_UPS_LONG_CLOSE', followUps),
+    dailyCap: coin('DAILY_CAP_TBNB', '0.06'),
+    lowBalance: coin('LOW_BALANCE_TBNB', '0.01'),
     logFile: env.LOG_FILE || 'keeper-log.jsonl',
     logRange: BigInt(whole('LOG_RANGE', 5000)),
     lendersPerCycle: whole('LENDERS_PER_CYCLE', 5),

@@ -1,7 +1,8 @@
 // Runs the keeper until SIGINT or SIGTERM. Configuration: see README.md.
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
-import { createPublicClient, createWalletClient, defineChain, http } from 'viem';
+import { createPublicClient, createWalletClient, defineChain, formatEther, http } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
+import { addSpend, maySpend } from './budget.ts';
 import { type Deployment, readConfig } from './config.ts';
 import { newState, runCycle, safeMessage } from './cycle.ts';
 import { loadState, saveState } from './state.ts';
@@ -37,8 +38,16 @@ function record(entry: Record<string, unknown>) {
   }
 }
 const balance = () => client.getBalance({ address: account.address }).catch(() => null);
-const chain = viemChain(client, wallet, config.vault, (sent) => record({ type: 'sent', ...sent }));
 const state = newState(config.fromBlock);
+const seconds = () => Math.floor(Date.now() / 1000);
+const chain = viemChain(client, wallet, config.vault, (sent) => {
+  record({ type: 'sent', ...sent });
+  state.spent = addSpend(state.spent, sent.gasUsed * sent.gasPrice, seconds());
+});
+const options = {
+  ...config,
+  maySpend: (urgent: boolean) => maySpend(state.spent, config.dailyCap, urgent, seconds()),
+};
 loadState(config.stateFile, config.vault, state);
 for (const who of config.knownVaults) state.positions.add(who);
 let toldHistory: bigint | null = null;
@@ -61,6 +70,13 @@ const status = {
   startedAt: new Date().toISOString(),
   lastRunAt: null as string | null,
   lastRunFinishedAt: null as string | null,
+  balanceTbnb: null as string | null,
+  /** The wallet is below LOW_BALANCE_TBNB or cannot pay for a tick: top it up. */
+  lowGas: false,
+  spentTodayTbnb: '0',
+  dailyCapTbnb: formatEther(config.dailyCap),
+  /** Something was due and the daily cap held it back. */
+  capReached: false,
   positions: 0,
   lenders: 0,
   completed: 0,
@@ -80,7 +96,8 @@ function report() {
 }
 
 console.log(
-  `keeper ${account.address} on chain ${id}: reads every ${config.intervalMs / 1000} s, heartbeat ${config.heartbeat} s`,
+  `keeper ${account.address} on chain ${id}: reads every ${config.intervalMs / 1000} s, heartbeat ${config.heartbeat} s, ` +
+    `daily cap ${formatEther(config.dailyCap)}`,
 );
 report();
 record({
@@ -93,18 +110,21 @@ record({
   pollSeconds: config.intervalMs / 1000,
   heartbeatSeconds: config.heartbeat,
   followUps: config.followUps,
+  longCloseFollowUps: config.longCloseFollowUps,
+  dailyCapTbnb: formatEther(config.dailyCap),
   // Anything the reader of this run has to know, such as a setting that is not the default.
   note: process.env.RUN_NOTE || undefined,
   balance: await balance(),
 });
 let first = true;
 let low = false;
+let capped = false;
 await loop(
   async () => {
     status.lastRunAt = new Date().toISOString();
     report();
     try {
-      const result = await runCycle(chain, state, config, stopped);
+      const result = await runCycle(chain, state, options, stopped);
       if (state.historyFrom !== null && state.historyFrom !== toldHistory) {
         toldHistory = state.historyFrom;
         console.warn(`the node has no logs before block ${toldHistory}: older vaults must be in KNOWN_VAULTS`);
@@ -125,7 +145,19 @@ await loop(
         );
         record({ type: low ? 'balance-low' : 'balance-ok', balance: await balance() });
       }
-      record({ type: 'poll', reasons: result.reasons, errors: result.errors.length, balance: await balance() });
+      // As with the wallet: a read with nothing due says nothing about the cap.
+      const nowCapped = result.capReached || (capped && result.reasons.length === 0 && !options.maySpend(false));
+      if (nowCapped !== capped) {
+        capped = nowCapped;
+        console.warn(capped ? 'the daily spending cap is reached' : 'below the daily spending cap again');
+        record({ type: capped ? 'cap-reached' : 'cap-cleared', spentToday: state.spent.wei });
+      }
+      const held = await balance();
+      status.balanceTbnb = held === null ? status.balanceTbnb : formatEther(held);
+      status.lowGas = low || (held !== null && held < config.lowBalance);
+      status.capReached = capped;
+      status.spentTodayTbnb = formatEther(addSpend(state.spent, 0n, seconds()).wei);
+      record({ type: 'poll', reasons: result.reasons, errors: result.errors.length, balance: held });
       if (first || result.reasons.length > 0) {
         first = false;
         const why = result.reasons.length > 0 ? ` (${[...new Set(result.reasons)].join(', ')})` : '';

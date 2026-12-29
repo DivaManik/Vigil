@@ -21,6 +21,8 @@ export interface Action {
   user: Address;
   /** The owner changed their choices. */
   choices: boolean;
+  /** Stock was put in (by how much is secret, and may be nothing). */
+  deposit: boolean;
 }
 
 /** A call that returns was mined and succeeded; anything else throws. */

@@ -1,5 +1,6 @@
 // One pass: find new vaults, lenders and owner actions, tick the vaults that are due (schedule.ts), and once
 // a heartbeat book some lenders. The ledger index is moved only before there is something else to do.
+import type { Spent } from './budget.ts';
 import type { Address, Chain } from './chain.ts';
 import { completed, due, type Acted, type Reason, type Schedule, type Watch } from './schedule.ts';
 import { tickPosition } from './tick.ts';
@@ -12,6 +13,10 @@ export interface State {
   /** Last block whose events are known. */
   scannedTo: bigint;
   positions: Set<Address>;
+  /** Vaults opened with no deposit since: no stock, so no savings either, and nothing to guard. */
+  empty: Set<Address>;
+  /** What the keeper's transactions cost today. */
+  spent: Spent;
   lenders: Set<Address>;
   /** Which lender is booked next. */
   cursor: number;
@@ -35,6 +40,9 @@ export interface CycleOptions {
   /** Seconds without a public change after which a vault is ticked anyway. */
   heartbeat: number;
   followUps: number;
+  longCloseFollowUps?: number;
+  /** False once the daily cap is reached; `urgent` work may use the reserve. */
+  maySpend?: (urgent: boolean) => boolean;
 }
 
 export interface CycleResult {
@@ -45,6 +53,8 @@ export interface CycleResult {
   errors: string[];
   /** Something was due that the wallet could not pay for, so it was not sent. */
   lowBalance: boolean;
+  /** Something was due that the daily cap did not allow. */
+  capReached: boolean;
 }
 
 export function newState(fromBlock: bigint): State {
@@ -52,6 +62,8 @@ export function newState(fromBlock: bigint): State {
     fromBlock,
     scannedTo: fromBlock - 1n,
     positions: new Set(),
+    empty: new Set(),
+    spent: { day: 0, wei: 0n },
     lenders: new Set(),
     cursor: 0,
     watches: new Map(),
@@ -119,11 +131,15 @@ async function discover(chain: Chain, state: State, logRange: bigint, stopped: (
     try {
       const found = await users(chain, from, to);
       for (const who of found.positions) {
-        if (state.started && !state.positions.has(who)) state.opened.add(who);
+        if (!state.positions.has(who)) {
+          state.empty.add(who);
+          if (state.started) state.opened.add(who);
+        }
         state.positions.add(who);
       }
       for (const who of found.lenders) state.lenders.add(who);
       for (const action of found.actions) {
+        if (action.deposit) state.empty.delete(action.user);
         if (state.seen.has(action.id)) continue;
         state.seen.set(action.id, action.block);
         if (action.choices || !state.acted.has(action.user)) {
@@ -135,6 +151,8 @@ async function discover(chain: Chain, state: State, logRange: bigint, stopped: (
         // Those events are gone from this node: vaults opened then come from the saved list or KNOWN_VAULTS.
         const inside = (await oldestKept(chain, from, head)) + PRUNED_MARGIN;
         from = state.historyFrom = inside < head ? inside : head;
+        // A deposit may be among the lost events.
+        state.empty.clear();
         continue;
       }
       if (to === from) throw error;
@@ -156,9 +174,20 @@ export async function runCycle(
   options: CycleOptions,
   stopped: () => boolean,
 ): Promise<CycleResult> {
-  const result: CycleResult = { reasons: [], completed: 0, skipped: 0, errors: [], lowBalance: false };
+  const result: CycleResult = {
+    reasons: [],
+    completed: 0,
+    skipped: 0,
+    errors: [],
+    lowBalance: false,
+    capReached: false,
+  };
   /** A transaction the wallet cannot pay would only be refused, again and again. */
-  const canPay = async () => {
+  const canPay = async (urgent = false) => {
+    if (options.maySpend && !options.maySpend(urgent)) {
+      result.capReached = true;
+      return false;
+    }
     if (await chain.canPay()) return true;
     result.lowBalance = true;
     return false;
@@ -181,13 +210,15 @@ export async function runCycle(
     accrued = true;
   };
   for (const user of state.positions) {
+    if (state.empty.has(user)) continue;
     await attempt(`tick ${user}`, async () => {
       const rule: Schedule = { ...options, cooldown: await chain.cooldown() };
       const { now, ...signals } = await chain.signals();
       const watch = state.watches.get(user);
       const { phase } = await chain.position(user);
       const reason = due(watch, signals, phase, state.acted.get(user) ?? null, now, rule, state.opened.has(user));
-      if (!reason || !(await canPay())) return;
+      // A sale is possible now and the market is about to be closed for long.
+      if (!reason || !(await canPay(signals.strict && signals.open))) return;
       result.reasons.push(reason);
       await attempt('ledger', accrueFirst);
       const outcome = await tickPosition(chain, user, stopped);

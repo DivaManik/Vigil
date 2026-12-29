@@ -295,6 +295,51 @@ never committed.
 keeper fund (0.02 cUSDC a run). Whether that fee covers the gas is not calibrated; see
 [mainnet-plan.md](mainnet-plan.md) section 6.
 
+## Keeper budget for the judging period
+
+One check is one vault's tick, about **0.001 tBNB** (0.038967 tBNB for 39 ticks in the 24 hour run). That run's 13
+checks a day per vault were: 1 at the start, 6 heartbeats (3 hours), the market open and its 3 follow-ups, the
+pre-close window and the close.
+
+Checks per vault a day, from the keeper's own schedule over a simulated week with an unchanged price, and the
+average tBNB a day. "Long-close day" is the day before a weekend or holiday.
+
+| Heartbeat, follow-ups | Week average (weekday, long-close day) | 3 vaults | 10 vaults | 30 vaults | What is lost against 3 h and 3 |
+| --- | --- | --- | --- | --- | --- |
+| 3 h, 15 (code default) | 21.6 (24, 39) | 0.065 | 0.22 | 0.65 | nothing |
+| 3 h, 3 (the run) | 11.3 (12, 15) | 0.034 | 0.11 | 0.34 | at most 4 capped sales in a row, then one per heartbeat |
+| 6 h, 3 | 7.3 (8, 11) | 0.022 | 0.073 | 0.22 | what is left of a sale waits up to 6 h; so does a change from interest alone |
+| 12 h, 3 | 6.0 (7, 10) | 0.018 | 0.060 | 0.18 | the same, up to 12 h |
+| 24 h, 3 | 5.0 (6, 9) | 0.015 | 0.050 | 0.15 | the same, up to 24 h |
+| 24 h, 1 | 3.3 (4, 5) | 0.010 | 0.033 | 0.10 | at most 2 capped sales in a row |
+| **24 h, 3, and 14 before a long close** | **6.6 (6, 20)** | **0.020** | **0.066** | **0.20** | on ordinary days as 24 h, 3; before a long close more sales than today |
+
+A capped sale takes at most 5% of the stock and only happens between health 1.05 and the guard; below 1.05 the
+sale is not capped, so one tick does it. Interest alone moves health by about 0.02% a day. A heartbeat in a
+closed market sells nothing.
+
+Never-deposited vaults are not ticked (no loss: they hold nothing), so "vaults" above means vaults with a deposit.
+
+**Demo switches cost the most.** The price and session switches are public and anyone may press them, and every
+change ticks every vault: one run through the demo steps can cost up to about 10 checks per vault (about 0.03 tBNB
+for 3 vaults, 0.1 for 10). The daily cap bounds this.
+
+**Recommended** for `keeper.env`:
+
+```
+HEARTBEAT_SECONDS=86400
+FOLLOW_UPS=3
+FOLLOW_UPS_LONG_CLOSE=14
+DAILY_CAP_TBNB=0.06
+```
+
+It covers 3 vaults, including the long-close day (60 checks). Ordinary work stops at 45 checks a day. With 10 or
+more vaults the cap, not the schedule, sets the spending, and some vaults go without: raise it only if the wallet
+can bear it. The main wallet held 0.181 tBNB when this was written and each guest takes up to 0.006, so at 0.020 a
+day three vaults last about 9 days with no guests and about 6 with 10 guests, demo switches not counted.
+
+A running keeper picks these up only after a restart with the new `keeper/src` and settings.
+
 ## The continuous 24 hour run
 
 Measured with the keeper on testnet, market closed: one vault's five phases use 9.0 to 10.3 million gas and the

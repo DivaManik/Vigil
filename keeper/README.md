@@ -23,6 +23,9 @@ KEEPER_PRIVATE_KEY=0x... node src/main.ts
 | `INTERVAL_SECONDS` | how often public data is read (no gas) | 60 |
 | `HEARTBEAT_SECONDS` | a vault with no public change is ticked this often | 21600 |
 | `FOLLOW_UPS` | ticks a cooldown apart after something that can start a sale | 15 |
+| `FOLLOW_UPS_LONG_CLOSE` | the same while the strict target applies (before a long market close) | `FOLLOW_UPS` |
+| `DAILY_CAP_TBNB` | most spent on gas in one UTC day | 0.06 |
+| `LOW_BALANCE_TBNB` | below this balance the status file says `lowGas` | 0.01 |
 | `LOG_FILE` | one JSON line per start, read, transaction and stop | `keeper-log.jsonl` |
 | `KNOWN_VAULTS` | vault owners to tick even if the node no longer has the logs of their opening | empty |
 | `STATE_FILE` | where the vaults and lenders found so far are kept | `keeper-state.json` |
@@ -77,6 +80,17 @@ most one heartbeat. These cases are tested against the real vault on the local m
 The mainnet design is a tick every 5 minutes, with the gas covered by the fee from the keeper
 fund; this event rule is what we run on testnet, where we pay the gas.
 
+## Empty vaults and the daily cap
+
+A vault with no `Deposited` event since it was opened holds no stock, so no savings and nothing to guard: it is
+not ticked until its first deposit. The event is public and is emitted whatever the amount, so this reveals
+nothing. A vault whose events may have a gap (pruned logs, `KNOWN_VAULTS`, an older state file) is ticked.
+
+The keeper adds up what its own mined transactions cost in a UTC day, kept in `STATE_FILE`. At three quarters of
+`DAILY_CAP_TBNB` it stops starting ticks and lender bookings; the last quarter is only for ticks made while the
+strict target applies and the market is open. A tick already started is finished. While the cap holds, nothing
+else is watched until the next day, and vaults late in the list are the first to go without.
+
 ## Several keepers
 
 Every step is simulated first and can only be done once. A keeper that loses a race reads
@@ -92,7 +106,8 @@ vault holds the progress.
 
 The status file has `lastRunAt`, `lastRunFinishedAt`, `positions`, `lenders`, `completed`
 and `skipped` of the last read, `lastError` with `lastErrorAt`, and `stopped`. URLs are
-removed from error messages. Alert when `lastRunFinishedAt` is older than two intervals,
+removed from error messages. It also has `balanceTbnb`, `lowGas` (**the keeper is low on gas: top it up**),
+`spentTodayTbnb`, `dailyCapTbnb` and `capReached`. Alert on `lowGas`, on `capReached`, and when `lastRunFinishedAt` is older than two intervals,
 and watch the gas balance of the keeper address.
 
 A transaction that is not mined within 120 s is reported as an error; the next one queues
