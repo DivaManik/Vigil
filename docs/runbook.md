@@ -223,9 +223,9 @@ price it read, 0.1 gwei:
 | --- | --- |
 | Deployment and seeds | 0.0030 |
 | Evidence run | 0.0146 |
-| One guest grant (the journey itself costs 0.0015) | 0.004 |
-| 100 guest grants | 0.4 |
-| Guest grants at the limit of 50 a day for 20 days | 4 |
+| One guest grant (the journey itself costs 0.0015) | 0.006 |
+| 100 guest grants | 0.6 |
+| Guest grants at the limit of 50 a day for 20 days | 6 |
 | Deployment and evidence run together | 0.018 |
 
 **Keeper.** These are fork and mock figures for the event rule below, on the testnet vault
@@ -240,7 +240,7 @@ own schedule over a simulated week. How often the testnet price moves is not kno
 
 | Total with 5 open vaults and 100 guests, 20 days | Today's price | 3 times the price for our own transactions |
 | --- | --- | --- |
-| Price unchanged | 5.2 | 15 |
+| Price unchanged | 5.4 | 15 |
 | Moves every hour | 15 | 43 |
 | Moves every 5 minutes | 46 | 137 |
 
@@ -287,7 +287,7 @@ costs no gas, and ticks a vault only when:
 
 The rule uses public data only and is the same for every vault. A health change from
 interest alone has no public event, so it waits for the heartbeat, at most 6 hours. Lenders
-are booked once a heartbeat. "Run keeper now" on the website is separate and unchanged. The
+are booked once a heartbeat. "Check my loan now" on the website is separate and unchanged. The
 keeper keeps running when the fee is 0 (D28). Use a testnet-only key from the environment,
 never committed.
 

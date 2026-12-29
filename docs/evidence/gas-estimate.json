@@ -194,9 +194,9 @@
     "label": "Fork and mock figures, not testnet. Intervals are final only after live gas per tick is measured.",
     "deploymentAndSeeds": 0.0029619198,
     "evidenceRun": 0.014569979,
-    "perGuestGrant": 0.004,
+    "perGuestGrant": 0.006,
     "guestJourneyCost": 0.0015015079,
-    "guestGrants20DaysAtTheDailyLimit": 4,
+    "guestGrants20DaysAtTheDailyLimit": 6,
     "keeperRule": {
       "heartbeatSeconds": 21600,
       "followUps": 15,
@@ -212,8 +212,8 @@
           "20 open vaults": 18.9324
         },
         "total": {
-          "today price, 5 open vaults, 100 guests": 5.1672,
-          "3x price for our own transactions, 5 open vaults, 100 guests": 14.7016
+          "today price, 5 open vaults, 100 guests": 5.3672,
+          "3x price for our own transactions, 5 open vaults, 100 guests": 14.9016
         }
       },
       "price moves hourly in market hours": {
@@ -225,8 +225,8 @@
           "20 open vaults": 56.3258
         },
         "total": {
-          "today price, 5 open vaults, 100 guests": 14.5155,
-          "3x price for our own transactions, 5 open vaults, 100 guests": 42.7466
+          "today price, 5 open vaults, 100 guests": 14.7155,
+          "3x price for our own transactions, 5 open vaults, 100 guests": 42.9466
         }
       },
       "price moves every 5 minutes in market hours": {
@@ -238,8 +238,8 @@
           "20 open vaults": 182.2881
         },
         "total": {
-          "today price, 5 open vaults, 100 guests": 46.0061,
-          "3x price for our own transactions, 5 open vaults, 100 guests": 137.2183
+          "today price, 5 open vaults, 100 guests": 46.2061,
+          "3x price for our own transactions, 5 open vaults, 100 guests": 137.4183
         }
       }
     }

@@ -68,7 +68,7 @@ export const PRICE_CASES = {
 } as const;
 
 /** The website's guest wallet: what one guest is sent, and the default grants a day. */
-const GAS_GRANT = 4_000_000_000_000_000n;
+const GAS_GRANT = 6_000_000_000_000_000n;
 const GUESTS_PER_DAY = 50;
 const DAYS = 20;
 /** Testnet gas is cheap and has moved before; the recommendation is for this many times today's price. */
