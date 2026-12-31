@@ -255,6 +255,16 @@ npm run test:chain  # against stub contracts on a local chain, and the writer ag
 ```
 
 `test:chain` checks calls and events against the root artifacts, so run `npm run build` in the repository root
-first. The `every` rule is covered against the real vault by `deploy/test/keeper-events.test.ts` (from the root,
-local mock); **the `safe` rule has not been run against the real vault**. The `every` rule has run on testnet
-(`docs/runbook.md`); the `safe` rule and the price writer have not run on any network.
+first. `deploy/test/keeper-events.test.ts` (from the root, local mock) runs the `every` rule against the real vault;
+it does not run the `safe` rule.
+
+On BSC testnet, against the real vault:
+
+- **`every` rule:** the 24 hour run of 29 to 30 December 2026
+  ([record](../docs/evidence/testnet-keeper-run-d38.json)), including the robot's checks at test prices
+  ([record](../docs/evidence/testnet-d38-robot.json)).
+- **`safe` rule:** one press of the test price with the market closed, after which the server's keeper ran a check
+  ([record](../docs/evidence/testnet-d38-press.json)). Whether that check sold anything is encrypted and was not
+  read.
+- **Price writer:** its post was on the price board and a post from another wallet was refused in a simulated call
+  ([record](../docs/evidence/testnet-d38-loan.json)).

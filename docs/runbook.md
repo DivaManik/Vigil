@@ -45,7 +45,8 @@ Results go to `docs/evidence/live-gates.json` as each check ends, with hashes an
 it again after a stop: a check that passed or failed on chain is not repeated (delete its
 entry to repeat it, and `deploy/state/live-gates.json` to send its transactions again).
 
-What the forks showed and could not show:
+What the forks showed and could not show (the rehearsal before the live run; on chain 97 the relayer input, the user
+decryption and the same through `@zama-fhe/sdk` passed, `docs/gates.md`):
 
 | Part | On a fork |
 |---|---|
@@ -394,7 +395,8 @@ stays under 0.1% of the guard).
 
 **Not proven.** The simulation is a model with cleartext numbers and no FHE. The gas of a check and of the ledger
 accrual was measured on testnet; that of lender booking, `read()` and a post is estimated. The `safe` rule had
-not run against the real vault or on testnet before 29 December 2026. The price writer was tested against the real
+not run against the real vault or on testnet before 29 December 2026; it has since
+([press record](evidence/testnet-d38-press.json)). The price writer was tested against the real
 price contracts on a local chain before it was started on testnet that day. Its handling of 429 is
 tested with a stand-in server only. Public nodes may drop old events. The safe price assumes the price at an
 action was not more than 1% above both samples around it, and that a planned sale succeeds. How people will
@@ -592,7 +594,7 @@ If the calendar says closed on a trading day: no sales and no borrowing. Outside
 | Symptom | Check | Fix |
 |---|---|---|
 | Keeper transactions fail | tBNB of the keeper wallet | Top it up (faucet on testnet). **TO DO: balance alarm** |
-| Keeper is paid 0 | Daily limit reached, or keeper fund empty (cannot be read; use the estimate in `testnet-run.json`) | Testnet: `seedKeeperFund`. **TO DO: vault and script.** Ticks continue either way |
+| Keeper is paid 0 | Daily limit reached, or keeper fund empty (cannot be read; use the estimate in `testnet-run.json`) | Testnet: `seedKeeperFund`. **TO DO: script.** Ticks continue either way |
 | Sales move nothing | Market maker's cUSDC (cannot be read by others) | Send or wrap cUSDC to the market maker. **TO DO: script** |
 | Savings stop earning; lenders get 0 / 2.75 / 7% (D34) | `accruing()` on the ledger is false | Call `fund` on the ledger with more underlying. **TO DO: script** |
 | Lender or borrower gets less than asked, or 0 | Pool cash, ledger share cap, or a limit | Wait for repayments; cash cannot be read by anyone |
