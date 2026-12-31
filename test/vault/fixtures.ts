@@ -17,7 +17,10 @@ export const LIBRARIES = ['PositionLib', 'LendingLib', 'TickPlanLib', 'TickSettl
 
 /** `measure` lifts the gas cap of the default hardfork, for measurements above the real HCU limits. */
 export async function connect(measure = false) {
-  return network.create(measure ? { override: { hardfork: 'prague' } } : undefined);
+  // A fixed gas limit, so that no estimate is made. An estimate runs at the wall clock, and a wall clock
+  // that steps back (WSL corrects its own by a second or two) puts it before the last checkpoint: the call
+  // then panics, which no real chain can do, since its block times never fall.
+  return network.create({ override: { gas: 16_000_000n, ...(measure ? { hardfork: 'prague' as const } : {}) } });
 }
 
 export const HCU_LIMIT = { total: 20_000_000, depth: 5_000_000 };

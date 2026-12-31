@@ -41,6 +41,12 @@ export const PARAMS = {
   maxUnchangedOpenSeconds: 0n,
   spreadBps: 50,
   demoMode: true,
+  /** The PriceBoard gives no price older than this (seconds). The writer posts at least hourly. */
+  boardMaxAge: 5_400n,
+  /** The least time between two posts (seconds), the jump guard's delay. */
+  boardMinInterval: 600n,
+  /** The furthest one post may be from the one before; the jump guard's `maxJumpBps`. */
+  boardMaxStepBps: 1500n,
 };
 
 export const LIBRARIES = ['PositionLib', 'LendingLib', 'TickPlanLib', 'TickSettleLib'] as const;
@@ -48,6 +54,8 @@ export const LIBRARIES = ['PositionLib', 'LendingLib', 'TickPlanLib', 'TickSettl
 export const SOURCES = {
   calendar: 'contracts/UsEquityCalendar.sol',
   priceSource: 'contracts/VenusPriceSource.sol',
+  /** Only deployed when the price source is to follow a PriceBoard. */
+  priceBoard: 'contracts/PriceBoard.sol',
   stockWrapper: 'contracts/ConfidentialTSLAB.sol',
   ledger: 'contracts/TBillLedger.sol',
   marketMaker: 'contracts/DemoMarketMaker.sol',
@@ -57,14 +65,19 @@ export const librarySource = (name: string) => `contracts/vault/${name}.sol`;
 
 /** The only source of constructor arguments: scripts/verify.ts must hand the explorer the same ones. */
 export function constructorArgs(
-  a: Pick<Addresses, 'calendar' | 'priceSource' | 'stockWrapper' | 'moneyWrapper' | 'ledger' | 'marketMaker'>,
+  a: Pick<
+    Addresses,
+    'calendar' | 'priceBoard' | 'priceSource' | 'stockWrapper' | 'moneyWrapper' | 'ledger' | 'marketMaker'
+  >,
   admin: Address,
   oracle: Address = EXTERNAL.oracle,
 ) {
   return {
     calendar: [PARAMS.dailyWindowH, PARAMS.longCloseWindowH, PARAMS.demoMode],
+    // The deployer is the first writer, so that the board holds a price before the source is built on it.
+    priceBoard: [EXTERNAL.tslab, admin, admin, PARAMS.boardMaxAge, PARAMS.boardMinInterval, PARAMS.boardMaxStepBps],
     priceSource: [
-      oracle,
+      a.priceBoard ?? oracle,
       EXTERNAL.tslab,
       a.calendar,
       PARAMS.maxJumpBps,
@@ -91,6 +104,11 @@ export interface Context {
   moneyToken?: Address;
   /** A mock oracle, for the throwaway deployment of scripts/jump.ts. */
   oracle?: Address;
+  /**
+   * Deploy a PriceBoard, post a first price and hand it to `writer`; the price source then follows the board
+   * instead of the Venus oracle. `price` has 18 decimals; left out, it is the Venus testnet price.
+   */
+  board?: { writer: Address; price?: bigint };
   broadcast?: (raw: Hex, key: string) => Promise<unknown>;
   log?: (line: string) => void;
 }
@@ -104,6 +122,7 @@ export interface Check {
 
 export interface Addresses {
   calendar: Address;
+  priceBoard?: Address;
   priceSource: Address;
   stockWrapper: Address;
   moneyWrapper: Address;
@@ -131,6 +150,7 @@ export const TOKEN_ABI = parseAbi([
   'function decimals() view returns (uint8)',
   'event Transfer(address indexed from, address indexed to, uint256 value)',
 ]);
+const ORACLE_ABI = parseAbi(['function getPrice(address) view returns (uint256)']);
 export const WRAPPER_ABI = parseAbi([
   'function wrap(address to, uint256 amount) returns (bytes32)',
   'function underlying() view returns (address)',
@@ -171,10 +191,33 @@ export async function deployVigil(context: Context): Promise<Deployed> {
   const known = { moneyWrapper: money } as Parameters<typeof constructorArgs>[0];
   const args = (key: keyof ReturnType<typeof constructorArgs>) =>
     constructorArgs(known, me, context.oracle)[key] as unknown[];
-  for (const key of ['calendar', 'priceSource', 'stockWrapper', 'ledger', 'marketMaker'] as const) {
+  known.calendar = await deploy('calendar', sources.calendar, args('calendar'));
+  if (context.board) {
+    const at = await deploy('priceBoard', sources.priceBoard, args('priceBoard'));
+    known.priceBoard = at;
+    const price =
+      context.board.price ?? (await read<bigint>(EXTERNAL.oracle, ORACLE_ABI, 'getPrice', [EXTERNAL.tslab]));
+    await call('priceBoard.post', at, sources.priceBoard.abi, 'post', [price]);
+  }
+  for (const key of ['priceSource', 'stockWrapper', 'ledger', 'marketMaker'] as const) {
+    // A run resumed hours later finds the board's price expired: post again, so that the source starts with one.
+    if (key === 'priceSource' && known.priceBoard && !(await sender.done('priceSource'))) {
+      const board = sources.priceBoard.abi;
+      const [posted, at] = await Promise.all([
+        read<bigint>(known.priceBoard, board, 'price'),
+        read<bigint>(known.priceBoard, board, 'updatedAt'),
+      ]);
+      const time = await now();
+      if (time - Number(at) > Number(PARAMS.boardMaxAge) / 2) {
+        await call(`priceBoard.post:${time}`, known.priceBoard, board, 'post', [posted]);
+      }
+    }
     known[key] = await deploy(key, sources[key], args(key));
   }
-  const { calendar, priceSource, stockWrapper, ledger, marketMaker } = known;
+  const { calendar, priceBoard, priceSource, stockWrapper, ledger, marketMaker } = known;
+  if (priceBoard && context.board && context.board.writer.toLowerCase() !== me.toLowerCase()) {
+    await call('priceBoard.setWriter', priceBoard, sources.priceBoard.abi, 'setWriter', [context.board.writer]);
+  }
   const libraries: Record<string, Address> = {};
   for (const name of LIBRARIES) libraries[name] = await deploy(name, artifact(librarySource(name)), [], libraries);
   // The constructor opens the vault's two token balances with zero wraps and lets the buyer take stock.
@@ -240,7 +283,21 @@ export async function deployVigil(context: Context): Promise<Deployed> {
   await expect('calendar demo mode', calendar, sources.calendar.abi, 'demoMode', true);
 
   const price = sources.priceSource.abi;
-  await expect('price oracle', priceSource, price, 'oracle', context.oracle ?? EXTERNAL.oracle);
+  await expect('price oracle', priceSource, price, 'oracle', priceBoard ?? context.oracle ?? EXTERNAL.oracle);
+  if (priceBoard && context.board) {
+    const board = sources.priceBoard.abi;
+    await expect('board asset', priceBoard, board, 'asset', EXTERNAL.tslab);
+    await expect('board owner', priceBoard, board, 'owner', me);
+    await expect('board writer', priceBoard, board, 'writer', context.board.writer);
+    await expect('board max age', priceBoard, board, 'maxAge', PARAMS.boardMaxAge);
+    await expect('board min interval', priceBoard, board, 'minInterval', PARAMS.boardMinInterval);
+    await expect('board max step', priceBoard, board, 'maxStepBps', PARAMS.boardMaxStepBps);
+    const age = (await now()) - Number(await read<bigint>(priceBoard, board, 'updatedAt'));
+    check('board price is fresh', true, age >= 0 && age <= Number(PARAMS.boardMaxAge));
+  }
+  // Without this, no loan could ever be made while closed.
+  const closed = await read<bigint>(calendar, sources.calendar.abi, 'previousSessionClose');
+  check('calendar knows the last session close', true, closed > 0n);
   await expect('price asset', priceSource, price, 'asset', EXTERNAL.tslab);
   await expect('price calendar', priceSource, price, 'calendar', calendar);
   await expect('price max jump', priceSource, price, 'maxJumpBps', PARAMS.maxJumpBps);
@@ -302,6 +359,7 @@ export async function deployVigil(context: Context): Promise<Deployed> {
 
   const addresses: Addresses = {
     calendar,
+    ...(priceBoard ? { priceBoard } : {}),
     priceSource,
     stockWrapper,
     moneyWrapper: getAddress(money),
@@ -314,7 +372,9 @@ export async function deployVigil(context: Context): Promise<Deployed> {
   };
   if (context.out && checks.every((c) => c.pass)) {
     const { vault: at, libraries: linked, ...contracts } = addresses;
-    const file = { chainId, rpcUrl: PUBLIC_RPC, vault: at, deployBlock, contracts, libraries: linked };
+    // The board and the source are repeated at the top, where the price writer (keeper/) looks for them.
+    const writer = priceBoard ? { priceBoard, priceSource } : {};
+    const file = { chainId, rpcUrl: PUBLIC_RPC, vault: at, deployBlock, ...writer, contracts, libraries: linked };
     mkdirSync(path.dirname(context.out), { recursive: true });
     writeFileSync(context.out, JSON.stringify(file, null, 2) + '\n');
     log(`written ${context.out}`);

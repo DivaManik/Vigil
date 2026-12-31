@@ -3,7 +3,10 @@
 export interface Spent {
   /** Unix days. */
   day: number;
+  /** What was spent on the real price: everything but the checks a test switch asked for. */
   wei: bigint;
+  /** Spent on checks a test switch asked for, under its own cap. */
+  test?: bigint;
 }
 
 const DAY = 86_400;
@@ -13,9 +16,18 @@ const today = (spent: Spent, now: number): Spent => {
   return spent.day === day ? spent : { day, wei: 0n };
 };
 
-export function addSpend(spent: Spent, wei: bigint, now: number): Spent {
-  const { day, wei: before } = today(spent, now);
-  return { day, wei: before + wei };
+export function addSpend(spent: Spent, wei: bigint, now: number, test = false): Spent {
+  const before = today(spent, now);
+  if (test) return { ...before, test: (before.test ?? 0n) + wei };
+  return { ...before, wei: before.wei + wei };
+}
+
+/**
+ * Whether a check a test switch asked for may start. Its cap is apart from the other one: pressing the test
+ * buttons, which anyone can, leaves what is kept for the real price alone.
+ */
+export function mayTest(spent: Spent, cap: bigint, now: number): boolean {
+  return (today(spent, now).test ?? 0n) < cap;
 }
 
 /**

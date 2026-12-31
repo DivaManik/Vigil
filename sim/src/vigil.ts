@@ -108,6 +108,10 @@ export interface Market {
   open: boolean;
   /** calendar.strictTargetActive() */
   strict: boolean;
+  /** calendar.inPreCloseWindow(). Absent: false. */
+  preClose?: boolean;
+  /** The recorded closing price of the session that just closed. Absent: no valid record. */
+  closePriceCents?: bigint;
   now: bigint;
   /** Seconds of borrower interest to add (the accumulator difference at a constant rate). */
   dt: bigint;
@@ -194,6 +198,20 @@ function maxDebt(stock: bigint, priceCents: bigint, targetHf: bigint): bigint {
 }
 
 /**
+ * D38: what a loan is measured against: the price, and whether the 30% cap applies. While closed, the lower
+ * of the closing and the current price; null when there is no closing price.
+ */
+export function loanTerms(market: Market): { priceCents: bigint; capped: boolean } | null {
+  if (market.open) return { priceCents: market.priceCents, capped: market.preClose === true };
+  if (market.closePriceCents === undefined) return null;
+  return { priceCents: min(market.priceCents, market.closePriceCents), capped: true };
+}
+
+/** The 30% cap: debt x 1000 <= stock x cents x 3. */
+const withinCap = (debt: bigint, stock: bigint, priceCents: bigint) =>
+  u64(debt * 1_000n) <= u64(stock * u64(priceCents * 3n));
+
+/**
  * D14: the most that can still be borrowed. The 60% limit of D14 cannot bind while every target is at
  * least 1.4 (the target allows at most 41%), so it is not computed.
  */
@@ -202,9 +220,15 @@ export function maxBorrow(v: Vault, priceCents: bigint): bigint {
   return min(room, satSub(MAX_POSITION_MONEY, v.debt));
 }
 
+/** All or nothing. The vault reverts where this returns 0 for an unusable price or a missing closing price. */
 export function borrow(v: Vault, amount: bigint, market: Market): bigint {
-  const usable = market.valid && market.confirmed && !market.possiblyStale && market.open;
-  const lent = usable && amount <= maxBorrow(v, market.priceCents) ? amount : 0n;
+  const usable = market.valid && market.confirmed && !market.possiblyStale;
+  const terms = usable ? loanTerms(market) : null;
+  let fits = false;
+  if (terms?.capped) {
+    fits = v.debt + amount <= MAX_POSITION_MONEY && withinCap(v.debt + amount, v.stock, terms.priceCents);
+  } else if (terms) fits = amount <= maxBorrow(v, terms.priceCents);
+  const lent = fits ? amount : 0n;
   v.debt += lent;
   v.version++;
   return lent;
@@ -223,14 +247,16 @@ export function setCaution(v: Vault, caution: Choice): void {
 }
 
 /**
- * D22: keeps the target health of the chosen caution; the market may be closed. With an unusable price
- * shares are released only when there is no debt.
+ * D22 and D38: keeps the target health of the chosen caution, or the 30% cap while closed or in a pre-close
+ * window. With an unusable price, or closed without a closing price, shares are released only without debt.
  */
 export function withdrawStock(v: Vault, amount: bigint, market: Market): bigint {
   const usable = market.valid && market.confirmed && !market.possiblyStale;
-  const safe = usable
-    ? u64(v.debt * CAUTION[v.caution].target) <= weighted(satSub(v.stock, amount), market.priceCents)
-    : v.debt === 0n;
+  const terms = usable ? loanTerms(market) : null;
+  const left = satSub(v.stock, amount);
+  let safe = v.debt === 0n;
+  if (terms?.capped) safe = withinCap(v.debt, left, terms.priceCents);
+  else if (terms) safe = u64(v.debt * CAUTION[v.caution].target) <= weighted(left, terms.priceCents);
   const out = amount <= v.stock && safe ? amount : 0n;
   v.stock -= out;
   v.version++;
@@ -239,11 +265,13 @@ export function withdrawStock(v: Vault, amount: bigint, market: Market): bigint 
 
 /**
  * D27: needs the target health of the chosen caution, or no debt. Pays nothing while a fresh tick still
- * owes this vault its layer 1. Nothing can pause it.
+ * owes this vault its layer 1. Nothing can pause it. While closed the health is taken at the lower of the
+ * closing and the current price (D38), at the caution's own target.
  */
 export function withdrawSavings(v: Vault, amount: bigint, market: Market): bigint {
   const usable = market.valid && market.confirmed && !market.possiblyStale;
-  const safe = usable ? u64(v.debt * CAUTION[v.caution].target) <= weighted(v.stock, market.priceCents) : v.debt === 0n;
+  const terms = usable ? loanTerms(market) : null;
+  const safe = terms ? u64(v.debt * CAUTION[v.caution].target) <= weighted(v.stock, terms.priceCents) : v.debt === 0n;
   const held = v.awaitingLayer1 !== null && !planIsStale(v.awaitingLayer1, market);
   const value = savingsValue(v, market.savingsIndex);
   const out = safe && !held ? min(amount, value) : 0n;

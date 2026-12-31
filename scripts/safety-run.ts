@@ -15,7 +15,7 @@ const log = (line: string) => console.log(line);
 const safety = await runSafety({
   ...cli.context,
   journal: 'deploy/state/safety.json',
-  deployment: 'deploy/deployment.json',
+  deployment: 'web/src/lib/chain/deployment.json',
   out: 'docs/evidence/testnet-safety.json',
   log,
 });

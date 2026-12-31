@@ -1,0 +1,309 @@
+{
+  "ids": [
+    "M-03",
+    "M-04"
+  ],
+  "generatedAt": "2026-12-26T13:18:20.341Z",
+  "script": "deploy/mainnet-dryrun.ts",
+  "method": "Reads of BSC mainnet at one block, and our two contracts deployed only into an in-memory local fork of that block. No transaction was sent to any network.",
+  "passed": true,
+  "chainId": 56,
+  "rpc": "https://bsc-rpc.publicnode.com",
+  "block": {
+    "number": 141606907,
+    "hash": "0x00bcfc22a8f86adb931f104ab6a5c986e77caf2730b76fbcf5a8880133615822",
+    "timestamp": 1798291024,
+    "utc": "2026-12-26T13:17:04.000Z"
+  },
+  "price": {
+    "asset": "TSLAB",
+    "tokenDecimals": 18,
+    "oracleDecimals": 18,
+    "oraclePrice": "392101897720122011920",
+    "priceCents": 39210,
+    "valid": true,
+    "confirmed": true,
+    "possiblyStale": false
+  },
+  "staleness": {
+    "protection": "Venus's own, not ours.",
+    "statement": "IResilientOracle.getPrice returns no timestamp and Venus's TSLAB feeds refuse contract callers, so VenusPriceSource cannot detect a stale price by itself. A stale price is rejected only because Venus reverts past its own max age, which Venus governance can change.",
+    "heuristic": {
+      "maxUnchangedOpenSeconds": 7200,
+      "calibrated": false,
+      "note": "VenusPriceSource also flags possiblyStale when the price is unchanged for this much open market time. It is a heuristic, not proof of freshness, and this run does not exercise it."
+    },
+    "demonstration": {
+      "localTimeAdvancedSeconds": 3901,
+      "valid": false,
+      "priceCents": 0
+    }
+  },
+  "deviation": {
+    "venus": {
+      "boundValidator": "0x6E332fF0bB52475304494E4AE5063c1051c7d735",
+      "upperBoundRatio18": "1050000000000000000",
+      "lowerBoundRatio18": "950000000000000000",
+      "pivotOverMainRatio18": "1000164605680955050"
+    },
+    "ours": {
+      "maxJumpBps": 1500,
+      "jumpConfirmDelaySeconds": 600,
+      "note": "The jump guard is not exercised by this run; see tests T-17."
+    },
+    "sources": [
+      {
+        "role": "main",
+        "source": "0x9E6928Ec418948ceb9f1cd9872fD312b13D841D0",
+        "feed": "0x63950C265e7CDB4016bA60C288c46291C0148ce2",
+        "price18": "392101897720122011920",
+        "venusMaxAgeSeconds": 3800,
+        "feedUpdatedAt": 1798288980,
+        "feedAgeSeconds": 2044
+      },
+      {
+        "role": "pivot",
+        "source": "0x04480f1Ba2252CDF89deB022B58d0a03d1B4cF91",
+        "feed": "0xe1bc21701Bc8FFa39DaecDb8f58263C1d5e1c0bc",
+        "price18": "392166439920000000000",
+        "venusMaxAgeSeconds": 3900,
+        "feedUpdatedAt": 1798287858,
+        "feedAgeSeconds": 3166
+      }
+    ]
+  },
+  "session": {
+    "calendarContract": {
+      "isOpen": false,
+      "dailyWindowH": 1,
+      "longCloseWindowH": 4,
+      "inPreCloseWindow": false,
+      "strictTargetActive": true
+    },
+    "nysePublished": {
+      "url": "https://www.nyse.com/trade/hours-calendars",
+      "fetchedAt": "2026-12-26T13:17:11.854Z",
+      "pageSha256": "f9cb331198c913b2d2048ca62392df69112cf219af4d9b2467296d1bef588f21",
+      "newYorkDate": "2026-12-26",
+      "newYorkTime": "Saturday 08:17:04",
+      "dayType": "weekend",
+      "coreSession": "none",
+      "open": false,
+      "inPreCloseWindow": false,
+      "strictTargetActive": true
+    },
+    "scope": "Checks the single instant of this block (weekend). Other days, DST and boundaries are covered by test/plain/UsEquityCalendar.t.sol."
+  },
+  "checks": [
+    {
+      "check": "tslab has code",
+      "expected": "true",
+      "actual": "true",
+      "pass": true
+    },
+    {
+      "check": "usdt has code",
+      "expected": "true",
+      "actual": "true",
+      "pass": true
+    },
+    {
+      "check": "resilient has code",
+      "expected": "true",
+      "actual": "true",
+      "pass": true
+    },
+    {
+      "check": "comptroller has code",
+      "expected": "true",
+      "actual": "true",
+      "pass": true
+    },
+    {
+      "check": "vtslab has code",
+      "expected": "true",
+      "actual": "true",
+      "pass": true
+    },
+    {
+      "check": "TSLAB symbol",
+      "expected": "TSLAB",
+      "actual": "TSLAB",
+      "pass": true
+    },
+    {
+      "check": "TSLAB decimals",
+      "expected": "18",
+      "actual": "18",
+      "pass": true
+    },
+    {
+      "check": "USDT symbol",
+      "expected": "USDT",
+      "actual": "USDT",
+      "pass": true
+    },
+    {
+      "check": "USDT decimals",
+      "expected": "18",
+      "actual": "18",
+      "pass": true
+    },
+    {
+      "check": "vTSLAB symbol",
+      "expected": "vTSLAB",
+      "actual": "vTSLAB",
+      "pass": true
+    },
+    {
+      "check": "vTSLAB underlying is TSLAB",
+      "expected": "0x5b1910eAaD6450E50f816082Aa078C41F10C292f",
+      "actual": "0x5b1910eAaD6450E50f816082Aa078C41F10C292f",
+      "pass": true
+    },
+    {
+      "check": "vTSLAB comptroller",
+      "expected": "0xfD36E2c2a6789Db23113685031d7F16329158384",
+      "actual": "0xfD36E2c2a6789Db23113685031d7F16329158384",
+      "pass": true
+    },
+    {
+      "check": "comptroller oracle is ResilientOracle",
+      "expected": "0x6592b5DE802159F3E74B2486b091D11a8256ab8A",
+      "actual": "0x6592b5DE802159F3E74B2486b091D11a8256ab8A",
+      "pass": true
+    },
+    {
+      "check": "vTSLAB listed",
+      "expected": "true",
+      "actual": "true",
+      "pass": true
+    },
+    {
+      "check": "collateral factor (bps)",
+      "expected": "6000",
+      "actual": "6000",
+      "pass": true
+    },
+    {
+      "check": "liquidation threshold (bps)",
+      "expected": "7000",
+      "actual": "7000",
+      "pass": true
+    },
+    {
+      "check": "liquidation incentive (bps)",
+      "expected": "11000",
+      "actual": "11000",
+      "pass": true
+    },
+    {
+      "check": "Venus main source",
+      "expected": "0x9E6928Ec418948ceb9f1cd9872fD312b13D841D0",
+      "actual": "0x9E6928Ec418948ceb9f1cd9872fD312b13D841D0",
+      "pass": true
+    },
+    {
+      "check": "Venus pivot source",
+      "expected": "0x04480f1Ba2252CDF89deB022B58d0a03d1B4cF91",
+      "actual": "0x04480f1Ba2252CDF89deB022B58d0a03d1B4cF91",
+      "pass": true
+    },
+    {
+      "check": "main feed within Venus max age",
+      "expected": "true",
+      "actual": "true",
+      "pass": true
+    },
+    {
+      "check": "pivot feed within Venus max age",
+      "expected": "true",
+      "actual": "true",
+      "pass": true
+    },
+    {
+      "check": "pivot/main ratio within Venus bounds",
+      "expected": "true",
+      "actual": "true",
+      "pass": true
+    },
+    {
+      "check": "main feed refuses a contract caller",
+      "expected": "failure",
+      "actual": "failure",
+      "pass": true
+    },
+    {
+      "check": "pivot feed refuses a contract caller",
+      "expected": "failure",
+      "actual": "failure",
+      "pass": true
+    },
+    {
+      "check": "VenusPriceSource valid",
+      "expected": "true",
+      "actual": "true",
+      "pass": true
+    },
+    {
+      "check": "VenusPriceSource confirmed",
+      "expected": "true",
+      "actual": "true",
+      "pass": true
+    },
+    {
+      "check": "VenusPriceSource not flagged possibly stale",
+      "expected": "false",
+      "actual": "false",
+      "pass": true
+    },
+    {
+      "check": "VenusPriceSource cents = oracle / 1e16",
+      "expected": "39210",
+      "actual": "39210",
+      "pass": true
+    },
+    {
+      "check": "calendar covers this year",
+      "expected": "true",
+      "actual": "true",
+      "pass": true
+    },
+    {
+      "check": "calendar isOpen matches NYSE",
+      "expected": "false",
+      "actual": "false",
+      "pass": true
+    },
+    {
+      "check": "calendar inPreCloseWindow matches NYSE",
+      "expected": "false",
+      "actual": "false",
+      "pass": true
+    },
+    {
+      "check": "calendar strictTargetActive matches NYSE",
+      "expected": "true",
+      "actual": "true",
+      "pass": true
+    },
+    {
+      "check": "setPriceOverride reverts",
+      "expected": "DemoDisabled",
+      "actual": "DemoDisabled",
+      "pass": true
+    },
+    {
+      "check": "forceSession reverts",
+      "expected": "DemoDisabled",
+      "actual": "DemoDisabled",
+      "pass": true
+    },
+    {
+      "check": "price rejected after Venus max age",
+      "expected": "false",
+      "actual": "false",
+      "pass": true
+    }
+  ]
+}

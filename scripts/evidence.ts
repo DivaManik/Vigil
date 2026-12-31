@@ -19,7 +19,7 @@ console.log(`wallet ${cli.account.address}, ${cli.balance} tBNB`);
 const evidence = await runStory({
   ...cli.context,
   journal: 'deploy/state/story.json',
-  deployment: 'deploy/deployment.json',
+  deployment: 'web/src/lib/chain/deployment.json',
   acl: ACL,
   stranger: privateKeyToAccount(generatePrivateKey()),
   out: 'docs/evidence/testnet-run.json',

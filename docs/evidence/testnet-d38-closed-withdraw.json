@@ -1,0 +1,200 @@
+{
+  "generatedAt": "2026-12-29T21:23:59.545Z",
+  "chainId": 97,
+  "vault": "0xCA4B26ad908250B41BBE97e96d3ecaAFef58DA93",
+  "wallet": "0x4Cf68d3eacAF286fDA74d74ddd0D7eDbcfe44b01",
+  "note": "All tokens are mocks. cTSLAB in 1e-6 shares, cUSDC in micro units. No price or session switch was used. Debt figures are the stored debt: interest is booked at each owner call. The script stopped after the second step (it could not read the pool rate, which only its last caller may) and was run again; sent steps were not sent again. market.start was read in the second run, and walletBalanceBefore is the balance left by the closed-loan proof before it.",
+  "rule": "shares may leave while debt <= floor(shares left x cents x 3 / 1000), cents = the lower of the closing and the current price",
+  "market": {
+    "start": {
+      "blockTime": "1798579335",
+      "open": "false",
+      "boardPrice": "384594775807161701690",
+      "boardPostedAt": "1798579333",
+      "boardAgeSeconds": "2",
+      "currentCents": "38459",
+      "priceUsable": "true",
+      "closeCents": "38459",
+      "closeSession": "1798578000",
+      "previousSessionClose": "1798578000",
+      "priceOverrideExpiry": "0",
+      "forcedSession": "0",
+      "cents": "38459"
+    },
+    "end": {
+      "blockTime": "1798579431",
+      "open": "false",
+      "boardPrice": "384594775807161701690",
+      "boardPostedAt": "1798579333",
+      "boardAgeSeconds": "98",
+      "currentCents": "38459",
+      "priceUsable": "true",
+      "closeCents": "38459",
+      "closeSession": "1798578000",
+      "previousSessionClose": "1798578000",
+      "priceOverrideExpiry": "0",
+      "forcedSession": "0",
+      "cents": "38459"
+    },
+    "boardPriceUsd": "384.59477580716170169"
+  },
+  "before": {
+    "walletShares": "0",
+    "stock": "2000000",
+    "storedDebt": "230754005",
+    "savings": "0",
+    "wallet": "930791224"
+  },
+  "after": {
+    "walletShares": "86670",
+    "stock": "1913330",
+    "storedDebt": "220754169",
+    "savings": "0",
+    "wallet": "920791224"
+  },
+  "steps": [
+    {
+      "id": "locked",
+      "title": "At the limit, ask to unlock 0.001 share",
+      "transactions": [
+        {
+          "call": "withdraw",
+          "hash": "0x81d7d87ead1219cc13e3b5cc91d9601b17e1dbeaef451e518ba32fd4dbadf980",
+          "url": "https://testnet.bscscan.com/tx/0x81d7d87ead1219cc13e3b5cc91d9601b17e1dbeaef451e518ba32fd4dbadf980",
+          "gasUsed": "2021988",
+          "block": 151372393,
+          "blockTime": "2026-12-29T21:20:00.000Z",
+          "tbnb": "0.0002021988"
+        }
+      ],
+      "expected": {
+        "moved": "0"
+      },
+      "observed": {
+        "cents": "38459",
+        "boardAgeSeconds": "2191",
+        "asked": "1000",
+        "moved": "0",
+        "stockBefore": "2000000",
+        "stock": "2000000",
+        "debtBefore": "230754005",
+        "debt": "230754096",
+        "walletSharesBefore": "0",
+        "walletShares": "0",
+        "limitAfter": "230754000",
+        "at": "1798579200",
+        "atTime": "2026-12-29T21:20:00.000Z"
+      },
+      "pass": true
+    },
+    {
+      "id": "repay",
+      "title": "Pay back 10 cUSDC",
+      "transactions": [
+        {
+          "call": "repay",
+          "hash": "0x33e794dc6baa918b16c9917a7d6bdaf503cc246a45c1641a9265976b03a4a6b0",
+          "url": "https://testnet.bscscan.com/tx/0x33e794dc6baa918b16c9917a7d6bdaf503cc246a45c1641a9265976b03a4a6b0",
+          "gasUsed": "2080787",
+          "block": 151372499,
+          "blockTime": "2026-12-29T21:20:48.000Z",
+          "tbnb": "0.0002080787"
+        }
+      ],
+      "expected": {
+        "moved": "10000000"
+      },
+      "observed": {
+        "moved": "10000000",
+        "debtBefore": "230754096",
+        "debt": "220754114",
+        "walletBefore": "930791224",
+        "wallet": "920791224",
+        "at": "1798579248",
+        "atTime": "2026-12-29T21:20:48.000Z"
+      },
+      "pass": true
+    },
+    {
+      "id": "toomany",
+      "title": "Ask for clearly more shares than the repayment frees",
+      "transactions": [
+        {
+          "call": "withdraw",
+          "hash": "0xaf44afd499a85324625c52b2c15965d843dd29e3dd96a8782f1d73f72d7846f1",
+          "url": "https://testnet.bscscan.com/tx/0xaf44afd499a85324625c52b2c15965d843dd29e3dd96a8782f1d73f72d7846f1",
+          "gasUsed": "2021684",
+          "block": 151372744,
+          "blockTime": "2026-12-29T21:22:38.000Z",
+          "tbnb": "0.0002021684"
+        }
+      ],
+      "expected": {
+        "moved": "0"
+      },
+      "observed": {
+        "cents": "38459",
+        "boardAgeSeconds": "11",
+        "asked": "87671",
+        "moved": "0",
+        "stockBefore": "2000000",
+        "stock": "2000000",
+        "debtBefore": "220754114",
+        "debt": "220754153",
+        "walletSharesBefore": "0",
+        "walletShares": "0",
+        "limitAfter": "230754000",
+        "freeByStoredDebt": "86671",
+        "at": "1798579358",
+        "atTime": "2026-12-29T21:22:38.000Z"
+      },
+      "pass": true
+    },
+    {
+      "id": "fits",
+      "title": "Ask for the shares that fit",
+      "transactions": [
+        {
+          "call": "withdraw",
+          "hash": "0xd09dc1fd9e5fb1cd0adcb2c9e20793ee9e5ba86728a53187c2a399e292a280b4",
+          "url": "https://testnet.bscscan.com/tx/0xd09dc1fd9e5fb1cd0adcb2c9e20793ee9e5ba86728a53187c2a399e292a280b4",
+          "gasUsed": "2019988",
+          "block": 151372842,
+          "blockTime": "2026-12-29T21:23:22.000Z",
+          "tbnb": "0.0002019988"
+        }
+      ],
+      "expected": {
+        "moved": "86670"
+      },
+      "observed": {
+        "cents": "38459",
+        "boardAgeSeconds": "53",
+        "asked": "86670",
+        "moved": "86670",
+        "stockBefore": "2000000",
+        "stock": "1913330",
+        "debtBefore": "220754153",
+        "debt": "220754169",
+        "walletSharesBefore": "0",
+        "walletShares": "86670",
+        "limitAfter": "220754275",
+        "allowedFor": "220754195",
+        "aprBps": "500",
+        "at": "1798579402",
+        "sharesStillFree": "0",
+        "atTime": "2026-12-29T21:23:22.000Z"
+      },
+      "pass": true
+    }
+  ],
+  "spent": {
+    "gasUsed": "8144447",
+    "tbnb": "0.0008144447",
+    "topUp": null,
+    "walletBalanceBefore": "0.004169519609375",
+    "walletBalanceAfter": "0.003355074909375"
+  },
+  "explorer": "https://testnet.bscscan.com/tx/",
+  "passed": true
+}

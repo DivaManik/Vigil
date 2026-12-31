@@ -1,0 +1,321 @@
+{
+  "generatedAt": "2026-12-29T22:03:26.105Z",
+  "chainId": 97,
+  "vault": "0xCA4B26ad908250B41BBE97e96d3ecaAFef58DA93",
+  "wallet": "0x4Cf68d3eacAF286fDA74d74ddd0D7eDbcfe44b01",
+  "note": "All tokens are mocks. cTSLAB in 1e-6 shares, cUSDC in micro units. The market was really closed; the forced session was not used. The test price is public and global: it applies to every vault of this deployment while it is on. Debt is the stored debt: interest is booked at each owner call.",
+  "boardPriceUsd": "384.59477580716170169",
+  "atStart": {
+    "market": {
+      "blockTime": "1798581273",
+      "open": "false",
+      "boardPrice": "384594775807161701690",
+      "boardAgeSeconds": "1940",
+      "overrideBps": "10000",
+      "currentCents": "38459",
+      "closeCents": "38459",
+      "forcedSession": "0",
+      "cents": "38459"
+    },
+    "others": {
+      "0x09247f9ca4b5cf899d493838750cfd389ae52b42": {
+        "runCount": "0",
+        "lastTick": "0",
+        "stockHandle": "0xf249d108216d29a65a866def58b41d502b7bbcf5e9ff00000000000000610500",
+        "savingsHandle": "0xbe3005580d83a5b56a387e614ef5b6b85fe656dd16ff00000000000000610500"
+      },
+      "0xcc87be0270da7939f5b7cc0c235134e9d7007ae5": {
+        "runCount": "0",
+        "lastTick": "0",
+        "stockHandle": "0xb81015166a2d91dbad293fe9dd33c1afcfecc3e16bff00000000000000610500",
+        "savingsHandle": "0xcd3d6043d193650750d764255aad0243674f80c65eff00000000000000610500"
+      }
+    }
+  },
+  "steps": [
+    {
+      "id": "room",
+      "title": "Pay back 30 cUSDC to have room under the limit",
+      "transactions": [
+        {
+          "call": "repay",
+          "hash": "0xe5b16e0ce71793036769c8acf9da3834f4fd04a9846180167916b51500a72dcd",
+          "url": "https://testnet.bscscan.com/tx/0xe5b16e0ce71793036769c8acf9da3834f4fd04a9846180167916b51500a72dcd",
+          "gasUsed": "2080751",
+          "block": 151377033,
+          "blockTime": "2026-12-29T21:54:52.000Z",
+          "tbnb": "0.0002080751"
+        }
+      ],
+      "expected": {
+        "moved": "30000000"
+      },
+      "observed": {
+        "moved": "30000000",
+        "debtBefore": "220754169",
+        "debt": "190754831",
+        "stock": "1913330",
+        "savings": "0"
+      },
+      "pass": true
+    },
+    {
+      "id": "low-over",
+      "title": "Test price 95%: ask for what would fit at the close but not at the test price",
+      "transactions": [
+        {
+          "call": "price",
+          "hash": "0xfc602008691d642441e4d8be454f87d01f1a829d4be9aaf16f6efe747d96b9d9",
+          "url": "https://testnet.bscscan.com/tx/0xfc602008691d642441e4d8be454f87d01f1a829d4be9aaf16f6efe747d96b9d9",
+          "gasUsed": "67297",
+          "block": 151377093,
+          "blockTime": "2026-12-29T21:55:19.000Z",
+          "tbnb": "0.0000067297"
+        },
+        {
+          "call": "borrow",
+          "hash": "0x8ccec91f9902015436b080bd3fd4c0992723454cd4f449f3848dab76054fbb6c",
+          "url": "https://testnet.bscscan.com/tx/0x8ccec91f9902015436b080bd3fd4c0992723454cd4f449f3848dab76054fbb6c",
+          "gasUsed": "2414672",
+          "block": 151377124,
+          "blockTime": "2026-12-29T21:55:33.000Z",
+          "tbnb": "0.0002414672"
+        }
+      ],
+      "expected": {
+        "moved": "0"
+      },
+      "observed": {
+        "cents": "36536",
+        "currentCents": "36536",
+        "asked": "19961443",
+        "moved": "0",
+        "debtBefore": "190754831",
+        "debt": "190754844",
+        "stock": "1913330",
+        "limitAtTestPrice": "209716274",
+        "limitAtClose": "220754275"
+      },
+      "pass": true
+    },
+    {
+      "id": "low-fill",
+      "title": "Test price 95%: the most that fits at the test price",
+      "transactions": [
+        {
+          "call": "borrow",
+          "hash": "0xf151e5301f6090d4670ba677edb3645ba4350cf073a8f510d215ffbb3fa2ef6e",
+          "url": "https://testnet.bscscan.com/tx/0xf151e5301f6090d4670ba677edb3645ba4350cf073a8f510d215ffbb3fa2ef6e",
+          "gasUsed": "2415146",
+          "block": 151377237,
+          "blockTime": "2026-12-29T21:56:23.000Z",
+          "tbnb": "0.0002415146"
+        }
+      ],
+      "expected": {
+        "moved": "18961391"
+      },
+      "observed": {
+        "cents": "36536",
+        "currentCents": "36536",
+        "asked": "18961391",
+        "moved": "18961391",
+        "debtBefore": "190754844",
+        "debt": "209716251",
+        "stock": "1913330",
+        "limitAtTestPrice": "209716274"
+      },
+      "pass": true
+    },
+    {
+      "id": "high-over",
+      "title": "Test price 108%: ask for what would fit at the test price but not at the close",
+      "transactions": [
+        {
+          "call": "price",
+          "hash": "0x3d59ed5e163c4fab96220820d15d028edcc6b9731dc1b3199ced42480971abd5",
+          "url": "https://testnet.bscscan.com/tx/0x3d59ed5e163c4fab96220820d15d028edcc6b9731dc1b3199ced42480971abd5",
+          "gasUsed": "33097",
+          "block": 151377305,
+          "blockTime": "2026-12-29T21:56:54.000Z",
+          "tbnb": "0.0000033097"
+        },
+        {
+          "call": "borrow",
+          "hash": "0x6f2ee0a27eb53ca026b9bff7f6a2af87ea868b65cf2e6d807e490fcda76efa41",
+          "url": "https://testnet.bscscan.com/tx/0x6f2ee0a27eb53ca026b9bff7f6a2af87ea868b65cf2e6d807e490fcda76efa41",
+          "gasUsed": "2414650",
+          "block": 151377337,
+          "blockTime": "2026-12-29T21:57:08.000Z",
+          "tbnb": "0.000241465"
+        }
+      ],
+      "expected": {
+        "moved": "0"
+      },
+      "observed": {
+        "cents": "38459",
+        "currentCents": "41536",
+        "asked": "16038024",
+        "moved": "0",
+        "debtBefore": "209716251",
+        "debt": "209716266",
+        "stock": "1913330",
+        "limitAtClose": "220754275",
+        "limitIfTheTestPriceCounted": "238416224"
+      },
+      "pass": true
+    },
+    {
+      "id": "high-fill",
+      "title": "Test price 108%: the most that fits at the close",
+      "transactions": [
+        {
+          "call": "borrow",
+          "hash": "0x2653a78755ec62208842b4144b102be2ce30c90d625e119a09fbe8c230314635",
+          "url": "https://testnet.bscscan.com/tx/0x2653a78755ec62208842b4144b102be2ce30c90d625e119a09fbe8c230314635",
+          "gasUsed": "2414966",
+          "block": 151377446,
+          "blockTime": "2026-12-29T21:57:57.000Z",
+          "tbnb": "0.0002414966"
+        }
+      ],
+      "expected": {
+        "moved": "11037967"
+      },
+      "observed": {
+        "cents": "38459",
+        "currentCents": "41536",
+        "asked": "11037967",
+        "moved": "11037967",
+        "debtBefore": "209716266",
+        "debt": "220754250",
+        "stock": "1913330",
+        "limitAtClose": "220754275"
+      },
+      "pass": true
+    },
+    {
+      "id": "no-sale",
+      "title": "Test price 50% while closed: the keeper is given time, then one full check: no share is sold",
+      "transactions": [
+        {
+          "call": "price",
+          "hash": "0x5adf4ce62f87775bee73fe3532457d0ef38bc30703b6e0e5108686949f045100",
+          "url": "https://testnet.bscscan.com/tx/0x5adf4ce62f87775bee73fe3532457d0ef38bc30703b6e0e5108686949f045100",
+          "gasUsed": "33097",
+          "block": 151377509,
+          "blockTime": "2026-12-29T21:58:26.000Z",
+          "tbnb": "0.0000033097"
+        },
+        {
+          "call": "tickAccrue",
+          "hash": "0xcc73f9fc4a5499295a11cb5f8f3819c3d6d9a4b9922b3eb04de2ae6dd13d2b4c",
+          "url": "https://testnet.bscscan.com/tx/0xcc73f9fc4a5499295a11cb5f8f3819c3d6d9a4b9922b3eb04de2ae6dd13d2b4c",
+          "gasUsed": "1267795",
+          "block": 151378060,
+          "blockTime": "2026-12-29T22:02:34.000Z",
+          "tbnb": "0.0001267795"
+        },
+        {
+          "call": "tickDefend",
+          "hash": "0x20010d7f8ae49de9fd530f61850c856dcd9c974a7b13277ce2f63790618b0083",
+          "url": "https://testnet.bscscan.com/tx/0x20010d7f8ae49de9fd530f61850c856dcd9c974a7b13277ce2f63790618b0083",
+          "gasUsed": "1886184",
+          "block": 151378065,
+          "blockTime": "2026-12-29T22:02:37.000Z",
+          "tbnb": "0.0001886184"
+        },
+        {
+          "call": "tickLockPlan",
+          "hash": "0xdf15aceb19b64e11ba913c62cf43165489b2d7efdd024ae0f1649824b0cb002a",
+          "url": "https://testnet.bscscan.com/tx/0xdf15aceb19b64e11ba913c62cf43165489b2d7efdd024ae0f1649824b0cb002a",
+          "gasUsed": "158164",
+          "block": 151378070,
+          "blockTime": "2026-12-29T22:02:39.000Z",
+          "tbnb": "0.0000158164"
+        },
+        {
+          "call": "tickSell",
+          "hash": "0x9b431706a9849abd4aebd3f4e4bf402ad3963741841aeef121721480470f88c7",
+          "url": "https://testnet.bscscan.com/tx/0x9b431706a9849abd4aebd3f4e4bf402ad3963741841aeef121721480470f88c7",
+          "gasUsed": "3477765",
+          "block": 151378074,
+          "blockTime": "2026-12-29T22:02:41.000Z",
+          "tbnb": "0.0003477765"
+        },
+        {
+          "call": "tickFinish",
+          "hash": "0x47408fd5762114680bb14e75dd4d185f56e5a28d9a5c7fe1e1d2e9d4040cc83f",
+          "url": "https://testnet.bscscan.com/tx/0x47408fd5762114680bb14e75dd4d185f56e5a28d9a5c7fe1e1d2e9d4040cc83f",
+          "gasUsed": "1895271",
+          "block": 151378078,
+          "blockTime": "2026-12-29T22:02:42.000Z",
+          "tbnb": "0.0001895271"
+        }
+      ],
+      "expected": {
+        "sharesSold": "0"
+      },
+      "observed": {
+        "cents": "19229",
+        "guardHealthMilli": "1400",
+        "healthMilli": "1166",
+        "secondsWatched": "240",
+        "ticksByTheKeeperInThatTime": "0",
+        "stockBefore": "1913330",
+        "stock": "1913330",
+        "sharesSold": "0",
+        "debtBefore": "220754250",
+        "debt": "220754347",
+        "savingsBefore": "0",
+        "savings": "0",
+        "actionCode": "6",
+        "others": "{\"0x09247f9ca4b5cf899d493838750cfd389ae52b42\":{\"runCount\":\"0\",\"lastTick\":\"0\",\"stockHandle\":\"0xf249d108216d29a65a866def58b41d502b7bbcf5e9ff00000000000000610500\",\"savingsHandle\":\"0xbe3005580d83a5b56a387e614ef5b6b85fe656dd16ff00000000000000610500\"},\"0xcc87be0270da7939f5b7cc0c235134e9d7007ae5\":{\"runCount\":\"0\",\"lastTick\":\"0\",\"stockHandle\":\"0xb81015166a2d91dbad293fe9dd33c1afcfecc3e16bff00000000000000610500\",\"savingsHandle\":\"0xcd3d6043d193650750d764255aad0243674f80c65eff00000000000000610500\"}}"
+      },
+      "pass": true
+    },
+    {
+      "id": "off",
+      "title": "End the test price",
+      "transactions": [
+        {
+          "call": "end",
+          "hash": "0xad072c26bcb56535f4cfdafe80ee83e00e0e99c7e068f4c61735cba752bc4067",
+          "url": "https://testnet.bscscan.com/tx/0xad072c26bcb56535f4cfdafe80ee83e00e0e99c7e068f4c61735cba752bc4067",
+          "gasUsed": "22816",
+          "block": 151378165,
+          "blockTime": "2026-12-29T22:03:22.000Z",
+          "tbnb": "0.0000022816"
+        }
+      ],
+      "expected": {
+        "overrideBps": "10000"
+      },
+      "observed": {
+        "overrideBps": "10000",
+        "cents": "38402",
+        "closeCents": "38459",
+        "forcedSession": "0"
+      },
+      "pass": true
+    }
+  ],
+  "spent": {
+    "gasUsed": "20581671",
+    "tbnb": "0.0020581671",
+    "topUp": {
+      "from": "0x9b5208D4c5AEdd02698B2E29d1d6F09764a91ac8",
+      "value": "0.006",
+      "hash": "0x41e19b224db0cecdee77c8a8cca3a28752b2074ba258010e6fb7187eabdc1cb5",
+      "fee": "0.0000021",
+      "walletBefore": "0.003355074909375",
+      "keeperBefore": "0.037059992986695245"
+    },
+    "walletAfter": "0.007296907809375",
+    "keeperBefore": "0.037059992986695245",
+    "keeperAfter": "0.037059992986695245"
+  },
+  "explorer": "https://testnet.bscscan.com/tx/",
+  "passed": true
+}

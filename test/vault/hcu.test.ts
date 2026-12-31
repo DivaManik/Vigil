@@ -78,6 +78,14 @@ void describe('HCU and gas of every function', () => {
     await measure('withdrawSavings', env.call(alice, 'withdrawSavings', USD));
     await calendar.write.set([false, false, false]);
     await tick('closed market');
+    // The closed-market paths of the owner calls (D38).
+    await price.write.set([40_000n]);
+    await later();
+    await measure('borrow (closed)', env.call(alice, 'borrow', USD));
+    await later();
+    await measure('withdrawStock (closed)', env.call(alice, 'withdrawStock', 1_000n));
+    await later();
+    await measure('withdrawSavings (closed)', env.call(alice, 'withdrawSavings', USD));
 
     console.log('HCU function                 total      margin   depth     margin   gas');
     for (const r of rows) {

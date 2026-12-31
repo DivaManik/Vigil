@@ -1,0 +1,10 @@
+days 21.5, seed 1; tBNB with no cap, and unguarded vault-minutes under 0.03 a day
+ 3 vaults, busy: about an action a day each, calm    |  none: 0.17 / 0  |  all: 0.06 / 0  |  all but switches: 0.06 / 0  |  all but closed: 0.12 / 0  |  all but follow-ups: 0.12 / 0
+ 3 vaults, busy, price falls 40%                     |  none: 2.05 / 0  |  all: 0.32 / 0  |  all but switches: 0.32 / 0  |  all but closed: 1.15 / 0  |  all but follow-ups: 1.20 / 0
+ 3 vaults, busy, test switches 3 times a day         |  none: 2.56 / 0  |  all: 0.26 / 0  |  all but switches: 0.34 / 0  |  all but closed: 0.90 / 0  |  all but follow-ups: 0.48 / 0
+10 vaults, busy: about an action a day each, calm    |  none: 1.04 / 0  |  all: 0.32 / 0  |  all but switches: 0.32 / 0  |  all but closed: 0.65 / 0  |  all but follow-ups: 0.71 / 0
+10 vaults, busy, price falls 40%                     |  none: 6.16 / 990  |  all: 0.93 / 210  |  all but switches: 0.93 / 210  |  all but closed: 3.24 / 990  |  all but follow-ups: 3.79 / 210
+10 vaults, busy, test switches 3 times a day         |  none: 5.78 / 430  |  all: 2.52 / 465  |  all but switches: 3.59 / 548  |  all but closed: 3.06 / 514  |  all but follow-ups: 4.05 / 408
+30 vaults, busy: about an action a day each, calm    |  none: 4.23 / 0  |  all: 1.24 / 0  |  all but switches: 1.24 / 0  |  all but closed: 2.71 / 0  |  all but follow-ups: 2.76 / 0
+30 vaults, busy, price falls 40%                     |  none: 19.98 / 5756  |  all: 3.03 / 2864  |  all but switches: 3.03 / 2864  |  all but closed: 10.20 / 5756  |  all but follow-ups: 12.65 / 2864
+30 vaults, busy, test switches 3 times a day         |  none: 24.30 / 1249  |  all: 9.63 / 1168  |  all but switches: 12.30 / 1348  |  all but closed: 10.01 / 1221  |  all but follow-ups: 19.01 / 1168

@@ -1,0 +1,112 @@
+{
+  "chainId": 97,
+  "vault": "0xCA4B26ad908250B41BBE97e96d3ecaAFef58DA93",
+  "date": "2026-12-31",
+  "how": "Production build of the site on this computer, headless Chrome, one new guest wallet funded by the guest faucet, real clicks. US market really closed. All tokens are mocks. Figures are what the site showed to the vault's owner.",
+  "guest": "0x3498af49720C5997bdCd9Fe03760E7acef1618Bd",
+  "setup": {
+    "openVault": {
+      "hash": "0x7e5a78d22cf914d3bd6ead409acd50c6a43a585b1d3994febd6701955563ee04",
+      "url": "https://testnet.bscscan.com/tx/0x7e5a78d22cf914d3bd6ead409acd50c6a43a585b1d3994febd6701955563ee04",
+      "time": "2026-12-31T01:55:38.000Z"
+    },
+    "lock": {
+      "hash": "0xc1ded39aa1bebf5123ebe2b7592259a5981f8a5c39f3b9c175992b090a96986c",
+      "url": "https://testnet.bscscan.com/tx/0xc1ded39aa1bebf5123ebe2b7592259a5981f8a5c39f3b9c175992b090a96986c",
+      "time": "2026-12-31T01:55:56.000Z"
+    },
+    "borrow1150": {
+      "hash": "0x0bd634517b0548f6e3a7a06e7c89e8266a160cbb81b497c9a84adf93f97f62dc",
+      "url": "https://testnet.bscscan.com/tx/0x0bd634517b0548f6e3a7a06e7c89e8266a160cbb81b497c9a84adf93f97f62dc",
+      "time": "2026-12-31T01:56:27.000Z"
+    },
+    "borrow1000NothingMoved": {
+      "hash": "0xced8298c6e239223a40d92caa6a4ef43b7f06d4a36b166957e2da9a610723c60",
+      "url": "https://testnet.bscscan.com/tx/0xced8298c6e239223a40d92caa6a4ef43b7f06d4a36b166957e2da9a610723c60",
+      "time": "2026-12-31T01:57:18.000Z"
+    }
+  },
+  "robotCheck": {
+    "before": {
+      "switches": [
+        {
+          "call": "forceSession(open)",
+          "hash": "0xf1385ef520a634c3272a49605143dafe0f59cd5d809d409dbc918f9165d507b8",
+          "url": "https://testnet.bscscan.com/tx/0xf1385ef520a634c3272a49605143dafe0f59cd5d809d409dbc918f9165d507b8",
+          "time": "2026-12-31T02:01:03.000Z"
+        },
+        {
+          "call": "setPriceOverride(5000)",
+          "hash": "0x856f8754eef90b285ccc849e448ec77f63cf0cae88ad7176799c1f253464ac7a",
+          "url": "https://testnet.bscscan.com/tx/0x856f8754eef90b285ccc849e448ec77f63cf0cae88ad7176799c1f253464ac7a",
+          "time": "2026-12-31T02:01:07.000Z"
+        }
+      ],
+      "priceUsd": "193.27",
+      "owedUsd": "1150",
+      "sharesLocked": "10",
+      "savingsUsd": "0"
+    },
+    "transactions": [
+      {
+        "hash": "0x21375c215898ad924d0cc39454baf412cea6b5618da1e6d7da62726e4be6490d",
+        "url": "https://testnet.bscscan.com/tx/0x21375c215898ad924d0cc39454baf412cea6b5618da1e6d7da62726e4be6490d",
+        "time": "2026-12-31T02:01:26.000Z"
+      },
+      {
+        "call": "tickSell",
+        "hash": "0xfd11052e1423a8649dba003961da09dac919d5e63a899541b6b273e7c09fd891",
+        "url": "https://testnet.bscscan.com/tx/0xfd11052e1423a8649dba003961da09dac919d5e63a899541b6b273e7c09fd891",
+        "time": "2026-12-31T02:01:35.000Z"
+      },
+      {
+        "call": "tickFinish",
+        "hash": "0xd0354763db3540b27246193438320c4ef1874bd3643b6706fbb91c7f3b7f703b",
+        "url": "https://testnet.bscscan.com/tx/0xd0354763db3540b27246193438320c4ef1874bd3643b6706fbb91c7f3b7f703b",
+        "time": "2026-12-31T02:01:37.000Z"
+      }
+    ],
+    "siteSaid": "Your savings were not enough. The robot sold a few shares while the market was open.",
+    "after": {
+      "owedUsd": "1054",
+      "sharesLocked": "9.5",
+      "savingsUsd": "0"
+    },
+    "runCount": 1,
+    "serverKeeper": "Had not checked this vault by 2026-12-31T02:06:53Z, 5 minutes 46 seconds after the second switch.",
+    "switchesOffAfter": [
+      {
+        "hash": "0x5c6bf9c8a28673ec9dd2d1679f41be5f9d1e3c98e08c6fee0d6fac25f66eb9dc",
+        "url": "https://testnet.bscscan.com/tx/0x5c6bf9c8a28673ec9dd2d1679f41be5f9d1e3c98e08c6fee0d6fac25f66eb9dc",
+        "time": "2026-12-31T02:03:03.000Z"
+      },
+      {
+        "hash": "0x0fafb4cfbc69b9e62fb1e8fc8c93f0327555ed7427819368177ebb93780b5552",
+        "url": "https://testnet.bscscan.com/tx/0x0fafb4cfbc69b9e62fb1e8fc8c93f0327555ed7427819368177ebb93780b5552",
+        "time": "2026-12-31T02:03:04.000Z"
+      }
+    ]
+  },
+  "history": {
+    "hidden": "Only you can read this",
+    "shown": "Your savings were not enough. The robot sold a few shares while the market was open.",
+    "time": "31 Dec 09:01 (GMT+7)",
+    "sends": "no transaction"
+  },
+  "stranger": {
+    "siteSaid": "Refused. A brand-new wallet (0x1961…97Dd) asked to read how much is owed, and the encryption system (Zama) said no.",
+    "sends": "no transaction, so there is no hash"
+  },
+  "lend": {
+    "supply100": {
+      "hash": "0x32988f1ba2c706a0764dc0896d50570ac89148bcbee0693e05a9d64322c7c0e2",
+      "url": "https://testnet.bscscan.com/tx/0x32988f1ba2c706a0764dc0896d50570ac89148bcbee0693e05a9d64322c7c0e2",
+      "time": "2026-12-31T02:03:38.000Z"
+    },
+    "takeBack100": {
+      "hash": "0x92f7ce2004484d79dbf53c1073456e1e73436b76be078b8a5c48f678f899e469",
+      "url": "https://testnet.bscscan.com/tx/0x92f7ce2004484d79dbf53c1073456e1e73436b76be078b8a5c48f678f899e469",
+      "time": "2026-12-31T02:04:14.000Z"
+    }
+  }
+}

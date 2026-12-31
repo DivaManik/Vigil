@@ -47,7 +47,8 @@ const unusable: Partial<Market>[] = [{ valid: false }, { confirmed: false }, { p
 describe('D27: withdrawSavings', () => {
   it('pays at or above the target health, also while the market is closed', () => {
     const v = vault(4_000n);
-    assert.equal(withdrawSavings(v, 200n * USD, at(10_000n, { open: false })), 200n * USD);
+    const closed = { open: false, closePriceCents: 10_000n };
+    assert.equal(withdrawSavings(v, 200n * USD, at(10_000n, closed)), 200n * USD);
     assert.equal(savingsValue(v, INDEX_ONE), 300n * USD);
     assert.equal(v.version, 1n);
   });

@@ -39,6 +39,11 @@ import {IUsEquityCalendar} from "./interfaces/IUsEquityCalendar.sol";
 /// - A single bad print that arrives after the delay, on the same side, is confirmed.
 /// - A valid price does not mean the stock market is trading.
 ///
+/// Closing price: `read()` keeps the price, without any demo scale, when it is confirmed, not possibly
+/// stale and read in the last 30 minutes of a real session (a forced test session does not count). A later
+/// read in that time replaces it. So it is the last price this contract SAW near the close, not the
+/// exchange's official close, and there is none for a session in which nobody called `read()` then.
+///
 /// Demo mode (testnet only): anyone can scale the price for one hour. The scale is applied after
 /// all checks on the real price.
 contract VenusPriceSource is IPriceSource {
@@ -49,6 +54,8 @@ contract VenusPriceSource is IPriceSource {
     uint256 internal constant MIN_MULTIPLIER_BPS = 5_000;
     uint256 internal constant MAX_MULTIPLIER_BPS = 15_000;
     uint64 public constant OVERRIDE_DURATION = 1 hours;
+    /// @notice A read this close to the end of a session is taken as its closing price.
+    uint256 public constant CLOSING_WINDOW = 30 minutes;
 
     address public immutable oracle;
     address public immutable asset;
@@ -67,6 +74,10 @@ contract VenusPriceSource is IPriceSource {
     /// @notice Last valid oracle price seen by `read()`, and when it was first seen.
     uint256 public lastPrice;
     uint256 public lastChangedAt;
+
+    /// @dev One slot: the price in cents and the close time of its session.
+    uint64 private _closeCents;
+    uint64 private _closeSession;
 
     uint256 private _multiplierBps;
     uint64 private _overrideExpiry;
@@ -95,7 +106,7 @@ contract VenusPriceSource is IPriceSource {
         if (oracle_.code.length == 0 || asset_.code.length == 0) revert BadConfig();
         if (IDecimals(asset_).decimals() != 18) revert BadConfig();
         if (maxJumpBps_ == 0 || maxJumpBps_ > BPS || jumpConfirmDelay_ == 0) revert BadConfig();
-        if (maxUnchangedOpenSeconds_ != 0 && calendar_.code.length == 0) revert BadConfig();
+        if (calendar_.code.length == 0) revert BadConfig();
 
         oracle = oracle_;
         asset = asset_;
@@ -118,6 +129,7 @@ contract VenusPriceSource is IPriceSource {
         (uint256 raw, bool fetched) = _fetch();
         if (!fetched) return (0, false, false, false);
         (priceCents, valid, confirmed, possiblyStale) = _assess(raw);
+        _recordClose(raw);
 
         if (raw != lastPrice) {
             lastPrice = raw;
@@ -141,6 +153,11 @@ contract VenusPriceSource is IPriceSource {
         (uint256 raw, bool fetched) = _fetch();
         if (!fetched) return (0, false, false, false);
         return _assess(raw);
+    }
+
+    /// @inheritdoc IPriceSource
+    function lastClose() external view returns (uint64 priceCents, uint64 sessionClose) {
+        return (_closeCents, _closeSession);
     }
 
     /// @notice Demo only. Scales the price for one hour; 10000 = unchanged, range 50% to 150%.
@@ -173,6 +190,19 @@ contract VenusPriceSource is IPriceSource {
         return (raw, true);
     }
 
+    /// @dev Judged, like the answer itself, on the state before this reading. `raw` passed `_fetch`, so it
+    /// is 1 to 1e7 cents. An unconfirmed price may only lower a record of this session, so that a late fall is
+    /// not lost; it neither raises one nor makes one.
+    function _recordClose(uint256 raw) private {
+        uint256 close = calendar.currentSessionClose();
+        if (close == 0 || close - block.timestamp > CLOSING_WINDOW) return;
+        if (_isPossiblyStale(raw)) return;
+        uint64 cents = uint64(raw / SCALE_PER_CENT);
+        if (!_isConfirmed(raw) && (_closeSession != close || cents >= _closeCents)) return;
+        _closeCents = cents;
+        _closeSession = uint64(close);
+    }
+
     /// @dev The answer for a fetched price, from the state as it is before this reading.
     function _assess(uint256 raw)
         private
@@ -180,7 +210,7 @@ contract VenusPriceSource is IPriceSource {
         returns (uint64 priceCents, bool valid, bool confirmed, bool possiblyStale)
     {
         (uint256 multiplierBps,) = activeOverride();
-        uint256 cents = raw * multiplierBps / BPS / SCALE_PER_CENT;
+        uint256 cents = (raw * multiplierBps) / BPS / SCALE_PER_CENT;
         if (cents == 0 || cents > MAX_PRICE_CENTS) return (0, false, false, false);
         return (uint64(cents), true, _isConfirmed(raw), _isPossiblyStale(raw));
     }

@@ -12,11 +12,15 @@ filtered out. The run fails when a High or Medium finding appears that is not in
 `unused-return` on `FHE.allow`, `FHE.allowThis` and `FHE.allowTransient` is not counted: they return the
 handle they were given.
 
-## Result on 2026-12-26
+## Result on 2026-12-30
 
-No High or Medium finding led to a code change. After the rule above, 31 High and Medium
+No High or Medium finding led to a code change. After the rule above, 36 High and Medium
 findings remain, all accepted below; the 3 High ones are `weak-prng`. Low and Informational findings
 (`timestamp`, `low-level-calls` and the like) are not gated.
+
+The table first listed the run of 2026-12-26. Six findings came with code added after it (closed-market
+lending, D38, and the price board); they were examined on 2026-12-30 and are false positives. The entry for
+`LendingLib.accrueLender` was removed: the finding no longer occurs.
 
 ## High and Medium findings
 
@@ -42,7 +46,11 @@ findings remain, all accepted below; the 3 High ones are `weak-prng`. Low and In
 | unused-return | `TBillLedger.fund` | 1 | wrap mints what was just pulled; the returned handle is not needed. |
 | unused-return | `LendingLib.supply` | 1 | ledger.accrue() returns the new index; the vault reads ledger.index() when it needs it. |
 | unused-return | `LendingLib.withdrawSupply` | 1 | ledger.accrue() returns the new index; the vault reads ledger.index() when it needs it. |
-| unused-return | `LendingLib.accrueLender` | 1 | accrueLender books the interest; the returned storage reference is not needed here. |
 | unused-return | `VigilVault.constructor` | 2 | wrap(this, 0) only initialises the balances; the returned zero is not needed. |
+| divide-before-multiply | `UsEquityCalendar.previousSessionClose` | 1 | The division floors to the New York day on purpose; the multiplication rebuilds that day's midnight. |
+| incorrect-equality | `UsEquityCalendar.currentSessionClose` | 1 | left == 0 is the marker for a closed market, computed from the timestamp and constants; no balance can nudge it. |
+| incorrect-equality | `PriceBoard.getPrice` | 1 | updatedAt == 0 means nothing was ever posted; post() only sets it to block.timestamp. |
+| uninitialized-local | `PositionLib.withdrawStock` | 2 | cents and capped start at 0 and false on purpose and stay so without a usable price; cents == 0 then releases shares only without debt (D22). |
+| uninitialized-local | `PositionLib.withdrawSavings` | 1 | cents starts at 0 on purpose and stays 0 without a usable price; cents == 0 then pays only an owner without debt (D38). |
 
 These are explanations, not an audit. No contract in this repository has been audited.

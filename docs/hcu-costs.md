@@ -1,7 +1,8 @@
 # HCU and gas of the vault
 
 **These are local mock numbers.** They come from the FHEVM cleartext mock of Hardhat, which prices every
-operation with its HCU table. Nothing here was measured on a live coprocessor, and Vigil is not deployed yet.
+operation with its HCU table. Nothing here was measured on a live coprocessor: the chain does not report the HCU a
+deployed call used.
 
 The limits are those read from the `HCULimit` contract on BSC testnet (`docs/gates.md`): 20,000,000 HCU per
 transaction and 5,000,000 of sequential depth. Margin is what is left of a limit.
@@ -28,6 +29,9 @@ over the real ones would still be measured, and fails if any call is over).
 | `tickLockPlan` | 6,838,480 | 65.8% | 2,203,000 | 55.9% | 3,911,556 |
 | `tickSell` | **12,576,770** | **37.1%** | 3,756,000 | 24.9% | 8,339,747 |
 | `tickFinish` | 6,935,960 | 65.3% | 1,288,000 | 74.2% | 5,794,578 |
+| `borrow` (market closed) | 11,055,544 | 44.7% | 4,286,064 | **14.3%** | 6,214,437 |
+| `withdrawStock` (market closed) | 8,522,480 | 57.4% | 3,563,064 | 28.7% | 4,815,200 |
+| `withdrawSavings` (market closed) | 10,004,576 | 50.0% | 4,147,064 | 17.1% | 5,627,321 |
 
 ## The heaviest case
 
@@ -37,7 +41,10 @@ over the real ones would still be measured, and fails if any call is over).
   so that the checkpoint books interest; a profit lock, a fall under the strict target, a deeper fall, an
   emergency sale and a closed market; an open, confirmed price, so that both the lock and the sale are sized.
   It is the heaviest case found, not a proof that no other public path costs more.
-- The largest total is `tickSell` (12.6M). The smallest depth margin is `borrow` (14.3%).
+- The largest total is `tickSell` (12.6M). The smallest depth margin is `borrow`, open or closed (14.3%).
+- The three closed-market rows (D38) are one call each, after the tick of a closed market. The 30% test of a
+  closed or pre-close loan divides the stock side and not multiplies the debt: the second form reached a
+  depth of 4,651,064 (7.0% left).
 
 ## Why a tick is five transactions
 

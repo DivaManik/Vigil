@@ -4,3 +4,7 @@ keeper-log.jsonl
 keeper-state.json
 keeper-state.json.tmp
 keeper-run.out
+writer-status.json
+writer-status.json.tmp
+writer-state.json
+writer-state.json.tmp

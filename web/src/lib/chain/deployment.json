@@ -1,0 +1,23 @@
+{
+  "chainId": 97,
+  "rpcUrl": "https://bsc-testnet-rpc.publicnode.com",
+  "vault": "0xCA4B26ad908250B41BBE97e96d3ecaAFef58DA93",
+  "deployBlock": 151332666,
+  "contracts": {
+    "calendar": "0x622911053475471A298C1B8373dAfb3Cc1DCDb20",
+    "priceBoard": "0x1deAE021da4b6E0fbB503D017A15Ac789f5F1FD1",
+    "priceSource": "0x78ece5bf5847e473E67c1eff561F1E4fEf200762",
+    "stockWrapper": "0xFea4fe379aE40d4aa27989026881B5Bd90d06417",
+    "moneyWrapper": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+    "ledger": "0x7584722f43BB6c8Bec9398164F36e3488EaC287c",
+    "marketMaker": "0x15f985079D194465f701BBc70F2959a7b887bC03",
+    "stockToken": "0x10d63B1203E5A0719AbbE927C8BFc87135b2F129",
+    "moneyToken": "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC"
+  },
+  "libraries": {
+    "PositionLib": "0xdf0D42Cc7662CcECb3509aA489E9757A88a1FE79",
+    "LendingLib": "0xb6BcbE0da86E70fD6979ACdbDAD2a9A7e4D47A5A",
+    "TickPlanLib": "0xf64DEE0f0b08c10e11c0a337F184754F9489E1Ce",
+    "TickSettleLib": "0x2bd91fDc07d40F21745aaE116fed7650d826C2Ce"
+  }
+}

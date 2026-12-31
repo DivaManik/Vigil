@@ -1,0 +1,155 @@
+{
+  "generatedAt": "2026-12-30T20:08:10.899Z",
+  "chainId": 97,
+  "vault": "0xCA4B26ad908250B41BBE97e96d3ecaAFef58DA93",
+  "wallet": "0x4Cf68d3eacAF286fDA74d74ddd0D7eDbcfe44b01",
+  "note": "All tokens are mocks. The own test wallet only. cTSLAB in 1e-6 shares, cUSDC in micro units, prices in cents, percentages of collateral value at the price of the transaction block. No test price and no forced session: the pre-close window is the real one. A refused loan is a successful transaction that moves 0.",
+  "windowRead": {
+    "block": "151554122",
+    "time": "2026-12-30T20:05:37.000Z",
+    "timestamp": 1798661137,
+    "priceCents": "38438",
+    "priceUsable": true,
+    "marketOpen": true,
+    "preCloseWindow": true,
+    "testPriceBps": "10000",
+    "forcedSession": 0
+  },
+  "caution": "Careful: open-market target health 1.7, so up to 41.18% of the collateral value",
+  "start": {
+    "stock": "1699609",
+    "debt": "257436703",
+    "savings": "0",
+    "wallet": "1039983070",
+    "debtPercent": 39.4
+  },
+  "walletTbnbBefore": "0.006774522909375",
+  "walletTbnbAfter": "0.006082970409375",
+  "passed": true,
+  "readingNotes": [
+    "The refused request (31% in total) was far under the open-market limit of 41.18%, so only the 30% rule of the pre-close window stands between it and the payment.",
+    "It was not refused for lack of pool cash: the pool had just received the 87.579820 cUSDC repayment, more than the 32.657654 asked. It was not paused or unpriced: that would revert, and the transaction succeeded.",
+    "The repayment came first because the debt stood at 39.4%, left over from the keeper test earlier the same day."
+  ],
+  "steps": [
+    {
+      "id": "repay",
+      "call": "repay",
+      "hash": "0x3b78b8c9230eb61c272fb69ea18eaf60ed135a689adcaecd13e634396a46c808",
+      "url": "https://testnet.bscscan.com/tx/0x3b78b8c9230eb61c272fb69ea18eaf60ed135a689adcaecd13e634396a46c808",
+      "tbnb": "0.0002081501",
+      "atBlock": {
+        "block": "151554187",
+        "time": "2026-12-30T20:06:06.000Z",
+        "timestamp": 1798661166,
+        "priceCents": "38438",
+        "priceUsable": true,
+        "marketOpen": true,
+        "preCloseWindow": true,
+        "testPriceBps": "10000",
+        "forcedSession": 0
+      },
+      "priceReadBeforeSending": "38438",
+      "asked": "87579820",
+      "moved": "87579820",
+      "before": {
+        "stock": "1699609",
+        "debt": "257436703",
+        "savings": "0",
+        "wallet": "1039983070"
+      },
+      "after": {
+        "stock": "1699609",
+        "debt": "169864015",
+        "savings": "0",
+        "wallet": "952403250"
+      },
+      "collateralValueMicro": "653295707",
+      "thirtyPercentLimit": "195988712",
+      "openMarketLimit": "269004114",
+      "debtPercentBefore": 39.4,
+      "debtPercentAfter": 26,
+      "pass": true
+    },
+    {
+      "id": "over",
+      "call": "borrow",
+      "hash": "0xb7e41903d326e29ba31014f69ab2039c4caa83b33455c34d1e728f59d35f4019",
+      "url": "https://testnet.bscscan.com/tx/0xb7e41903d326e29ba31014f69ab2039c4caa83b33455c34d1e728f59d35f4019",
+      "tbnb": "0.0002422192",
+      "atBlock": {
+        "block": "151554290",
+        "time": "2026-12-30T20:06:53.000Z",
+        "timestamp": 1798661213,
+        "priceCents": "38438",
+        "priceUsable": true,
+        "marketOpen": true,
+        "preCloseWindow": true,
+        "testPriceBps": "10000",
+        "forcedSession": 0
+      },
+      "priceReadBeforeSending": "38438",
+      "asked": "32657654",
+      "moved": "0",
+      "before": {
+        "stock": "1699609",
+        "debt": "169864015",
+        "savings": "0",
+        "wallet": "952403250"
+      },
+      "after": {
+        "stock": "1699609",
+        "debt": "169864028",
+        "savings": "0",
+        "wallet": "952403250"
+      },
+      "collateralValueMicro": "653295707",
+      "thirtyPercentLimit": "195988712",
+      "openMarketLimit": "269004114",
+      "debtPercentBefore": 26,
+      "debtPercentAskedFor": 30.99,
+      "debtPercentAfter": 26,
+      "pass": true
+    },
+    {
+      "id": "within",
+      "call": "borrow",
+      "hash": "0x139dbb977c181a81fffefee305833469103862db3a70245244d55c3a2d041499",
+      "url": "https://testnet.bscscan.com/tx/0x139dbb977c181a81fffefee305833469103862db3a70245244d55c3a2d041499",
+      "tbnb": "0.0002411832",
+      "atBlock": {
+        "block": "151554403",
+        "time": "2026-12-30T20:07:43.000Z",
+        "timestamp": 1798661263,
+        "priceCents": "38438",
+        "priceUsable": true,
+        "marketOpen": true,
+        "preCloseWindow": true,
+        "testPriceBps": "10000",
+        "forcedSession": 0
+      },
+      "priceReadBeforeSending": "38438",
+      "asked": "19591727",
+      "moved": "19591727",
+      "before": {
+        "stock": "1699609",
+        "debt": "169864028",
+        "savings": "0",
+        "wallet": "952403250"
+      },
+      "after": {
+        "stock": "1699609",
+        "debt": "189455769",
+        "savings": "0",
+        "wallet": "971994977"
+      },
+      "collateralValueMicro": "653295707",
+      "thirtyPercentLimit": "195988712",
+      "openMarketLimit": "269004114",
+      "debtPercentBefore": 26,
+      "debtPercentAskedFor": 28.99,
+      "debtPercentAfter": 29,
+      "pass": true
+    }
+  ]
+}

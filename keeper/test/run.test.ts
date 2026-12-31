@@ -1,3 +1,4 @@
+import { getAddress } from 'viem';
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
@@ -23,7 +24,9 @@ describe('configuration', () => {
     assert.equal(config.stateFile, 'keeper-state.json');
     assert.deepEqual(config.knownVaults, []);
     const known = `0x${'aa'.repeat(20)}`;
-    assert.deepEqual(readConfig({ ...ENV, KNOWN_VAULTS: `${known}, ${known}` }).knownVaults, [known, known]);
+    // Spelled as the events spell it, however it was typed.
+    const spelled = getAddress(known);
+    assert.deepEqual(readConfig({ ...ENV, KNOWN_VAULTS: `${known}, ${spelled}` }).knownVaults, [spelled, spelled]);
     assert.throws(() => readConfig({ ...ENV, KNOWN_VAULTS: 'me' }), /KNOWN_VAULTS/);
   });
 

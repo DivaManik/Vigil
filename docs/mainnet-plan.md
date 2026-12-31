@@ -1,6 +1,6 @@
 # Mainnet plan
 
-**Status, 2026-12-26.** Nothing is deployed on mainnet. This is a plan, not a
+**Status, 2026-12-31.** Nothing is deployed on mainnet. This is a plan, not a
 commitment. BNB Smart Chain is chain 56.
 
 ## What exists today
@@ -91,8 +91,8 @@ fallback; otherwise it reverts
 "Validates" means `anchor / reported` is inside the lower and upper bounds
 ([BoundValidator source](https://github.com/VenusProtocol/oracle/blob/6779e6f80dcf7ed61433633d70b5ee443618b709/contracts/oracles/BoundValidator.sol),
 not compared with the deployed bytecode). For TSLAB the
-[Venus risk page](https://docs-v4.venus.io/risk/resilient-price-oracle) lists main
-Atlas, pivot APRO, no fallback, bounds 0.95 to 1.05. Pages read 2026-12-26. Check
+[Venus risk page](https://docs-v4.venus.io/risk/resilient-price-oracle) lists a main and
+a pivot source, no fallback, and bounds 0.95 to 1.05. Pages read 2026-12-26. Check
 them again before launch: governance can change them.
 
 **Rate curve.** Borrow 5 / 7 / 12% and lender 3.25 / 4.5 / 7% are starting values.
@@ -122,6 +122,9 @@ How to audit it without breaking the claim is **not solved**. Ideas, none chosen
   limited pause (`borrow` and `supply`), under Ownable2Step. The owner can give up
   the admin role (renounceOwnership); after that, pause can never be used again.
   This is refused while the vault is paused. No upgradeability (M-12, D37).
+- There is no `PriceBoard` on mainnet: the price source reads Venus directly. Someone
+  still has to call `read()` in the last 30 minutes of every session, or no loan is
+  possible while closed (D38).
 - The calendar ends after 2027 and then reports closed. Deploy a calendar with
   later years well before; the contracts are immutable, so this needs a migration
   path that does not exist yet.

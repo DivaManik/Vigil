@@ -1,7 +1,7 @@
 # Vault order of steps
 
 For the `VigilVault` contract. Applies spec v3 sections 6.2 to 6.7 as changed by
-`docs/decisions.md` (D1 to D37). `sim/src/vigil.ts` and `sim/src/pool.ts` compute
+`docs/decisions.md` (D1 to D38). `sim/src/vigil.ts` and `sim/src/pool.ts` compute
 the same arithmetic in plaintext, to the exact unit, for the equivalence test T-24.
 
 Every point is decided. The calls, views, events and errors are declared in
@@ -196,11 +196,30 @@ model, where every euint64 product is checked for overflow.
 | tick layers 2 and 3 (sell) | yes | yes | (if stale: cap and cooldown apply to layer 3) | open |
 | tick profit lock | yes | yes | yes | open |
 | tick bad-debt cover | yes | yes | | open |
-| `borrow` | yes | yes | yes | open and not `inPreCloseWindow()` |
-| `withdrawStock` with debt | yes | yes | yes | any |
+| `borrow` | yes | yes | yes | any; smaller limit when closed or closing (D38), closed needs a closing price |
+| `withdrawStock` with debt | yes | yes | yes | any; as `borrow` (D38) |
 | `withdrawStock` with zero debt | | | | any |
-| `withdrawSavings` with debt | yes | yes | yes | any |
+| `withdrawSavings` with debt | yes | yes | yes | any; closed needs a closing price (D38) |
 | `withdrawSavings` with zero debt | | | | any |
+
+### Terms of a loan (D38)
+
+Public values only, used by `borrow`, `withdrawStock` and `withdrawSavings`:
+
+```
+terms(current):
+    if calendar.isOpen(): return (current, calendar.inPreCloseWindow())
+    (close, session) = priceSource.lastClose()
+    if session != calendar.previousSessionClose(): return (none, true)     // no valid record
+    return (min(current, close), true)
+```
+
+The second value says that the 30% cap applies: `debt * 1000 <= stock * cents * 3`,
+exact, below every caution's limit. `priceSource.lastClose()` is the last
+confirmed, not possibly stale oracle price, without demo scale, that `read()` saw in
+the last 30 minutes of a real session (a later reading there that is not yet
+confirmed may only lower it). The robot does not use these terms: a tick
+judges a vault at the current price.
 
 ## 3. Building blocks
 
@@ -711,15 +730,15 @@ version++; REFRESH_RATE
 ```
 (price, valid, confirmed, stale) = priceSource.read()
 require valid && confirmed && !stale
-require calendar.isOpen() && !calendar.inPreCloseWindow()           // public reverts
+(cents, capped) = terms(price); require cents exists              // else NoClosingPrice
 require !paused
 CHECKPOINT; ACCRUE_BORROWER
-limit = (p.stock * select_T(floor((price*70 << 15) / T))) >> 15
-room  = min( limit - min(limit, p.debt),
-             1e13 - min(1e13, p.debt),                              // $10M per position
-             1e14 - min(1e14, totalDebt),                           // $100M pool
-             pool cash )                                                // (poolShares * L) >> 19, euint128
-lent  = select(amount <= room, amount, 0)                           // all or nothing
+owed = p.debt + amount
+if capped:  within = owed <= (p.stock * (cents * 3)) / 1000        // public branch
+else:       within = owed <= (p.stock * select_T(floor((cents*70 << 15) / T))) >> 15
+fits = amount <= 1e13 && owed <= 1e13 && within                     // $10M per position
+       && totalDebt + amount <= 1e14 && amount <= pool cash         // $100M pool
+lent  = select(fits, amount, 0)                                     // all or nothing
 moved = cUSDC transfer of lent to owner; burn(moved, pool cash) from poolShares
 p.debt += moved;  totalDebt += moved
 version++; REFRESH_RATE
@@ -727,7 +746,7 @@ version++; REFRESH_RATE
 
 The 60% limit of D14 is not computed: it cannot bind while every target is at
 least 1.4, since the target then allows at most 50%.
-The UI's "Max you can borrow" is `room`.
+The UI's "Max you can borrow" is the largest `amount` that fits.
 
 ### repay(encAmount)
 
@@ -743,17 +762,18 @@ version++; REFRESH_RATE
 
 ### withdrawStock(encAmount)
 
-Keeps the target health of the chosen caution (D22). Works while the market is
-closed. **Never reverts because of the price.**
+Keeps the target health of the chosen caution (D22), or the 30% cap while the
+market is closed or closing (D38). **Never reverts because of the price.**
 
 ```
 (price, valid, confirmed, stale) = priceSource.read()
 usable = valid && confirmed && !stale                               // public
 CHECKPOINT; ACCRUE_BORROWER
-if usable:
-    safe  = p.debt * select(T) <= (p.stock - min(amount, p.stock)) * (price * 70)
-else:
-    safe  = p.debt == 0                                             // only a debt-free owner gets shares out
+(cents, capped) = usable ? terms(price) : (none, false)
+left = p.stock - min(amount, p.stock)
+if no cents:  safe = p.debt == 0                                    // only a debt-free owner gets shares out
+elif capped:  safe = p.debt <= (left * (cents * 3)) / 1000
+else:         safe = p.debt * select(T) <= left * (cents * 70)
 out   = select(amount <= p.stock && safe, amount, 0)
 moved = cTSLAB transfer to owner
 p.stock -= moved
@@ -766,7 +786,9 @@ The anchor does not change.
 ### withdrawSavings(encAmount)
 
 Owner only (the position of `msg.sender`). **Never paused.** Needs the target
-health of the chosen caution, or no debt (D27). Never reverts because of the price,
+health of the chosen caution, or no debt (D27); while the market is closed that
+health is measured at `terms(price)`, the 30% cap does not apply, and without a
+closing price only a debt-free owner is paid (D38). Never reverts because of the price,
 the phase or the amount.
 
 ```
@@ -775,8 +797,9 @@ usable = valid && confirmed && !stale                               // public
 held   = pos.phase == 1 && !planIsStale(pos)                        // public: layer 1 still owed
 CHECKPOINT; ACCRUE_BORROWER
 value = value(p.savingsShares)
-if usable:  safe = p.debt * select(T) <= p.stock * (price * 70)
-else:       safe = p.debt == 0
+cents = usable ? terms(price).cents : none
+if cents:  safe = p.debt * select(T) <= p.stock * (cents * 70)
+else:      safe = p.debt == 0
 out   = held ? 0 : select(safe, min(amount, value), 0)
 moved = cUSDC transfer of out to the owner
 burn(moved, value) from p.savingsShares and totalSavingsShares

@@ -1,12 +1,12 @@
 # Privacy: who can see what
 
-**Status, 2026-12-27.** The vault is written (`contracts/VigilVault.sol` and
-`contracts/vault/`) and this page was checked against the committed code. Its tests
-run on a local FHE mock that keeps values in cleartext. The vault is deployed to BSC
-testnet and one scripted run passed there
-([`evidence/testnet-run.json`](evidence/testnet-run.json)), in which a second wallet
-was refused decryption. That run does not test every row on this page, the source is
-not verified on an explorer, and there is no audit. The design is in
+**Status, 2026-12-31.** This page was written against the vault code in `contracts/VigilVault.sol` and
+`contracts/vault/`. Its tests run on a local FHE mock that keeps values in cleartext. The vault in use is deployed
+to BSC testnet (2026-12-29, [`evidence/testnet-deploy-d38.json`](evidence/testnet-deploy-d38.json)). On it, a
+stranger was refused when asking to read a debt through the website
+([`evidence/testnet-d38-site-visit.json`](evidence/testnet-d38-site-visit.json)); an earlier vault's scripted run
+did the same ([`evidence/testnet-run.json`](evidence/testnet-run.json)). Those checks do not test every row on this
+page, and there is no audit (the contracts' source is verified on BscScan testnet and Sourcify). The design is in
 [`vault-spec.md`](vault-spec.md) and [`decisions.md`](decisions.md).
 
 ## Claim
@@ -37,7 +37,7 @@ handle to anyone". This does not mean the pool numbers cannot be inferred: see
 | Which addresses have a vault or lend | public | everyone |
 | Whether the savings yield is paused | public | everyone |
 | Time, sender and function of every call; tick phase and run count | public | everyone |
-| Price, market session, savings index | public | everyone |
+| Price, market session, savings index, recorded closing price | public | everyone |
 | Keeper fee (flat 0.02 cUSDC) and daily run counters | public | everyone |
 | Whether a keeper was actually paid | encrypted | that keeper |
 | Wrap and unwrap amounts | public | everyone |
@@ -87,6 +87,13 @@ compared between outcomes, and nothing was measured on testnet.**
 Owner calls are visible. A repayment or deposit made right after a price fall
 suggests the vault was close to a limit, whatever the amounts.
 
+Loans while the market is closed or closing (D38) use public values only to choose
+the limit. A `borrow` that is over the limit still succeeds and moves 0, so it looks
+like any other.
+
+On testnet the price is posted by our own robot, which copies Venus's mainnet price.
+It is trusted for the price; it learns and can decrypt nothing about any vault.
+
 ## What can be learned about the pool
 
 Anyone can learn the current rate tier: opening an empty vault is enough to be allowed to read the rate, and the tier shows whether use of the pool is up to 50%, 50% to 80%, or above 80%. Estimating the totals takes many visible, paid transactions. (D36)
@@ -106,6 +113,9 @@ pool has no shares left to pay it from.
 
 ## What we depend on
 
-Encryption and decryption rely on the Zama Protocol's services (coprocessor and
-key management). We have not audited them. A stolen wallet key gives access to
+Encryption and decryption rely on the Zama Protocol's services (coprocessor,
+key management and relayer). We have not audited them. The browser sends encrypted
+inputs and decryption requests through the relayer, so its operator can see which
+address asks for which encrypted value, and when, with the usual network data. By
+Zama's design it does not see the values; we have not checked that. A stolen wallet key gives access to
 everything that wallet may decrypt.

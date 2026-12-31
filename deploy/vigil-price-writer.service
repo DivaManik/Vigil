@@ -1,0 +1,33 @@
+# The price writer as a systemd USER service on a small Linux server, for one run that ends at RUN_UNTIL.
+# Install as ~/.config/systemd/user/vigil-price-writer.service; the account needs lingering enabled. See
+# docs/runbook.md. It has its own key and environment file, apart from the keeper's.
+[Unit]
+Description=Vigil price writer (BSC testnet)
+StartLimitIntervalSec=1800
+StartLimitBurst=20
+
+[Service]
+WorkingDirectory=%h/vigil/app
+# PRICE_WRITER_PRIVATE_KEY, RUN_UNTIL and the settings; mode 600.
+EnvironmentFile=%h/vigil/price-writer.env
+# Without an end date it would run for ever.
+ExecStartPre=/usr/bin/test -n "${RUN_UNTIL}"
+ExecStart=/usr/bin/node --max-old-space-size=96 keeper/src/price-writer.ts
+# A stop before RUN_UNTIL exits with 1 and is started again; after RUN_UNTIL it exits with 0 and stays down.
+Restart=on-failure
+RestartSec=60
+# A transaction in flight may finish.
+TimeoutStopSec=150
+MemoryHigh=128M
+MemoryMax=160M
+CPUWeight=20
+CPUQuota=10%
+Nice=10
+TasksMax=64
+NoNewPrivileges=yes
+UMask=0077
+LogRateLimitIntervalSec=60
+LogRateLimitBurst=100
+
+[Install]
+WantedBy=default.target

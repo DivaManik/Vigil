@@ -115,6 +115,27 @@ contract UsEquityCalendar is IUsEquityCalendar {
         }
     }
 
+    /// @inheritdoc IUsEquityCalendar
+    function currentSessionClose() external view returns (uint256) {
+        uint256 left = _secondsToClose();
+        return left == 0 ? 0 : block.timestamp + left;
+    }
+
+    /// @inheritdoc IUsEquityCalendar
+    function previousSessionClose() external view returns (uint256) {
+        uint256 today = _newYorkTime() / 1 days;
+        uint256 year = _yyyymmdd(today) / 10_000;
+        if (year != 2026 && year != 2027) return 0;
+        // No gap between two sessions of these years is close to ten days.
+        for (uint256 day = today; day + 10 > today; day--) {
+            (uint256 open, uint256 close) = _session(day);
+            if (open == 0) continue;
+            uint256 at = day * 1 days + close + _utcOffset(day * 1 days + 17 hours);
+            if (at <= block.timestamp) return at;
+        }
+        return 0;
+    }
+
     /// @notice False when the current New York date is outside the years this calendar knows.
     function isCovered() external view returns (bool) {
         uint256 year = _yyyymmdd(_newYorkTime() / 1 days) / 10_000;

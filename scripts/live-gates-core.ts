@@ -316,8 +316,7 @@ export async function runGates(context: GatesContext) {
   );
   await check('website-sdk', 2, 'The same through @zama-fhe/sdk, which the website uses', () =>
     counter('g1zama', () => {
-      if (!context.websiteSdk)
-        throw new NoRelayer('needs the relayer and the website SDK wrapper, which is not in this repository yet');
+      if (!context.websiteSdk) throw new NoRelayer('needs the relayer, which is not reachable from a fork');
       return context.websiteSdk;
     }),
   );

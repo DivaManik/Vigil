@@ -24,3 +24,6 @@ ignition/deployments/
 .cache/
 # submission drafts, private until the owner approves them
 submission/
+
+# the owner's design workspace: large, with reference screenshots; only copies in web/ are part of the site
+Vigil-mockup/

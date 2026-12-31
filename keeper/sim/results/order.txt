@@ -1,0 +1,44 @@
+# Unguarded vault-minutes under a 0.03 tBNB daily cap, 21.5 days, by the order vaults are served in.
+# "recent": below the safe price first, then the latest owner action. "exposed": forced first, then the highest
+# safe price (the one in use). Run at commit 650c78a, where both were in the code.
+10 calm 1 recent 0 exposed 0
+10 calm 2 recent 0 exposed 0
+10 calm 3 recent 0 exposed 0
+10 calm 4 recent 0 exposed 0
+10 calm 5 recent 0 exposed 0
+10 falling 1 recent 217 exposed 217
+10 falling 2 recent 470 exposed 470
+10 falling 3 recent 0 exposed 0
+10 falling 4 recent 470 exposed 475
+10 falling 5 recent 506 exposed 501
+10 crashing 1 recent 1775 exposed 2492
+10 crashing 2 recent 2977 exposed 3212
+10 crashing 3 recent 3051 exposed 2602
+10 crashing 4 recent 1824 exposed 2064
+10 crashing 5 recent 3769 exposed 2904
+10 switches 1 recent 288 exposed 288
+10 switches 2 recent 0 exposed 0
+10 switches 3 recent 577 exposed 577
+10 switches 4 recent 557 exposed 557
+10 switches 5 recent 558 exposed 456
+30 calm 1 recent 240 exposed 0
+30 calm 2 recent 0 exposed 0
+30 calm 3 recent 7 exposed 7
+30 calm 4 recent 475 exposed 475
+30 calm 5 recent 0 exposed 0
+30 falling 1 recent 1426 exposed 2676
+30 falling 2 recent 3249 exposed 1889
+30 falling 3 recent 3351 exposed 2661
+30 falling 4 recent 3555 exposed 3587
+30 falling 5 recent 1482 exposed 2207
+30 crashing 1 recent 16740 exposed 17409
+30 crashing 2 recent 21663 exposed 20372
+30 crashing 3 recent 11913 exposed 10883
+30 crashing 4 recent 12435 exposed 13259
+30 crashing 5 recent 14311 exposed 14881
+30 switches 1 recent 1462 exposed 1370
+30 switches 2 recent 1373 exposed 1373
+30 switches 3 recent 573 exposed 528
+30 switches 4 recent 4144 exposed 4154
+30 switches 5 recent 1600 exposed 1600
+TOTAL recent 117038 exposed 116146 better in cases [ 11, 11 ]

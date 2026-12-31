@@ -135,9 +135,8 @@ void describe('borrow (T-04, T-05)', () => {
     const env = await pool();
     const borrow = () => env.call(env.alice, 'borrow', USD);
     await env.calendar.write.set([false, false, false]);
-    await env.reverts(borrow(), 'MarketClosed');
-    await env.calendar.write.set([true, true, false]);
-    await env.reverts(borrow(), 'PreCloseWindow');
+    await env.calendar.write.setPreviousSessionClose([2n]); // the record is of an older session
+    await env.reverts(borrow(), 'NoClosingPrice');
     await env.calendar.write.set([true, false, false]);
     for (const flags of [
       [false, false, false],
@@ -187,8 +186,7 @@ void describe('repay and withdraw (T-21)', () => {
   void it('releases shares only while the target health holds', async () => {
     const env = await pool();
     await env.call(env.alice, 'borrow', 1_000n * USD);
-    await env.calendar.write.set([false, false, false]); // allowed while closed
-    // debt $1,000 x 1.7 / (400 x 0.7) = 6.08 shares must stay
+    // debt $1,000 x 1.7 / (400 x 0.7) = 6.08 shares must stay; closed.test.ts has the closed market
     await env.call(env.alice, 'withdrawStock', 4n * SHARE);
     assert.equal(await env.moved(env.alice), 0n);
     await env.call(env.alice, 'withdrawStock', 3n * SHARE);

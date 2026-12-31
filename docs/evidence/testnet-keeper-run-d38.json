@@ -1,0 +1,861 @@
+{
+  "recordedAt": "2026-12-30T17:17:00Z",
+  "service": {
+    "activeSince": "2026-12-29T17:10:22Z",
+    "restarts": 0,
+    "upAtRecording": "24 h 6 min",
+    "code": "commit 2eed2d7"
+  },
+  "polls": 1438,
+  "capReachedAt": "2026-12-30T15:15:26.092Z",
+  "spentOn30DecemberTbnb": "0.02285483844",
+  "errors": "One poll, at 09:48:59 UTC on 30 December: 8 failed reads (fetch failed). Nothing was sent in that poll.",
+  "ticksFrom": "All 22 ticks are on 30 December between 14:31:14 and 15:15:19 UTC, on 4 vaults, in polls whose reasons were forced (test switches, admin changes, choices or savings) or follow-up. The day's spend came from the test switches, which this code counted against the same cap.",
+  "balance": "0.05 tBNB arrived at the keeper wallet between 15:15:26 and 15:21:53 UTC, so the end balance is higher than the start. tbnbUsed is the sum over the receipts.",
+  "keeperRun": {
+    "chainId": 97,
+    "keeper": "0x044152072aAEe0ed27C49776f830dac69f630C1f",
+    "vault": "0xCA4B26ad908250B41BBE97e96d3ecaAFef58DA93",
+    "startedAt": "2026-12-29T17:10:28.753Z",
+    "endedAt": "2026-12-30T17:10:59.776Z",
+    "hours": 24,
+    "rule": "A tick on a change of price or session, an owner action or an unfinished plan; up to followUps more a cooldown apart after anything that can create a need to sell; otherwise one per heartbeat.",
+    "pollSeconds": 60,
+    "heartbeatSeconds": 21600,
+    "followUps": 15,
+    "longestGapSeconds": 93.6159999370575,
+    "continuous": true,
+    "note": "Ordinary checks were held back by the daily cap (0.03 tBNB, ordinary work stops at 0.0225) from 15:15:26 UTC on 30 December to the end of this run. The robot sent no transaction after 15:15:19 UTC. A run without restarts or gaps is not the same as vaults being checked throughout it.",
+    "lowBalance": [],
+    "restarts": 0,
+    "gaps": [],
+    "ticks": 22,
+    "pollsWithErrors": 1,
+    "gasUsed": "229497133",
+    "tbnbUsed": "0.02296170094",
+    "balanceStartTbnb": "0.037166855486695245",
+    "balanceEndTbnb": "0.064205154546695245",
+    "transactions": [
+      {
+        "link": "https://testnet.bscscan.com/tx/0x2f6dedbf09b4ed16c0555683b0ffc3f38eb287f3ffb9f5ad4c5cf8b70bcb38ea",
+        "call": "accrueLender",
+        "user": "0x9b5208D4c5AEdd02698B2E29d1d6F09764a91ac8",
+        "ok": true,
+        "gasUsed": "1068625"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x3525fac1328e0c61cf99ecc4d2d0df4a23da13d513d5eb27667aab16fa864e11",
+        "call": "accrue",
+        "user": null,
+        "ok": true,
+        "gasUsed": "417514"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x59173e39a75dcfc9d68b11d284d877a708d1b2837711ad4fb28be1c2fe62a366",
+        "call": "tickAccrue",
+        "user": "0x4Cf68d3eacAF286fDA74d74ddd0D7eDbcfe44b01",
+        "ok": true,
+        "gasUsed": "1268278"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0xa01ce0407e4e21774c3fa39fcbc504e6c3dc4c54be952f03772d551cfe64cb11",
+        "call": "tickDefend",
+        "user": "0x4Cf68d3eacAF286fDA74d74ddd0D7eDbcfe44b01",
+        "ok": true,
+        "gasUsed": "2185058"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0xfa08e4e5fd83859f85d17f4c1944b391521e74fcb8de4dc85736f29d0839a167",
+        "call": "tickLockPlan",
+        "user": "0x4Cf68d3eacAF286fDA74d74ddd0D7eDbcfe44b01",
+        "ok": true,
+        "gasUsed": "1198764"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0xacc8c6bed97d0659efdbb70005e1e36f363e924d9a53b0e5e0bd69f6c7468f5a",
+        "call": "tickSell",
+        "user": "0x4Cf68d3eacAF286fDA74d74ddd0D7eDbcfe44b01",
+        "ok": true,
+        "gasUsed": "3476117"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0xabde8ab903cdc6b4f5dda887b2846814f57d56630fe6cec531f4501abfd2c2ed",
+        "call": "tickFinish",
+        "user": "0x4Cf68d3eacAF286fDA74d74ddd0D7eDbcfe44b01",
+        "ok": true,
+        "gasUsed": "2162372"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x2b7eeee82ac7ae6a660e54d57202ba4d997d0fbf05d7731f348cc81f0dfb3fdd",
+        "call": "tickAccrue",
+        "user": "0xb9B344056fc398D429d7bEa16075b8E7272b20cc",
+        "ok": true,
+        "gasUsed": "1257478"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0xff1207338eebc3ab922f807263ce2766e7f37bbe8162aaff207738733906cab4",
+        "call": "tickDefend",
+        "user": "0xb9B344056fc398D429d7bEa16075b8E7272b20cc",
+        "ok": true,
+        "gasUsed": "2184900"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x874f33ea1a145dd9655ff5f8b910690950b21049cd647aeaf86e0863f5cbabdd",
+        "call": "tickLockPlan",
+        "user": "0xb9B344056fc398D429d7bEa16075b8E7272b20cc",
+        "ok": true,
+        "gasUsed": "1198764"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0xf18f16787032474e162d895c774ce5f247e0ba91e6f0f3894c38f2426dd70706",
+        "call": "tickSell",
+        "user": "0xb9B344056fc398D429d7bEa16075b8E7272b20cc",
+        "ok": true,
+        "gasUsed": "3473475"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x227055a8b7e84265c1d53211008dade5cbaea6982bcefd0852161f81af4ae0f4",
+        "call": "tickFinish",
+        "user": "0xb9B344056fc398D429d7bEa16075b8E7272b20cc",
+        "ok": true,
+        "gasUsed": "2128014"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x783ef207e91da70e230e4a225b25dcab6ee812470d7d656495555eeaa2ac5a26",
+        "call": "tickAccrue",
+        "user": "0x09247f9cA4b5cF899d493838750cFd389aE52B42",
+        "ok": true,
+        "gasUsed": "1274736"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x4de04af55cf60c5e65923b243e9b82ace571d3ecadee596e53a5a16eec0c025b",
+        "call": "tickDefend",
+        "user": "0x09247f9cA4b5cF899d493838750cFd389aE52B42",
+        "ok": true,
+        "gasUsed": "2251616"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x35ee3bdeba8dd62b2f9171a44609d828a1912e83451f6203868642faa31eb592",
+        "call": "tickLockPlan",
+        "user": "0x09247f9cA4b5cF899d493838750cFd389aE52B42",
+        "ok": true,
+        "gasUsed": "1215864"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x37c799bc58478ef0e0382d7c1817f003b310636d21c7b4cc58f930dcfdbdb985",
+        "call": "tickSell",
+        "user": "0x09247f9cA4b5cF899d493838750cFd389aE52B42",
+        "ok": true,
+        "gasUsed": "3544359"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0xa4d808f170ec192e2b28d4dcab7f8ab407856f37903520370bf5ee155f1a31ae",
+        "call": "tickFinish",
+        "user": "0x09247f9cA4b5cF899d493838750cFd389aE52B42",
+        "ok": true,
+        "gasUsed": "2145430"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x8897df196a934922a0f0bfb5ffe20b032b5ed6a8fd56e6706322c008879034ca",
+        "call": "tickAccrue",
+        "user": "0xcC87be0270da7939F5b7cc0C235134e9d7007aE5",
+        "ok": true,
+        "gasUsed": "1274724"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0xfef70140e5c83405c5ea8a8afe118a8d97fa2fd6e6cc80ce79dcb54e649bb95a",
+        "call": "tickDefend",
+        "user": "0xcC87be0270da7939F5b7cc0C235134e9d7007aE5",
+        "ok": true,
+        "gasUsed": "2251288"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x874e5831b6de1d2383cea59d8568a10fe08fa6476893494818cd088296524799",
+        "call": "tickLockPlan",
+        "user": "0xcC87be0270da7939F5b7cc0C235134e9d7007aE5",
+        "ok": true,
+        "gasUsed": "1215852"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x3bb22d976a13de0b7334bbfc8b23f062ed9bba3e4bd8529df43bb69462c2a666",
+        "call": "tickSell",
+        "user": "0xcC87be0270da7939F5b7cc0C235134e9d7007aE5",
+        "ok": true,
+        "gasUsed": "3544663"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x4bb8c6a4302f216affb7a3a23a254516a656c68ee71d4a6dc27fe0c4a8db669e",
+        "call": "tickFinish",
+        "user": "0xcC87be0270da7939F5b7cc0C235134e9d7007aE5",
+        "ok": true,
+        "gasUsed": "2145260"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x29bb66efa4ceac2f1f4b1889f9cebdb72c21eeb938ca2b012ec694d2f9bef9a1",
+        "call": "accrue",
+        "user": null,
+        "ok": true,
+        "gasUsed": "417514"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x8e1495c09bd83ed9fd56bfe6ae4843e87c076b55d1bcb42e89ad804e46c33946",
+        "call": "tickAccrue",
+        "user": "0x4Cf68d3eacAF286fDA74d74ddd0D7eDbcfe44b01",
+        "ok": true,
+        "gasUsed": "1257373"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x9a8c5e555e85668949995e98492c7ca4dbe7fee10416ce40e128f5e13911593f",
+        "call": "tickDefend",
+        "user": "0x4Cf68d3eacAF286fDA74d74ddd0D7eDbcfe44b01",
+        "ok": true,
+        "gasUsed": "2187316"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0xe3d11d60058998484adaf7b2841e0fd0d90ea98d1031f30dcc84e83e8d219642",
+        "call": "tickLockPlan",
+        "user": "0x4Cf68d3eacAF286fDA74d74ddd0D7eDbcfe44b01",
+        "ok": true,
+        "gasUsed": "1201819"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x4e0b08825743c8e3571a6e77fd0cb462c28238b9e93bb2f952053d3ac5676a5c",
+        "call": "tickSell",
+        "user": "0x4Cf68d3eacAF286fDA74d74ddd0D7eDbcfe44b01",
+        "ok": true,
+        "gasUsed": "3475676"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0xf0d20d814a609c63a5fefbe06e19671b63589ba6dc2bac003ba30bf55af3db92",
+        "call": "tickFinish",
+        "user": "0x4Cf68d3eacAF286fDA74d74ddd0D7eDbcfe44b01",
+        "ok": true,
+        "gasUsed": "2128172"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x39b1c9bf71e43c73b4428d6d70be3a8a196f88ddc0597a39e60000b3457a56e5",
+        "call": "tickAccrue",
+        "user": "0xb9B344056fc398D429d7bEa16075b8E7272b20cc",
+        "ok": true,
+        "gasUsed": "1259535"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0xdaed2bfb01aeb016cd574414e2e7e6ea3205bdbe7818889b87163fc990ca84f0",
+        "call": "tickDefend",
+        "user": "0xb9B344056fc398D429d7bEa16075b8E7272b20cc",
+        "ok": true,
+        "gasUsed": "2187474"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x8fc9f6d95880d6dbe29c6387e7a0e75177c6ae8b055c4fb053b69664044383d7",
+        "call": "tickLockPlan",
+        "user": "0xb9B344056fc398D429d7bEa16075b8E7272b20cc",
+        "ok": true,
+        "gasUsed": "1201819"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x75510a85ee87bdd515787357e1fb816a68a43662aca1649e1173354672ddcd40",
+        "call": "tickSell",
+        "user": "0xb9B344056fc398D429d7bEa16075b8E7272b20cc",
+        "ok": true,
+        "gasUsed": "3475518"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0xf7a539eb4441276b68a57b71041df3572e116b354adb2d00ca73f6eda410cb96",
+        "call": "tickFinish",
+        "user": "0xb9B344056fc398D429d7bEa16075b8E7272b20cc",
+        "ok": true,
+        "gasUsed": "2127698"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x0ab585cce708a5b4f1072b02770d4e3a983b100087da528b2ba184f61dde2f37",
+        "call": "tickAccrue",
+        "user": "0x09247f9cA4b5cF899d493838750cFd389aE52B42",
+        "ok": true,
+        "gasUsed": "1259693"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0xd1b9c11eae74f6c36ea04572636a63069983152da700d5b4e8be7b59cae09023",
+        "call": "tickDefend",
+        "user": "0x09247f9cA4b5cF899d493838750cFd389aE52B42",
+        "ok": true,
+        "gasUsed": "2187474"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0xbff02cd316b27120fdd5c19add846029e7f9c6b8c229651effbe9dcfccc6dcaf",
+        "call": "tickLockPlan",
+        "user": "0x09247f9cA4b5cF899d493838750cFd389aE52B42",
+        "ok": true,
+        "gasUsed": "1201819"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x5bc6bb5933db5945d67851db0aa47abbc8872f7f4304f2dc1c06815421f58d21",
+        "call": "tickSell",
+        "user": "0x09247f9cA4b5cF899d493838750cFd389aE52B42",
+        "ok": true,
+        "gasUsed": "3475360"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x0d656844baa7012636e5cdcf9295f056b8fc2533c1a4496120ed34fdb3902f5c",
+        "call": "tickFinish",
+        "user": "0x09247f9cA4b5cF899d493838750cFd389aE52B42",
+        "ok": true,
+        "gasUsed": "2127852"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x50d8325ab7f29c282fc2e6a6d4566286f1a116fc916fb88bfc59df98a451eb75",
+        "call": "tickAccrue",
+        "user": "0xcC87be0270da7939F5b7cc0C235134e9d7007aE5",
+        "ok": true,
+        "gasUsed": "1259681"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x098a4e2d16f8250cd64cbbfc7e81f23a6ff8996fb1cd8f6f54bac8d719db868b",
+        "call": "tickDefend",
+        "user": "0xcC87be0270da7939F5b7cc0C235134e9d7007aE5",
+        "ok": true,
+        "gasUsed": "2187620"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x3380367111c30fc6c22febedaad0e2a09fe8e310cf71d6e64c5647a0125bcd7a",
+        "call": "tickLockPlan",
+        "user": "0xcC87be0270da7939F5b7cc0C235134e9d7007aE5",
+        "ok": true,
+        "gasUsed": "1201807"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x8429cb3fc9bed2dfde3a789575121a33976ded90017dc75b52b235258c103357",
+        "call": "tickSell",
+        "user": "0xcC87be0270da7939F5b7cc0C235134e9d7007aE5",
+        "ok": true,
+        "gasUsed": "3475664"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x770e851bc61e8c59a562e4c1f0cc8ef6ced1551d630bade1b61eb1e36fddaa2b",
+        "call": "tickFinish",
+        "user": "0xcC87be0270da7939F5b7cc0C235134e9d7007aE5",
+        "ok": true,
+        "gasUsed": "2127844"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0xd32b5531a15f4bec5526a12e9f0189dc1c64d237e55edc08d2f843156fe3b739",
+        "call": "accrue",
+        "user": null,
+        "ok": true,
+        "gasUsed": "417830"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x279e390d1389754fe65fa9e54267e2abfe26e7cacbfb5b96f19ff426f268209b",
+        "call": "tickAccrue",
+        "user": "0x4Cf68d3eacAF286fDA74d74ddd0D7eDbcfe44b01",
+        "ok": true,
+        "gasUsed": "1260009"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x4acbf588c61213f85dbdc317aaa82bc5b0e18240ce7c11e2b67b8008de7c6bce",
+        "call": "tickDefend",
+        "user": "0x4Cf68d3eacAF286fDA74d74ddd0D7eDbcfe44b01",
+        "ok": true,
+        "gasUsed": "2187589"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0xc39028c61be520d60a2d17fcf1c4a07d56b7daef350f30558923c5713b017738",
+        "call": "tickLockPlan",
+        "user": "0x4Cf68d3eacAF286fDA74d74ddd0D7eDbcfe44b01",
+        "ok": true,
+        "gasUsed": "1200979"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0xce00713450cef1bdd8980499e9db212eeabe2495e5c361598f6240798ce6f71d",
+        "call": "tickSell",
+        "user": "0x4Cf68d3eacAF286fDA74d74ddd0D7eDbcfe44b01",
+        "ok": true,
+        "gasUsed": "3476436"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x0795993627d1598fede4f1035cc4f8b9983bc8be0b9be6e0bec1a1ff6762a877",
+        "call": "tickFinish",
+        "user": "0x4Cf68d3eacAF286fDA74d74ddd0D7eDbcfe44b01",
+        "ok": true,
+        "gasUsed": "2128330"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x570c7c1d64c554a17e670ad214dfa5aa0eb05a6259321e2752d583a237945a8a",
+        "call": "tickAccrue",
+        "user": "0xb9B344056fc398D429d7bEa16075b8E7272b20cc",
+        "ok": true,
+        "gasUsed": "1260167"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0xb7abcccde86ca6e6f130703615054ec36c7bd68f7e23a4153a4e0bff71e42e32",
+        "call": "tickDefend",
+        "user": "0xb9B344056fc398D429d7bEa16075b8E7272b20cc",
+        "ok": true,
+        "gasUsed": "2187431"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0xf77731bae8c6be4e33c750d4f8eec4057700b519cb5c813517ff901f85c516e6",
+        "call": "tickLockPlan",
+        "user": "0xb9B344056fc398D429d7bEa16075b8E7272b20cc",
+        "ok": true,
+        "gasUsed": "1200979"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x171c61433ddc6722e6d7e61e85f6a97fc58fa6d8644a62a6120ad0f8edb5e814",
+        "call": "tickSell",
+        "user": "0xb9B344056fc398D429d7bEa16075b8E7272b20cc",
+        "ok": true,
+        "gasUsed": "3475646"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x795cf03141cafebd21dee436711b9d6be3cb28233de012afbbd2202bbdc93689",
+        "call": "tickFinish",
+        "user": "0xb9B344056fc398D429d7bEa16075b8E7272b20cc",
+        "ok": true,
+        "gasUsed": "2127698"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x3a61e1a04c88abb58fa4f0d88324aa63c3785ec852da3cad01d0a2c424f8840d",
+        "call": "tickAccrue",
+        "user": "0x09247f9cA4b5cF899d493838750cFd389aE52B42",
+        "ok": true,
+        "gasUsed": "1259377"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x1e30eb66f4ccca15fba21a2ac2917309d0c583503e0f20de082dc353c83017b9",
+        "call": "tickDefend",
+        "user": "0x09247f9cA4b5cF899d493838750cFd389aE52B42",
+        "ok": true,
+        "gasUsed": "2186957"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x7d2c82c967e601cb554f8cde9d6a735666c9a113c373e50d4b325242e4261d83",
+        "call": "tickLockPlan",
+        "user": "0x09247f9cA4b5cF899d493838750cFd389aE52B42",
+        "ok": true,
+        "gasUsed": "1200979"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0xc255d06299bdb462c3aa6c309e58ca95ec895b206c88695268476b14875dd809",
+        "call": "tickSell",
+        "user": "0x09247f9cA4b5cF899d493838750cFd389aE52B42",
+        "ok": true,
+        "gasUsed": "3476120"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x07eb4eda2e997a8925628972ba06a4321fe5f739d2eabee8957e3f671cf607fc",
+        "call": "tickFinish",
+        "user": "0x09247f9cA4b5cF899d493838750cFd389aE52B42",
+        "ok": true,
+        "gasUsed": "2127698"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x4563883c9eb0d34859796d4982ae4e4e68ad7d0d3cc49f205246a4f7ef099252",
+        "call": "tickAccrue",
+        "user": "0xcC87be0270da7939F5b7cc0C235134e9d7007aE5",
+        "ok": true,
+        "gasUsed": "1259681"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0xafd8470fef0bfb5a2f3a805cae96041b7621bed2099b3ff46fea55f1dd7f3a69",
+        "call": "tickDefend",
+        "user": "0xcC87be0270da7939F5b7cc0C235134e9d7007aE5",
+        "ok": true,
+        "gasUsed": "2186945"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x4edf55100d53334aa6261e74bccd8bada05942764d3b62851769fb1e061dd739",
+        "call": "tickLockPlan",
+        "user": "0xcC87be0270da7939F5b7cc0C235134e9d7007aE5",
+        "ok": true,
+        "gasUsed": "1200967"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x4b082b250e2e927b6862d2fa2f3834b75acf65250ad5a65367281bea2519577e",
+        "call": "tickSell",
+        "user": "0xcC87be0270da7939F5b7cc0C235134e9d7007aE5",
+        "ok": true,
+        "gasUsed": "3476108"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x836325ba621756a0c527d44283e4bb1bb0e697aacf70b52d4ebd412a25bacbe6",
+        "call": "tickFinish",
+        "user": "0xcC87be0270da7939F5b7cc0C235134e9d7007aE5",
+        "ok": true,
+        "gasUsed": "2127528"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x7d79fdb4b8b7a4f08fc03db0ca8f8ac8754267a4aece5995cab41944e51858c8",
+        "call": "accrue",
+        "user": null,
+        "ok": true,
+        "gasUsed": "417514"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x01cb00f92ad7d0487e6e0110c1ca470d59d3920591384040fbe5995fc43c2bc7",
+        "call": "tickAccrue",
+        "user": "0x4Cf68d3eacAF286fDA74d74ddd0D7eDbcfe44b01",
+        "ok": true,
+        "gasUsed": "1259693"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x06a1355d31058da6e3a72ce94b4baad173774012baeb218c4db6e64cb0f89f0f",
+        "call": "tickDefend",
+        "user": "0x4Cf68d3eacAF286fDA74d74ddd0D7eDbcfe44b01",
+        "ok": true,
+        "gasUsed": "2187273"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x676d7d94f4d6f9b027bf56a231fac1c4a52831c897cc5a164d75407ac6234727",
+        "call": "tickLockPlan",
+        "user": "0x4Cf68d3eacAF286fDA74d74ddd0D7eDbcfe44b01",
+        "ok": true,
+        "gasUsed": "1200979"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x6779317188932c05fa48224943b78f6e559f3981c2984ec29089040bf653fe14",
+        "call": "tickSell",
+        "user": "0x4Cf68d3eacAF286fDA74d74ddd0D7eDbcfe44b01",
+        "ok": true,
+        "gasUsed": "3473636"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x62b55071d116160c910719d1b2aab2730ff47094784672b989e8ae14c48541e9",
+        "call": "tickFinish",
+        "user": "0x4Cf68d3eacAF286fDA74d74ddd0D7eDbcfe44b01",
+        "ok": true,
+        "gasUsed": "2128014"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x1eb18079f39c1261bdc8ddaad6dd4cfe4bf9760548be8f1665f29e65b32c9e8c",
+        "call": "tickAccrue",
+        "user": "0xb9B344056fc398D429d7bEa16075b8E7272b20cc",
+        "ok": true,
+        "gasUsed": "1270809"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x19776c05a95e9a074512ab17cbef170b46247b3807f35e3415b861cb1972b492",
+        "call": "tickDefend",
+        "user": "0xb9B344056fc398D429d7bEa16075b8E7272b20cc",
+        "ok": true,
+        "gasUsed": "2187273"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0xed77fb83e03294fb44b7e7ff9287e29e49df7b995c633246123133cad2e568cf",
+        "call": "tickLockPlan",
+        "user": "0xb9B344056fc398D429d7bEa16075b8E7272b20cc",
+        "ok": true,
+        "gasUsed": "1200975"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x2c5446f34aa77c3a709d0c13e5e76da87c4890272325df46b995999001cf19b2",
+        "call": "tickSell",
+        "user": "0xb9B344056fc398D429d7bEa16075b8E7272b20cc",
+        "ok": true,
+        "gasUsed": "3475962"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x245c34e73ac907c56135a56f6b93b20eff2dca5048aa09739b0977365bab1b33",
+        "call": "tickFinish",
+        "user": "0xb9B344056fc398D429d7bEa16075b8E7272b20cc",
+        "ok": true,
+        "gasUsed": "2128014"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0xa38cc62163b001c4da27ec26b80d4318641204deabc20eabb06dd441700d2fab",
+        "call": "tickAccrue",
+        "user": "0x09247f9cA4b5cF899d493838750cFd389aE52B42",
+        "ok": true,
+        "gasUsed": "1259847"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x4e8e52d0a0008a2fc9db785b6a38ee5353f5715f67039d47da3c446f76be9de4",
+        "call": "tickDefend",
+        "user": "0x09247f9cA4b5cF899d493838750cFd389aE52B42",
+        "ok": true,
+        "gasUsed": "2187115"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0xaf40f33c2e751502867ee4cdb97bf95f45d5bbbc8dcb90c4a6919c86c476e39a",
+        "call": "tickLockPlan",
+        "user": "0x09247f9cA4b5cF899d493838750cFd389aE52B42",
+        "ok": true,
+        "gasUsed": "1200979"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0xac0d9afe56465a80ea8142d4999ab64e8f4e8568eabe45220c83e5c2e7cfa1de",
+        "call": "tickSell",
+        "user": "0x09247f9cA4b5cF899d493838750cFd389aE52B42",
+        "ok": true,
+        "gasUsed": "3475962"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0xcf35c89e4c864b3807bf89458e704aeb1671aa189740ee94297cc5ddb8fc1b10",
+        "call": "tickFinish",
+        "user": "0x09247f9cA4b5cF899d493838750cFd389aE52B42",
+        "ok": true,
+        "gasUsed": "2128172"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x072beb7bf71b77686e419909f05bc21e3e12602f53eac6d77a42bc942b733116",
+        "call": "tickAccrue",
+        "user": "0xcC87be0270da7939F5b7cc0C235134e9d7007aE5",
+        "ok": true,
+        "gasUsed": "1259839"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x8cfb9b172bba11b5270b3c4cf4a266b05b11262d53754fd0c8b7de92c50c7706",
+        "call": "tickDefend",
+        "user": "0xcC87be0270da7939F5b7cc0C235134e9d7007aE5",
+        "ok": true,
+        "gasUsed": "2187419"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x3b922b266f2f3807413636f4a68f1d9bd1adec76774cc5ed0ee871e314e104f6",
+        "call": "tickLockPlan",
+        "user": "0xcC87be0270da7939F5b7cc0C235134e9d7007aE5",
+        "ok": true,
+        "gasUsed": "1200967"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x2b0c99027e9df4c60a9908fc9862d5eea103ad41f53039ff6a9be7fe628b9a51",
+        "call": "tickSell",
+        "user": "0xcC87be0270da7939F5b7cc0C235134e9d7007aE5",
+        "ok": true,
+        "gasUsed": "3476582"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x54055d3c1834bb47d35c371d7cfc0e30db1e0c395a5b8c8e61203d3cd4681d66",
+        "call": "tickFinish",
+        "user": "0xcC87be0270da7939F5b7cc0C235134e9d7007aE5",
+        "ok": true,
+        "gasUsed": "2128002"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x2b3577f681f07967cec7681988fa484fb15b10d0961f0a0ac6b3813157280056",
+        "call": "accrue",
+        "user": null,
+        "ok": true,
+        "gasUsed": "416878"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x8c27a2a86bc1915b32ee2b80c683f6831c8d38942fe745d3a4743c962962bff0",
+        "call": "tickAccrue",
+        "user": "0x4Cf68d3eacAF286fDA74d74ddd0D7eDbcfe44b01",
+        "ok": true,
+        "gasUsed": "1257219"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x36a53e979dce487461039adfeab8b7f3f035dd5e4da417495b9ac84e523c1a1d",
+        "call": "tickDefend",
+        "user": "0x4Cf68d3eacAF286fDA74d74ddd0D7eDbcfe44b01",
+        "ok": true,
+        "gasUsed": "2186325"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0xf25758f4045ce895221f58ed51a10aca5bc42884b0e10efe088b48e578e44cb9",
+        "call": "tickLockPlan",
+        "user": "0x4Cf68d3eacAF286fDA74d74ddd0D7eDbcfe44b01",
+        "ok": true,
+        "gasUsed": "1200979"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0xfa9f5b01b1efbd34fa215a47c3681b311b9efbf089fc0850fd5ba59b2459d1a4",
+        "call": "tickSell",
+        "user": "0x4Cf68d3eacAF286fDA74d74ddd0D7eDbcfe44b01",
+        "ok": true,
+        "gasUsed": "3475646"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x630859aa4cf95ae4f98f8be00e360eea1b8ec9b04ed517aa9bdc690426fa8257",
+        "call": "tickFinish",
+        "user": "0x4Cf68d3eacAF286fDA74d74ddd0D7eDbcfe44b01",
+        "ok": true,
+        "gasUsed": "2127224"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x28697b1adba1ebbd8f037dfd02e81122a7a99426ba0151ab2a42d27a6557b627",
+        "call": "tickAccrue",
+        "user": "0xb9B344056fc398D429d7bEa16075b8E7272b20cc",
+        "ok": true,
+        "gasUsed": "1259377"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0xc7c140302dbc2abd765241127d6e4ac259dbb3d5cc8c085ad65775270629c684",
+        "call": "tickDefend",
+        "user": "0xb9B344056fc398D429d7bEa16075b8E7272b20cc",
+        "ok": true,
+        "gasUsed": "2186799"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x9ec0e74ef095e5ee1997599f17afb1878bd15f7f6ffe70e92df555a73802a7e6",
+        "call": "tickLockPlan",
+        "user": "0xb9B344056fc398D429d7bEa16075b8E7272b20cc",
+        "ok": true,
+        "gasUsed": "1200979"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x9210c29c7312a9756b5dfc0808ff02b4d7b2c6de9decd6b701d9f858628aa9bb",
+        "call": "tickSell",
+        "user": "0xb9B344056fc398D429d7bEa16075b8E7272b20cc",
+        "ok": true,
+        "gasUsed": "3475330"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x2836a2db064bb7847c663c3fc73ad4d2c12b51751203cd6c03ad33614046bb4f",
+        "call": "tickFinish",
+        "user": "0xb9B344056fc398D429d7bEa16075b8E7272b20cc",
+        "ok": true,
+        "gasUsed": "2127540"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x6c723f8058d1a1a078409acf3aee45cb2d598ff675d62d03f5b5988a02a9c840",
+        "call": "tickAccrue",
+        "user": "0x09247f9cA4b5cF899d493838750cFd389aE52B42",
+        "ok": true,
+        "gasUsed": "1259219"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0xb5803698e1b8be760f2166f9eac0caf3c82313e8f4c0cdb23a6c7f056e677de6",
+        "call": "tickDefend",
+        "user": "0x09247f9cA4b5cF899d493838750cFd389aE52B42",
+        "ok": true,
+        "gasUsed": "2186799"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x942487fbf0401807fad01e79f577e857bee096c3c3db53f58947ce6b9d8a9ba4",
+        "call": "tickLockPlan",
+        "user": "0x09247f9cA4b5cF899d493838750cFd389aE52B42",
+        "ok": true,
+        "gasUsed": "1200979"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x22fa405276daa898f5b356acd6ff24f3c9a3928dc0d404faa0065c18b6ea82cf",
+        "call": "tickSell",
+        "user": "0x09247f9cA4b5cF899d493838750cFd389aE52B42",
+        "ok": true,
+        "gasUsed": "3475962"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0xa757e3c51a56a8a2204e5148637da25e7e86a22d706bdc69dd02cf21a9bfa6d6",
+        "call": "tickFinish",
+        "user": "0x09247f9cA4b5cF899d493838750cFd389aE52B42",
+        "ok": true,
+        "gasUsed": "2127540"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x136c82e97165b673ff154d6ab73eeb3240a3f50b9611c96f7d9d4163b888f3e5",
+        "call": "tickAccrue",
+        "user": "0xcC87be0270da7939F5b7cc0C235134e9d7007aE5",
+        "ok": true,
+        "gasUsed": "1259681"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x635feaf2e3cab6865aa4a4763ad2873e23f5b9ec8836758ad505ead8ddc8295b",
+        "call": "tickDefend",
+        "user": "0xcC87be0270da7939F5b7cc0C235134e9d7007aE5",
+        "ok": true,
+        "gasUsed": "2186471"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0xdd0d81fc1219804f4fc6aec16f9f17f31f69cae6f5a8308dc8649c0f657a9e91",
+        "call": "tickLockPlan",
+        "user": "0xcC87be0270da7939F5b7cc0C235134e9d7007aE5",
+        "ok": true,
+        "gasUsed": "1200967"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x4c2a54b7fe563631aaaaffeb191fb80126103dcc6b7ea868d508d5015d246156",
+        "call": "tickSell",
+        "user": "0xcC87be0270da7939F5b7cc0C235134e9d7007aE5",
+        "ok": true,
+        "gasUsed": "3475634"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0xf1ee767a58565a0ee7b3f6f1559f87898921e679296bf01955da2323183f673a",
+        "call": "tickFinish",
+        "user": "0xcC87be0270da7939F5b7cc0C235134e9d7007aE5",
+        "ok": true,
+        "gasUsed": "2127686"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x627449ebeab688ba068a550ad0c09881240ac7a093b361f55900fba287b8be2a",
+        "call": "accrue",
+        "user": null,
+        "ok": true,
+        "gasUsed": "417356"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0xca025dffccf5834ff95ff7817b8297f233a0a1b45302b47f63218edbde813881",
+        "call": "tickAccrue",
+        "user": "0x4Cf68d3eacAF286fDA74d74ddd0D7eDbcfe44b01",
+        "ok": true,
+        "gasUsed": "1259693"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0xea684dcbd57c02bd29c9a2ec9b9e3c6e131633b2fbd2775a85aacbc683a96537",
+        "call": "tickDefend",
+        "user": "0x4Cf68d3eacAF286fDA74d74ddd0D7eDbcfe44b01",
+        "ok": true,
+        "gasUsed": "2186957"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0xce3ada8c1c203f1532e06f000184e6133f9185a04fe00de7d22cf20f0b98ff5c",
+        "call": "tickLockPlan",
+        "user": "0x4Cf68d3eacAF286fDA74d74ddd0D7eDbcfe44b01",
+        "ok": true,
+        "gasUsed": "1200975"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0x12e68159463a276aa8513a434d72cc8147dc8ab78b1508c20e16d64ecdc86696",
+        "call": "tickSell",
+        "user": "0x4Cf68d3eacAF286fDA74d74ddd0D7eDbcfe44b01",
+        "ok": true,
+        "gasUsed": "3472846"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0xb66f3ee9e3e3748c1d3886410d96a2549f27bd631b529fcfb3d97d49aa332214",
+        "call": "tickFinish",
+        "user": "0x4Cf68d3eacAF286fDA74d74ddd0D7eDbcfe44b01",
+        "ok": true,
+        "gasUsed": "2127540"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0xbc3f59e5966059435af9304154c2aa1b24e9b4af65df69e7f93e2f5378809648",
+        "call": "tickAccrue",
+        "user": "0xb9B344056fc398D429d7bEa16075b8E7272b20cc",
+        "ok": true,
+        "gasUsed": "1259535"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0xbe1acde70daab70e948b4b94f52de3786d0c5df33fa15d63583a8182c046e1ca",
+        "call": "tickDefend",
+        "user": "0xb9B344056fc398D429d7bEa16075b8E7272b20cc",
+        "ok": true,
+        "gasUsed": "2186799"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0xdc3e968965bc80d3fe51823c5f1c7ea50f0a7578b4f2da1feed98d3358fdb6c6",
+        "call": "tickLockPlan",
+        "user": "0xb9B344056fc398D429d7bEa16075b8E7272b20cc",
+        "ok": true,
+        "gasUsed": "1200979"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0xc5d58bd6d3bf8af19ce640ff303bd7e5aadcecf9840401a5cbf62eb35c721692",
+        "call": "tickSell",
+        "user": "0xb9B344056fc398D429d7bEa16075b8E7272b20cc",
+        "ok": true,
+        "gasUsed": "3473004"
+      },
+      {
+        "link": "https://testnet.bscscan.com/tx/0xe5ad898ab35fad49ff55e4221d05de00e1e1af7047fbc4190051435821d6d440",
+        "call": "tickFinish",
+        "user": "0xb9B344056fc398D429d7bEa16075b8E7272b20cc",
+        "ok": true,
+        "gasUsed": "2127856"
+      }
+    ],
+    "passed": true
+  }
+}

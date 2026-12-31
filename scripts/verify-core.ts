@@ -35,9 +35,9 @@ export function targets(deploymentFile: string, admin: Address): Target[] {
     };
   };
   return [
-    ...Object.entries(SOURCES).map(([key, source]) =>
-      one(key, addresses[key]!, source, args[key as keyof typeof args] as unknown[]),
-    ),
+    ...Object.entries(SOURCES)
+      .filter(([key]) => key !== 'priceBoard' || addresses[key])
+      .map(([key, source]) => one(key, addresses[key]!, source, args[key as keyof typeof args] as unknown[])),
     ...LIBRARIES.map((name) => one(name, libraries[name]!, librarySource(name), [])),
   ];
 }

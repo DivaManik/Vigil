@@ -358,7 +358,7 @@ contract VenusPriceSourceTest is Test {
             source.setPriceOverride(multiplier);
         } else {
             source.setPriceOverride(multiplier);
-            _assertRead(source, 40_000 * multiplier / 10_000, true);
+            _assertRead(source, (40_000 * multiplier) / 10_000, true);
         }
     }
 
@@ -439,10 +439,7 @@ contract VenusPriceSourceTest is Test {
         _expectBadConfig(o, a, cal, 10_001, 1, 0);
         _expectBadConfig(o, a, cal, 1500, 0, 0);
         _expectBadConfig(o, a, address(0), 1500, 1, 7200);
+        _expectBadConfig(o, a, address(0), 1500, 1, 0);
         _expectBadConfig(o, a, eoa, 1500, 1, 7200);
-    }
-
-    function test_calendarIsOptionalWhenTheHeuristicIsOff() public {
-        new VenusPriceSource(address(oracle), address(asset), address(0), 1500, 1, 0, false);
     }
 }

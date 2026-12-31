@@ -28,4 +28,8 @@ interface IPriceSource {
 
     /// @notice Same answer as `read()` would give now, without recording anything.
     function peek() external view returns (uint64 priceCents, bool valid, bool confirmed, bool possiblyStale);
+
+    /// @notice The closing price of the latest session that was recorded, and when that session closed.
+    /// (0, 0) when none was. The caller decides whether the session is the right one.
+    function lastClose() external view returns (uint64 priceCents, uint64 sessionClose);
 }

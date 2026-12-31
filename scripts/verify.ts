@@ -2,7 +2,7 @@
 //
 //   ETHERSCAN_API_KEY=... node scripts/verify.ts     (the key may also sit in .env)
 //
-// One Etherscan API key serves BscScan (API V2). Without it only Sourcify runs. It is read from the
+// The key is an Etherscan API V2 key; for chain 97 it needs a paid tier. Without it only Sourcify runs. It is read from the
 // environment and never printed. Build with --build-profile production before deploying: that is the
 // profile the explorers are given here.
 import { existsSync } from 'node:fs';
@@ -18,8 +18,8 @@ process.chdir(path.resolve(import.meta.dirname, '..'));
 if (existsSync('.env')) process.loadEnvFile('.env');
 const apiKey = process.env.ETHERSCAN_API_KEY?.trim() ?? '';
 
-const DEPLOYMENT = 'deploy/deployment.json';
-const { vault, rpcUrl } = (await import('../deploy/deployment.json', { with: { type: 'json' } })).default;
+const DEPLOYMENT = 'web/src/lib/chain/deployment.json';
+const { vault, rpcUrl } = (await import('../web/src/lib/chain/deployment.json', { with: { type: 'json' } })).default;
 if (!vault) throw new Error('No deployment yet: run deploy/testnet.ts first.');
 const client = createPublicClient({ transport: http(rpcUrl) });
 const admin = await client.readContract({ address: vault as `0x${string}`, abi: adminOf, functionName: 'owner' });

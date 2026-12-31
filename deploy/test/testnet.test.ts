@@ -75,6 +75,36 @@ void describe('deployment on a testnet fork', { skip: process.env.VIGIL_FORK !==
     });
   }
 
+  void it('deploys a price board, hands it to the writer and points the price source at it', async () => {
+    const env = await forkSetup();
+    const writer = '0x000000000000000000000000000000000000dEaD';
+    const result = await deployVigil({ ...env.context(), board: { writer } });
+    assert.deepEqual(
+      result.checks.filter((c) => !c.pass),
+      [],
+    );
+    for (const name of ['price oracle', 'board writer', 'board price is fresh']) {
+      assert.ok(
+        result.checks.some((c) => c.check === name),
+        name,
+      );
+    }
+    const written = JSON.parse(readFileSync(env.out, 'utf8'));
+    assert.equal(written.priceBoard, result.addresses.priceBoard);
+    assert.equal(written.priceSource, result.addresses.priceSource);
+    assert.equal(written.contracts.priceBoard, result.addresses.priceBoard);
+
+    // What the run cost on the fork; the FHE calls are priced by the local mock, not by the live contracts.
+    const journal = JSON.parse(readFileSync(env.context().journal, 'utf8'));
+    let gas = 0n;
+    for (const [key, step] of Object.entries(journal.steps as Record<string, { done?: `0x${string}` }>)) {
+      const used = (await env.context().publicClient.getTransactionReceipt({ hash: step.done! })).gasUsed;
+      console.log(`gas ${key} ${used}`);
+      gas += used;
+    }
+    console.log(`gas total ${gas} over ${result.transactions} transactions`);
+  });
+
   void it('refuses every chain but 97 unless a test says otherwise', async () => {
     const env = await forkSetup();
     const context = env.context();

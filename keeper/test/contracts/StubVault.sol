@@ -44,6 +44,8 @@ contract StubVault {
     event Supplied(address indexed lender);
     event Repaid(address indexed user);
     event Deposited(address indexed user);
+    event Borrowed(address indexed user);
+    event DemoOverride(uint8 kind, uint64 expiry);
 
     error TickOutOfOrder(uint8 phase);
     error PlanExpired();
@@ -58,8 +60,54 @@ contract StubVault {
         emit Deposited(user);
     }
 
+    function borrow(address user) external {
+        emit Borrowed(user);
+    }
+
+    function planStartedAt(address user) external view returns (uint64) {
+        return uint64(startedAt[user]);
+    }
+
+    function read() external view returns (uint64, bool, bool, bool) {
+        return (priceCents, priceValid, true, false);
+    }
+
     function repay(address user) external {
         emit Repaid(user);
+    }
+
+    // The test switches, and the oracle and calendar values behind them.
+    address public immutable oracle = address(this);
+    address public immutable asset = address(this);
+    uint64 public scaledCents;
+    uint64 public scaledUntil;
+    uint64 public forcedUntil;
+
+    function getPrice(address) external view returns (uint256) {
+        return uint256(priceCents) * 1e16;
+    }
+
+    function setTestPrice(uint64 cents) external {
+        scaledCents = cents;
+        scaledUntil = uint64(block.timestamp) + 3_600;
+        emit DemoOverride(1, scaledUntil);
+    }
+
+    function forceSession() external {
+        forcedUntil = uint64(block.timestamp) + 3_600;
+    }
+
+    function activeOverride() external view returns (uint256, uint64) {
+        return block.timestamp < scaledUntil ? (uint256(5_000), scaledUntil) : (uint256(10_000), uint64(0));
+    }
+
+    function forcedSession() external view returns (uint8, uint64) {
+        return block.timestamp < forcedUntil ? (uint8(2), forcedUntil) : (uint8(0), uint64(0));
+    }
+
+    /// @dev A real session is open for two more hours.
+    function currentSessionClose() external view returns (uint256) {
+        return block.timestamp + 7_200;
     }
 
     function setPrice(uint64 cents) external {
@@ -67,6 +115,7 @@ contract StubVault {
     }
 
     function peek() external view returns (uint64, bool, bool, bool) {
+        if (block.timestamp < scaledUntil) return (scaledCents, priceValid, true, false);
         return (priceCents, priceValid, true, false);
     }
 

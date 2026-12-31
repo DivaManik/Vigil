@@ -1,0 +1,5 @@
+29 December 2026 (today.ts): 2 vaults, unchanged price; tBNB for vault checks at 0.1 gwei, no cap
+16:29 to 16:50  before  checks  12  tBNB 0.0123
+16:29 to 16:50  now     checks   0  tBNB 0.0000
+16:29 to 23:59  before  checks  61  tBNB 0.0649
+16:29 to 23:59  now     checks   0  tBNB 0.0000

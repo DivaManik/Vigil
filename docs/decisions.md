@@ -192,6 +192,8 @@ Same authority as D1 to D6 (project decisions, 2026-12-26). "Why" lines marked *
 
 ## D14. Borrow limit at the target health factor
 
+**Revised by D38 (2026-12-29): the refusal while closed or closing is replaced by a smaller limit.**
+
 **Decision.** A new loan may not take debt above the `targetHF` of the chosen caution (about 41 / 35 / 30% of value), nor above 60% while open. Borrowing is refused while the market is closed or in a pre-close window. The UI shows "Max you can borrow".
 
 **Why.** *(implementer)* A loan at 60% is above the defend threshold and would be sold down at once.
@@ -455,7 +457,7 @@ The numbers are in `docs/vault-spec.md` sections 1.1, 3 and 4.4.
 **Changes spec:** 6.2, 6.4, 6.6, 6.7.
 
 
-**Amended 2026-12-26, to the ledger as built** (`ITBillLedger`, commits d50bfcf and f979986):
+**Amended 2026-12-26, to the ledger as built** (`ITBillLedger`, commits 31e3708 and 5259714):
 - `accrue()` raises the index and sends the vault the matching cUSDC in the same call. The vault pulls nothing. It calls `accrue()` first in `supply` and `withdrawSupply`.
 - All savings shares, pool cash included, stay at or below the ledger's `capShares`.
 - The vault opens its own token balances with a zero wrap.
@@ -521,3 +523,39 @@ Decision by the spec author, passed on by the coordinator (2026-12-27).
 **Checked** *(implementer)*. A stranger is refused only by `pause`, `unpause`, `transferOwnership`, `acceptOwnership` and `renounceOwnership` (`test/vault/admin.test.ts`). The last one comes with OpenZeppelin's `Ownable`; the spec author decided to keep it. Its refusal while paused is tested in `test/review/vault-review.test.ts` (F-5).
 
 **Changes spec:** 4 M-12.
+
+# D38
+
+The owner's request, decided with the spec author; passed on by the coordinator (2026-12-29).
+
+## D38. Loans while the market is closed or about to close (revises D14, D22 and D27)
+
+**Decision.** D14 refused every new loan while the market was closed or in a pre-close window. It now lends a smaller amount.
+
+| State | Price used | `borrow` and `withdrawStock` keep debt within | `withdrawSavings` with debt |
+|---|---|---|---|
+| Open | current | the caution's target (about 41 / 35 / 30% of value) | unchanged |
+| Pre-close window | current | 30% of value | unchanged |
+| Night, weekend, holiday | the lower of the closing and the current price | 30% of value | the caution's target, at that lower price |
+
+- 30% is below the limit of every caution (Very careful: 0.7 / 2.3 = 30.4%), so it is also "the smaller of 30% and the caution's limit". The test is exact: `debt * 1000 <= stock * cents * 3`, computed as `debt <= (stock * cents * 3) / 1000` (the same for integers), so that nothing is added to the debt side, the longest chain of `borrow`.
+- **Closing price.** Kept in `VenusPriceSource`. `read()` records the oracle price, without any demo scale, when it is confirmed, not possibly stale and at most 30 minutes before the close of a real session (early closes included; a forced test session does not count). A later read in that time replaces it. A reading in that time that is not yet confirmed may only lower this session's record, so that a late fall is not lost; it neither raises one nor makes one. The record names its session and counts only until the next session closes.
+- **No valid record.** While closed, `borrow` reverts `NoClosingPrice`; `withdrawStock` and `withdrawSavings` release nothing to a vault with debt, without reverting. A debt-free owner can always take everything out (D22).
+- Unchanged: an unusable price or a pause still reverts `borrow`; no shares are sold while closed; savings still repay debt while closed; the robot judges a vault at the current price only.
+
+**PriceBoard (testnet only).** The testnet Venus price is set by hand, so it never moves. `PriceBoard` holds a price posted by one writer, a robot that copies Venus's mainnet price, and answers like the Venus oracle. `VenusPriceSource` is built on it unchanged: the jump guard and the stale heuristic apply to board prices. A price older than 90 minutes is no price (the writer posts at least hourly). Posts are at least 10 minutes apart, renewals included, and each is within 15% of the one before, however old that one is; only the first has no band. The band uses the jump guard's own integer test, so a full step that the source reads is confirmed at once. The owner can replace the writer; nothing else on the board can be changed. A mainnet version reads Venus directly and has no writer. Which oracle a deployment uses is fixed when it is deployed; there is no switch.
+
+**Why.** *(implementer)* The owner wants loans outside market hours. A token price that moves at night is unproven, and the jump guard lets 15% through at once, so a rise counts only up to the close while a fall counts at once.
+
+**Known limits.**
+- The "close" is the last price the contract saw in the last 30 minutes, not the exchange's official close. Whoever reads last in that time sets it, within the jump guard; the robot reads just before the close.
+- A test session forced to Closed in the last 30 minutes of a real session finds no record, because the record is already today's.
+- **What a wrong or stolen writer can still do.** Move the price by 15% every 10 minutes, compounding: about 2.3 times, or down to 38%, in an hour, and confirmed as it goes. That is enough to lend on a false price or to have shares sold. The owner can replace the writer and pause the vault (the pause stops new loans, not sales); neither undoes what was done.
+- If the writer has just stopped, loans still use its last price for up to 90 minutes.
+- A real move larger than 15% reaches the board in steps 10 minutes apart, so the board trails the market for some minutes. Sales and loans in that time use the trailing price.
+- Two steps that nothing reads in between are more than 15% from the source's reference, so the source waits 10 minutes before it confirms them.
+- After a deployment no loan is possible while closed until a real session has closed with a read in its last 30 minutes.
+- The calendar does not know unplanned closures or halts. After such a day there is no record until the next session.
+
+**Changes spec:** 4 F-03 and F-13, 6.3, 11 T-04 and T-21.
+

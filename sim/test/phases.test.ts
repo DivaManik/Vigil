@@ -177,11 +177,20 @@ describe('D21: codes 6 and 7', () => {
 });
 
 describe('D22: withdrawStock', () => {
-  it('keeps the target health of the chosen caution, also while closed', () => {
+  it('keeps the target health of the chosen caution while open', () => {
     const v = vault(4_000n);
-    assert.equal(withdrawStock(v, 10n * SHARE, at(10_000n, { open: false })), 0n);
-    assert.equal(withdrawStock(v, 2n * SHARE, at(10_000n, { open: false })), 2n * SHARE);
+    assert.equal(withdrawStock(v, 10n * SHARE, at(10_000n)), 0n);
+    assert.equal(withdrawStock(v, 2n * SHARE, at(10_000n)), 2n * SHARE);
     assert.ok(healthBps(v, 10_000n) >= 17_000n);
+  });
+
+  it('keeps debt within 30% while closed, at the lower of the closing and the current price (D38)', () => {
+    const closed = { open: false, closePriceCents: 10_000n };
+    const v = vault(2_700n); // 90 shares at $100 carry exactly $2,700
+    assert.equal(withdrawStock(v, 10n * SHARE + 1n, at(20_000n, closed)), 0n);
+    assert.equal(withdrawStock(v, 10n * SHARE, at(20_000n, closed)), 10n * SHARE);
+    assert.equal(withdrawStock(vault(1n), 1n, at(10_000n, { open: false })), 0n);
+    assert.equal(withdrawStock(vault(0n), 100n * SHARE, at(10_000n, { open: false })), 100n * SHARE);
   });
 
   it('with an unusable price releases shares only if there is no debt', () => {

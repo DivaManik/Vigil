@@ -44,6 +44,9 @@ async function run(start: Start, actions: Action[]) {
   const market = { priceCents: PRICE, valid: true, confirmed: true, possiblyStale: false, open: true, strict: false };
   const seen = async (dt: bigint, reserve = 0n): Promise<sim.Market> => ({
     ...market,
+    // The harness turns the pre-close window on with the strict target, and keeps one closing price.
+    preClose: market.open && market.strict,
+    closePriceCents: PRICE,
     now: await now(),
     dt,
     savingsIndex: await env.ledger.read.index(),
@@ -213,6 +216,52 @@ const SCENARIOS: [string, Start, Action[]][] = [
     'a higher caution between the steps',
     {},
     [['borrow', 1_300], ['price', 30_000n], ['tick', { 2: [['caution', 2]] }], ['tick']],
+  ],
+  [
+    'loans and withdrawals while closed, under and over the closing price',
+    {},
+    [
+      ['session', 'closed'],
+      ['price', 46_000n],
+      ['borrow', 1_201],
+      ['borrow', 1_200],
+      ['withdrawStock', 1],
+      ['price', 36_000n],
+      ['repay', 200],
+      ['borrow', 81],
+      ['borrow', 80],
+      ['withdrawStock', 1],
+      ['repay', 2_000],
+      ['withdrawStock', 1_000],
+    ],
+  ],
+  [
+    'loans and withdrawals in a pre-close window',
+    { caution: 1 },
+    [
+      ['session', 'strict'],
+      ['borrow', 1_201],
+      ['borrow', 1_200],
+      ['withdrawStock', 1],
+      ['price', 44_000n],
+      ['withdrawStock', 909],
+      ['withdrawStock', 910],
+      ['session', 'open'],
+      ['borrow', 100],
+    ],
+  ],
+  [
+    'savings taken out while closed',
+    { share: 2 },
+    [
+      ...lock,
+      ['session', 'closed'],
+      ['price', 34_000n],
+      ['withdrawSavings', 100],
+      ['price', 90_000n],
+      ['withdrawSavings', 100],
+      ['session', 'open'],
+    ],
   ],
   [
     'owner calls with refusals',

@@ -15,7 +15,17 @@ import {
   type PublicClient,
   type WalletClient,
 } from 'viem';
-import { actionEvents, calendarAbi, ledgerAbi, priceAbi, userEvents, vaultAbi } from '../../src/abi.ts';
+import {
+  actionEvents,
+  calendarAbi,
+  ledgerAbi,
+  oracleAbi,
+  priceAbi,
+  switchEvents,
+  tickedEvent,
+  userEvents,
+  vaultAbi,
+} from '../../src/abi.ts';
 import type { Address, Chain } from '../../src/chain.ts';
 import { newState, runCycle } from '../../src/cycle.ts';
 import { tickPosition } from '../../src/tick.ts';
@@ -61,8 +71,10 @@ describe('the keeper on a local chain', () => {
       completed: 2,
       skipped: 0,
       errors: [],
+      leftOut: [],
       lowBalance: false,
       capReached: false,
+      testsPaused: false,
     });
     assert.deepEqual(await counts(user(1)), [1, 1, 1, 1, 1]);
     assert.deepEqual(await counts(user(2)), [1, 1, 1, 1, 1]);
@@ -105,8 +117,10 @@ describe('the keeper on a local chain', () => {
       completed: 0,
       skipped: 1,
       errors: [],
+      leftOut: [],
       lowBalance: false,
       capReached: false,
+      testsPaused: false,
     });
     assert.deepEqual(await counts(user(1)), [1, 0, 0, 0, 0]);
   });
@@ -156,6 +170,47 @@ describe('the keeper on a local chain', () => {
     assert.deepEqual(await cycle(), ['price']);
   });
 
+  it('under the safe price, checks a borrower only once the price is below it', async () => {
+    const { vault, keeper, counts, networkHelpers } = await setup();
+    const state = newState(0n);
+    const safe = { ...options, safe: { routine: 259_200, interval: 60 } };
+    const cycle = async () => {
+      await networkHelpers.time.increase(60);
+      const result = await runCycle(keeper(), state, safe, go);
+      assert.deepEqual(result.errors, []);
+      return result.reasons;
+    };
+    assert.deepEqual(await cycle(), []);
+    await vault.write.open([user(1)]);
+    assert.deepEqual(await cycle(), [], 'no borrow yet');
+    await vault.write.borrow([user(1)]);
+    assert.deepEqual(await cycle(), []);
+    await vault.write.setPrice([30_000n]);
+    // The owner was just here: theirs to check for five minutes.
+    assert.deepEqual(await cycle(), []);
+    await networkHelpers.time.increase(300);
+    assert.deepEqual(await cycle(), ['below']);
+    assert.deepEqual(await counts(user(1)), [1, 1, 1, 1, 1]);
+  });
+
+  it('reads the real price and session behind a test switch', async () => {
+    const { vault, keeper, networkHelpers } = await setup();
+    const chain = keeper();
+    assert.equal((await chain.signals()).real, undefined);
+    await vault.write.setTestPrice([20_000n]);
+    const scaled = await chain.signals();
+    assert.equal(scaled.cents, 20_000n);
+    assert.equal(scaled.real!.cents, 40_000n);
+    await networkHelpers.time.increase(3_600);
+    await vault.write.forceSession();
+    const forced = await chain.signals();
+    // Two hours before the real close: the strict target is taken to apply.
+    assert.deepEqual(
+      [forced.real!.cents, forced.real!.open, forced.real!.strict, forced.real!.preClose],
+      [40_000n, true, true, true],
+    );
+  });
+
   it('reads events through an RPC that limits the block range', async () => {
     const { vault, keeper, networkHelpers, client } = await setup();
     for (let n = 1; n <= 4; n++) {
@@ -196,13 +251,28 @@ describe('the keeper on a local chain', () => {
     for (const s of selectors([...vaultAbi, ...userEvents])) assert.ok(inVault.has(s), s);
     for (const s of selectors(ledgerAbi)) assert.ok(inLedger.has(s), s);
     for (const s of selectors(actionEvents)) assert.ok(inVault.has(s), s);
+    // Events of the contracts themselves: a check, the admin's pause and the test switches.
+    const built = (file: string, name: string) =>
+      new Set<string>(
+        selectors(
+          JSON.parse(readFileSync(path.join(root, 'artifacts', 'contracts', file, `${name}.json`), 'utf8')).abi,
+        ),
+      );
+    const vaultItself = built('VigilVault.sol', 'VigilVault');
+    for (const s of selectors([tickedEvent, ...switchEvents.slice(1)])) assert.ok(vaultItself.has(s), s);
+    for (const name of ['VenusPriceSource', 'UsEquityCalendar']) {
+      assert.ok(built(`${name}.sol`, name).has(toEventSelector(switchEvents[0]!)), name);
+    }
+    // The test switches and the oracle behind them are the contracts' own, not part of the interfaces.
     for (const [name, abi] of [
-      ['IPriceSource', priceAbi],
-      ['IUsEquityCalendar', calendarAbi],
+      ['VenusPriceSource', priceAbi],
+      ['UsEquityCalendar', calendarAbi],
     ] as const) {
-      const known = new Set<string>(selectors(JSON.parse(readFileSync(artifact(`${name}.sol`, name), 'utf8')).abi));
+      const known = built(`${name}.sol`, name);
       for (const s of selectors(abi)) assert.ok(known.has(s), s);
     }
+    const oracle = built(path.join('interfaces', 'IResilientOracle.sol'), 'IResilientOracle');
+    for (const s of selectors(oracleAbi)) assert.ok(oracle.has(s), s);
   });
 
   it('the program runs from the environment, writes its status and stops cleanly', async () => {
@@ -234,11 +304,20 @@ describe('the keeper on a local chain', () => {
         args: [user(1)],
       });
       await client.waitForTransactionReceipt({ hash });
+      // The plainest schedule, so that the first pass has something to send.
+      const borrowed = await wallet.writeContract({
+        address: vault.address,
+        abi: vault.abi,
+        functionName: 'borrow',
+        args: [user(1)],
+      });
+      await client.waitForTransactionReceipt({ hash: borrowed });
 
       const child = spawn(process.execPath, [path.join(root, 'keeper', 'src', 'main.ts')], {
         env: {
           ...process.env,
           KEEPER_PRIVATE_KEY: key,
+          SCHEDULE: 'every',
           RPC_URL: rpc,
           VAULT_ADDRESS: vault.address,
           FROM_BLOCK: '0',

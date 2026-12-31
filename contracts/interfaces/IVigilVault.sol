@@ -4,7 +4,7 @@ pragma solidity ^0.8.27;
 import {euint8, euint64, externalEuint8, externalEuint64} from "@fhevm/solidity/lib/FHE.sol";
 
 /// @title IVigilVault
-/// @notice The vault as the website and the keeper see it (docs/vault-spec.md, decisions D1 to D34).
+/// @notice The vault as the website and the keeper see it (docs/vault-spec.md, decisions D1 to D38).
 ///
 /// Units: cTSLAB and money have 6 decimals, prices are US cents, rates are basis points per year.
 ///
@@ -62,8 +62,8 @@ interface IVigilVault {
     error VaultNotOpen();
     /// @notice `borrow` needs a price that is valid, confirmed and not possibly stale.
     error PriceNotUsable();
-    error MarketClosed();
-    error PreCloseWindow();
+    /// @notice `borrow` while the market is closed, with no closing price of the session that just closed.
+    error NoClosingPrice();
     /// @notice `borrow` or `supply` while paused.
     error ActionPaused();
     /// @notice Only in demo mode.
@@ -96,16 +96,20 @@ interface IVigilVault {
     /// @notice Deposits cTSLAB. Needs no price. Above 10,000 shares in the vault, moves 0.
     function deposit(externalEuint64 amount, bytes calldata inputProof) external;
 
-    /// @notice All or nothing. Reverts when the price is unusable, the market is closed or closing, or paused.
+    /// @notice All or nothing. Reverts when the price is unusable, when paused, or while the market is closed
+    /// without a recorded closing price. While closed or in a pre-close window total debt stays within 30% of
+    /// the shares' value, taken while closed at the lower of the closing and the current price.
     function borrow(externalEuint64 amount, bytes calldata inputProof) external;
 
     /// @notice Repays up to the debt. No price, never paused.
     function repay(externalEuint64 amount, bytes calldata inputProof) external;
 
-    /// @notice Takes shares out while the target health still holds (D22). Never paused.
+    /// @notice Takes shares out while the target health still holds (D22); while closed or in a pre-close
+    /// window the 30% rule of `borrow` applies instead. Never paused.
     function withdrawStock(externalEuint64 amount, bytes calldata inputProof) external;
 
-    /// @notice Takes savings out, in money (D27). Pays 0 below the target or while a tick owes layer 1.
+    /// @notice Takes savings out, in money (D27). Pays 0 below the target or while a tick owes layer 1. While the
+    /// market is closed the target is measured at the lower of the closing and the current price (D38).
     function withdrawSavings(externalEuint64 amount, bytes calldata inputProof) external;
 
     // ---------------------------------------------------------------- lender (msg.sender)

@@ -2,7 +2,7 @@
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { createPublicClient, createWalletClient, defineChain, formatEther, http } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
-import { addSpend, maySpend } from './budget.ts';
+import { addSpend, maySpend, mayTest } from './budget.ts';
 import { type Deployment, readConfig } from './config.ts';
 import { newState, runCycle, safeMessage } from './cycle.ts';
 import { loadState, saveState } from './state.ts';
@@ -10,7 +10,8 @@ import { loop } from './loop.ts';
 import { writeStatus } from './status.ts';
 import { viemChain } from './viem-chain.ts';
 
-const deploymentFile = process.env.DEPLOYMENT_FILE || new URL('../../deploy/deployment.json', import.meta.url);
+const deploymentFile =
+  process.env.DEPLOYMENT_FILE || new URL('../../web/src/lib/chain/deployment.json', import.meta.url);
 const config = readConfig(
   process.env,
   existsSync(deploymentFile) ? (JSON.parse(readFileSync(deploymentFile, 'utf8')) as Deployment) : undefined,
@@ -42,11 +43,13 @@ const state = newState(config.fromBlock);
 const seconds = () => Math.floor(Date.now() / 1000);
 const chain = viemChain(client, wallet, config.vault, (sent) => {
   record({ type: 'sent', ...sent });
-  state.spent = addSpend(state.spent, sent.gasUsed * sent.gasPrice, seconds());
+  state.spent = addSpend(state.spent, sent.gasUsed * sent.gasPrice, seconds(), state.charging);
 });
 const options = {
   ...config,
+  safe: config.schedule === 'safe' ? { routine: config.routine, interval: config.intervalMs / 1000 } : undefined,
   maySpend: (urgent: boolean) => maySpend(state.spent, config.dailyCap, urgent, seconds()),
+  mayTest: () => mayTest(state.spent, config.testCap, seconds()),
 };
 loadState(config.stateFile, config.vault, state);
 for (const who of config.knownVaults) state.positions.add(who);
@@ -77,6 +80,12 @@ const status = {
   dailyCapTbnb: formatEther(config.dailyCap),
   /** Something was due and the daily cap held it back. */
   capReached: false,
+  /** The same for test switches, which have a budget of their own: `testsPaused` when a check was held back. */
+  testSpentTodayTbnb: '0',
+  dailyTestCapTbnb: formatEther(config.testCap),
+  testsPaused: false,
+  /** Vaults that are due and were not checked, for the cap or for want of gas: **nobody is watching them.** */
+  leftOut: [] as string[],
   positions: 0,
   lenders: 0,
   completed: 0,
@@ -96,7 +105,7 @@ function report() {
 }
 
 console.log(
-  `keeper ${account.address} on chain ${id}: reads every ${config.intervalMs / 1000} s, heartbeat ${config.heartbeat} s, ` +
+  `keeper ${account.address} on chain ${id}: reads every ${config.intervalMs / 1000} s, schedule ${config.schedule}, ` +
     `daily cap ${formatEther(config.dailyCap)}`,
 );
 report();
@@ -108,6 +117,8 @@ record({
   keeper: account.address,
   vault: config.vault,
   pollSeconds: config.intervalMs / 1000,
+  schedule: config.schedule,
+  routineSeconds: config.routine,
   heartbeatSeconds: config.heartbeat,
   followUps: config.followUps,
   longCloseFollowUps: config.longCloseFollowUps,
@@ -156,6 +167,11 @@ await loop(
       status.balanceTbnb = held === null ? status.balanceTbnb : formatEther(held);
       status.lowGas = low || (held !== null && held < config.lowBalance);
       status.capReached = capped;
+      const out = !mayTest(state.spent, config.testCap, seconds());
+      // As with the other cap: a read with nothing held back says nothing, unless the budget is back.
+      status.testsPaused = result.testsPaused || (status.testsPaused && (out || result.reasons.length === 0));
+      status.testSpentTodayTbnb = formatEther(addSpend(state.spent, 0n, seconds()).test ?? 0n);
+      status.leftOut = result.leftOut;
       status.spentTodayTbnb = formatEther(addSpend(state.spent, 0n, seconds()).wei);
       record({ type: 'poll', reasons: result.reasons, errors: result.errors.length, balance: held });
       if (first || result.reasons.length > 0) {

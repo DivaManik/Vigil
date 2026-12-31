@@ -1,0 +1,45 @@
+{
+  "name": "vigil-web",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "data": "node scripts/build-data.ts",
+    "screenshots": "node scripts/screenshots.mjs",
+    "test:chain": "vitest run -c vitest.chain.config.ts",
+    "price-history": "node scripts/price-history-sync.ts",
+    "local": "node scripts/price-history-sync.ts --with-site",
+    "e2e:chain": "node scripts/chain-e2e.mjs",
+    "checklist:chain": "node scripts/chain-checklist.mjs",
+    "walkthrough": "node scripts/walkthrough.mjs"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "5.108.10",
+    "@zama-fhe/sdk": "3.10.0",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "three": "0.172.0",
+    "viem": "2.58.15",
+    "wagmi": "3.7.12"
+  },
+  "devDependencies": {
+    "@testing-library/dom": "10.4.1",
+    "@testing-library/react": "16.3.3",
+    "@types/node": "22.19.1",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "jsdom": "27.0.1",
+    "playwright-core": "1.66.1",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

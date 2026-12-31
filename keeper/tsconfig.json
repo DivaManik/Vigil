@@ -1,4 +1,4 @@
 {
   "extends": "../tsconfig.json",
-  "include": ["hardhat.config.ts", "src", "test", "../.cache/keeper/artifacts/**/*.d.ts"]
+  "include": ["hardhat.config.ts", "src", "sim", "test", "../.cache/keeper/artifacts/**/*.d.ts"]
 }

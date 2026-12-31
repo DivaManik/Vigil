@@ -1,0 +1,536 @@
+{
+  "generatedAt": "2026-12-30T15:19:17.294Z",
+  "chainId": 97,
+  "vault": "0xCA4B26ad908250B41BBE97e96d3ecaAFef58DA93",
+  "wallet": "0x4Cf68d3eacAF286fDA74d74ddd0D7eDbcfe44b01",
+  "note": "All tokens are mocks. cTSLAB in 1e-6 shares, cUSDC in micro units, prices in cents. The market was really open; the session was not forced. The test price applies to every vault while it is on. The script sent the loan and the switches only; every check was the server keeper. Amounts of other vaults are secret.",
+  "readingNotes": [
+    "Run 1, step \"fall\" is marked failed because it expected a sale. Savings alone (54.945659 cUSDC) took health from 1.304 to 1.591, above the 1.4 guard, and the vault re-checks the guard before selling, so no sale was due. Run 2 borrowed again with empty savings and used 80% to get the sale.",
+    "Run 1, step \"off\" is marked failed because the read right after the endScenario receipt still showed the override (the public node lagged). A read at 15:03:37 UTC showed override 10000 with no expiry, price 38715 and no forced session.",
+    "The 120 s cooldown was not exercised: after the one sale health was 1.431, above the guard, so no second sale was due.",
+    "Other vaults: a Ticked event shows a check, not what it did. Every check rewrites the handles, so a changed handle proves no sale or saving. Their amounts are secret."
+  ],
+  "runs": [
+    {
+      "steps": [
+        {
+          "id": "before",
+          "expected": "no switch on, market open, board fresh",
+          "actual": {
+            "overrideExpiry": "0",
+            "forced": 0,
+            "boardAgeSeconds": 1391,
+            "open": true,
+            "preClose": false,
+            "cents": "38642"
+          },
+          "pass": true
+        },
+        {
+          "id": "borrow",
+          "expected": "the ordinary open-market limit: 83462686 is paid, though it takes the debt past the 30% limit of 221804693",
+          "actual": {
+            "asked": "83462686",
+            "moved": "83462686",
+            "thirtyPercentLimit": "221804693",
+            "targetLimit": "304437790",
+            "before": {
+              "stock": "1913330",
+              "debt": "220775104",
+              "savingsShares": "0",
+              "savingsValue": "0",
+              "anchorCents": "38665",
+              "lastSellAt": "0",
+              "lastAction": "0",
+              "cents": "38642",
+              "healthMilli": "2344",
+              "runCount": "10"
+            },
+            "after": {
+              "stock": "1913330",
+              "debt": "304238084",
+              "savingsShares": "0",
+              "savingsValue": "0",
+              "anchorCents": "38665",
+              "lastSellAt": "0",
+              "lastAction": "0",
+              "cents": "38642",
+              "healthMilli": "1701",
+              "runCount": "10"
+            }
+          },
+          "pass": true
+        },
+        {
+          "id": "rise",
+          "expected": "code 1: shares sold into savings, the anchor moved to the test price, the debt not repaid",
+          "actual": {
+            "secondsAfterTheSwitch": 381,
+            "cents": "44438",
+            "anchorBefore": "38665",
+            "anchorAfter": "44438",
+            "sharesSold": "124270",
+            "savingsBefore": "0",
+            "savingsAfter": "54945874",
+            "expectedProceeds": "54945980",
+            "debtBefore": "304238084",
+            "debtAfter": "304238253",
+            "lastAction": "1",
+            "after": {
+              "stock": "1789060",
+              "debt": "304238253",
+              "savingsShares": "54941054",
+              "savingsValue": "54945874",
+              "anchorCents": "44438",
+              "lastSellAt": "0",
+              "lastAction": "1",
+              "cents": "44438",
+              "healthMilli": "1829",
+              "runCount": "11"
+            }
+          },
+          "pass": true
+        },
+        {
+          "id": "fall",
+          "expected": "savings repay first, then one sale of at most 5% of the shares, code 4, no penalty",
+          "actual": {
+            "testPriceBps": 8200,
+            "secondsAfterTheSwitch": 396,
+            "cents": "31686",
+            "healthMilliBefore": "1304",
+            "savingsBefore": "54945874",
+            "savingsAfter": "0",
+            "sharesSold": "0",
+            "fivePercent": "89453",
+            "saleProceeds": "0",
+            "debtBefore": "304238253",
+            "debtAfter": "249292594",
+            "debtRepaid": "54945659",
+            "savingsPlusProceeds": "54945874",
+            "healthMilliAfter": "1591",
+            "lastSellAt": "0",
+            "lastAction": "2",
+            "after": {
+              "stock": "1789060",
+              "debt": "249292594",
+              "savingsShares": "0",
+              "savingsValue": "0",
+              "anchorCents": "44438",
+              "lastSellAt": "0",
+              "lastAction": "2",
+              "cents": "31686",
+              "healthMilli": "1591",
+              "runCount": "12"
+            }
+          },
+          "pass": false
+        },
+        {
+          "id": "after-the-sale",
+          "expected": "no second sale",
+          "actual": {
+            "watchedSeconds": 165,
+            "runCount": "13",
+            "stock": "1789060",
+            "debt": "249292667",
+            "healthMilli": "1594"
+          },
+          "pass": true
+        },
+        {
+          "id": "off",
+          "expected": "the real price, no switch",
+          "actual": {
+            "overrideBps": "8200",
+            "forced": 0,
+            "cents": "31746",
+            "switchOffAt": "2026-12-30T15:02:13.000Z"
+          },
+          "pass": false
+        }
+      ],
+      "transactions": [
+        {
+          "call": "borrow",
+          "hash": "0x40b7c139070e6b15379ea115c002ef15f588ec4b301d4c782338de7acc22e435",
+          "url": "https://testnet.bscscan.com/tx/0x40b7c139070e6b15379ea115c002ef15f588ec4b301d4c782338de7acc22e435",
+          "blockTime": "2026-12-30T14:44:55.000Z",
+          "tbnb": "0.0002522274"
+        },
+        {
+          "call": "setPriceOverride(11500)",
+          "hash": "0xc73e37ea7435444c95ed48d2570775070bde25e07cdeda1de7c84d93153e4ae3",
+          "url": "https://testnet.bscscan.com/tx/0xc73e37ea7435444c95ed48d2570775070bde25e07cdeda1de7c84d93153e4ae3",
+          "blockTime": "2026-12-30T14:45:26.000Z",
+          "tbnb": "0.0000050197"
+        },
+        {
+          "call": "setPriceOverride(8200)",
+          "hash": "0x80b43f1293f8a2e22c0d56f1766dc832592e59c4f25f69f54706ae8af83e357d",
+          "url": "https://testnet.bscscan.com/tx/0x80b43f1293f8a2e22c0d56f1766dc832592e59c4f25f69f54706ae8af83e357d",
+          "blockTime": "2026-12-30T14:52:30.000Z",
+          "tbnb": "0.0000033097"
+        },
+        {
+          "call": "endScenario (end of run)",
+          "hash": "0x61476de4a8a3121567ec12d519748730ce49f93cdb67dc93d6f6158bd79ff7ff",
+          "url": "https://testnet.bscscan.com/tx/0x61476de4a8a3121567ec12d519748730ce49f93cdb67dc93d6f6158bd79ff7ff",
+          "blockTime": "2026-12-30T15:02:13.000Z",
+          "tbnb": "0.0000022816"
+        }
+      ],
+      "keeperTicks": [
+        {
+          "vault": "0x4cf68d3eacaf286fda74d74ddd0d7edbcfe44b01",
+          "hash": "0xf0d20d814a609c63a5fefbe06e19671b63589ba6dc2bac003ba30bf55af3db92",
+          "at": "2026-12-30T14:50:59.000Z",
+          "by": "0x044152072aaee0ed27c49776f830dac69f630c1f"
+        },
+        {
+          "vault": "0xb9b344056fc398d429d7bea16075b8e7272b20cc",
+          "hash": "0xf7a539eb4441276b68a57b71041df3572e116b354adb2d00ca73f6eda410cb96",
+          "at": "2026-12-30T14:51:20.000Z",
+          "by": "0x044152072aaee0ed27c49776f830dac69f630c1f"
+        },
+        {
+          "vault": "0x09247f9ca4b5cf899d493838750cfd389ae52b42",
+          "hash": "0x0d656844baa7012636e5cdcf9295f056b8fc2533c1a4496120ed34fdb3902f5c",
+          "at": "2026-12-30T14:51:38.000Z",
+          "by": "0x044152072aaee0ed27c49776f830dac69f630c1f"
+        },
+        {
+          "vault": "0xcc87be0270da7939f5b7cc0c235134e9d7007ae5",
+          "hash": "0x770e851bc61e8c59a562e4c1f0cc8ef6ced1551d630bade1b61eb1e36fddaa2b",
+          "at": "2026-12-30T14:51:52.000Z",
+          "by": "0x044152072aaee0ed27c49776f830dac69f630c1f"
+        },
+        {
+          "vault": "0x4cf68d3eacaf286fda74d74ddd0d7edbcfe44b01",
+          "hash": "0x0795993627d1598fede4f1035cc4f8b9983bc8be0b9be6e0bec1a1ff6762a877",
+          "at": "2026-12-30T14:58:17.000Z",
+          "by": "0x044152072aaee0ed27c49776f830dac69f630c1f"
+        },
+        {
+          "vault": "0xb9b344056fc398d429d7bea16075b8e7272b20cc",
+          "hash": "0x795cf03141cafebd21dee436711b9d6be3cb28233de012afbbd2202bbdc93689",
+          "at": "2026-12-30T14:58:31.000Z",
+          "by": "0x044152072aaee0ed27c49776f830dac69f630c1f"
+        },
+        {
+          "vault": "0x09247f9ca4b5cf899d493838750cfd389ae52b42",
+          "hash": "0x07eb4eda2e997a8925628972ba06a4321fe5f739d2eabee8957e3f671cf607fc",
+          "at": "2026-12-30T14:58:45.000Z",
+          "by": "0x044152072aaee0ed27c49776f830dac69f630c1f"
+        },
+        {
+          "vault": "0xcc87be0270da7939f5b7cc0c235134e9d7007ae5",
+          "hash": "0x836325ba621756a0c527d44283e4bb1bb0e697aacf70b52d4ebd412a25bacbe6",
+          "at": "2026-12-30T14:59:00.000Z",
+          "by": "0x044152072aaee0ed27c49776f830dac69f630c1f"
+        },
+        {
+          "vault": "0x4cf68d3eacaf286fda74d74ddd0d7edbcfe44b01",
+          "hash": "0x62b55071d116160c910719d1b2aab2730ff47094784672b989e8ae14c48541e9",
+          "at": "2026-12-30T15:01:25.000Z",
+          "by": "0x044152072aaee0ed27c49776f830dac69f630c1f"
+        },
+        {
+          "vault": "0xb9b344056fc398d429d7bea16075b8e7272b20cc",
+          "hash": "0x245c34e73ac907c56135a56f6b93b20eff2dca5048aa09739b0977365bab1b33",
+          "at": "2026-12-30T15:01:43.000Z",
+          "by": "0x044152072aaee0ed27c49776f830dac69f630c1f"
+        },
+        {
+          "vault": "0x09247f9ca4b5cf899d493838750cfd389ae52b42",
+          "hash": "0xcf35c89e4c864b3807bf89458e704aeb1671aa189740ee94297cc5ddb8fc1b10",
+          "at": "2026-12-30T15:01:59.000Z",
+          "by": "0x044152072aaee0ed27c49776f830dac69f630c1f"
+        },
+        {
+          "vault": "0xcc87be0270da7939f5b7cc0c235134e9d7007ae5",
+          "hash": "0x54055d3c1834bb47d35c371d7cfc0e30db1e0c395a5b8c8e61203d3cd4681d66",
+          "at": "2026-12-30T15:02:14.000Z",
+          "by": "0x044152072aaee0ed27c49776f830dac69f630c1f"
+        }
+      ],
+      "stopped": null,
+      "othersBefore": {
+        "0x09247f9ca4b5cf899d493838750cfd389ae52b42": {
+          "runCount": "1",
+          "lastTick": "1798641137",
+          "stockHandle": "0x96f4cc1be473442c4c088792f4cef6157511e7dbb6ff00000000000000610500",
+          "debtHandle": "0x868e1ac3dc43b485fb52ed30687d6aaa5245dd0356ff00000000000000610500",
+          "savingsHandle": "0x3016d92e7938c490dd105f1ba8068a635aa618de30ff00000000000000610500"
+        },
+        "0xcc87be0270da7939f5b7cc0c235134e9d7007ae5": {
+          "runCount": "1",
+          "lastTick": "1798641150",
+          "stockHandle": "0xd109dbfe8641e3dda57c9173fb0fba713d6e356b8cff00000000000000610500",
+          "debtHandle": "0x0410f1dc0fa1380ab97e1c8286e7d9f8808c58ec25ff00000000000000610500",
+          "savingsHandle": "0xdec9b2a5a27ae5789bce3151a84c4bf2f954fa0e02ff00000000000000610500"
+        },
+        "0xb9b344056fc398d429d7bea16075b8e7272b20cc": {
+          "runCount": "6",
+          "lastTick": "1798641088",
+          "stockHandle": "0x6fdd4b143c7e949e81cec7b7a4e58f190073d99f23ff00000000000000610500",
+          "debtHandle": "0x9da2a0e3a5bebd79ee692f9f4cf82681a5036cec26ff00000000000000610500",
+          "savingsHandle": "0xfb06d16d249b45c8c80192c5c12b7e3ee1e265ab49ff00000000000000610500"
+        }
+      },
+      "keeperBalanceBefore": "0.032866552746695245",
+      "walletBalanceBefore": "0.007296907809375",
+      "choices": {
+        "trigger": "0",
+        "share": "2",
+        "caution": "0"
+      },
+      "switchOffAt": "2026-12-30T15:02:13.000Z",
+      "othersAfter": {
+        "0x09247f9ca4b5cf899d493838750cfd389ae52b42": {
+          "runCount": "4",
+          "lastTick": "1798642919",
+          "stockHandle": "0xeb9d5f4db821bc36f9b558a47a476c9f253a33c445ff00000000000000610500",
+          "debtHandle": "0xd945489cb59a4199d984340af4182ccf1dcb8f3b9dff00000000000000610500",
+          "savingsHandle": "0xe37568dd559ab046c8e0bceeceb8895cdca76dd323ff00000000000000610500"
+        },
+        "0xcc87be0270da7939f5b7cc0c235134e9d7007ae5": {
+          "runCount": "4",
+          "lastTick": "1798642934",
+          "stockHandle": "0xcdb1599cccbc84ff3060ed6f69cab5088d79cdc31bff00000000000000610500",
+          "debtHandle": "0xc5c9316f9321de97821631e686f83d410191c0fe0fff00000000000000610500",
+          "savingsHandle": "0xe25e785d2ef316e01ba0a4f68060f9ea3bb0f08407ff00000000000000610500"
+        },
+        "0xb9b344056fc398d429d7bea16075b8e7272b20cc": {
+          "runCount": "9",
+          "lastTick": "1798642903",
+          "stockHandle": "0xd82ec6084356e3ae8e32d76fbbf55f70d37cd54322ff00000000000000610500",
+          "debtHandle": "0xdda8ab2fd919a809478023660da17400307d0be9a4ff00000000000000610500",
+          "savingsHandle": "0xb6a16a3d7872c1b18c35c6a5a8d93f3f228e129cccff00000000000000610500"
+        }
+      },
+      "keeperBalanceAfter": "0.020438031946695245",
+      "walletBalanceAfter": "0.007034069409375",
+      "passed": false
+    },
+    {
+      "steps": [
+        {
+          "id": "before",
+          "expected": "no switch on, market open, board fresh",
+          "actual": {
+            "overrideExpiry": "0",
+            "forced": 0,
+            "boardAgeSeconds": 286,
+            "open": true,
+            "preClose": false,
+            "cents": "38715"
+          },
+          "pass": true
+        },
+        {
+          "id": "borrow",
+          "expected": "the loan is paid up to health 1.7, savings are empty",
+          "actual": {
+            "asked": "35709802",
+            "moved": "35709802",
+            "before": {
+              "stock": "1789060",
+              "debt": "249292667",
+              "savingsShares": "0",
+              "savingsValue": "0",
+              "anchorCents": "44438",
+              "lastSellAt": "0",
+              "lastAction": "0",
+              "cents": "38715",
+              "healthMilli": "1944",
+              "runCount": "13"
+            },
+            "after": {
+              "stock": "1789060",
+              "debt": "285002596",
+              "savingsShares": "0",
+              "savingsValue": "0",
+              "anchorCents": "44438",
+              "lastSellAt": "0",
+              "lastAction": "0",
+              "cents": "38715",
+              "healthMilli": "1701",
+              "runCount": "13"
+            }
+          },
+          "pass": true
+        },
+        {
+          "id": "sale",
+          "expected": "no savings left: one sale of at most 5% of the shares, code 4, no penalty",
+          "actual": {
+            "testPriceBps": 8000,
+            "secondsAfterTheSwitch": 392,
+            "cents": "30972",
+            "healthMilliBefore": "1360",
+            "sharesSold": "89451",
+            "fivePercent": "89453",
+            "saleProceeds": "27566114",
+            "debtBefore": "285002596",
+            "debtAfter": "257436642",
+            "debtRepaid": "27565954",
+            "healthMilliAfter": "1431",
+            "lastSellAt": "1798643553",
+            "lastAction": "4",
+            "after": {
+              "stock": "1699609",
+              "debt": "257436642",
+              "savingsShares": "0",
+              "savingsValue": "0",
+              "anchorCents": "44438",
+              "lastSellAt": "1798643553",
+              "lastAction": "4",
+              "cents": "30972",
+              "healthMilli": "1431",
+              "runCount": "14"
+            }
+          },
+          "pass": true
+        },
+        {
+          "id": "after-the-sale",
+          "expected": "no second sale",
+          "actual": {
+            "watchedSeconds": 165,
+            "runCount": "15",
+            "stock": "1699609",
+            "debt": "257436703",
+            "healthMilli": "1431"
+          },
+          "pass": true
+        },
+        {
+          "id": "off",
+          "expected": "the real price, no switch",
+          "actual": {
+            "overrideBps": "10000",
+            "forced": 0,
+            "cents": "38715",
+            "switchOffAt": "2026-12-30T15:16:34.000Z"
+          },
+          "pass": true
+        }
+      ],
+      "transactions": [
+        {
+          "call": "borrow",
+          "hash": "0x1c3810c84c29a24e0b7635edc84fad3ca7feab1137e34c15d2413ccac58ac74a",
+          "url": "https://testnet.bscscan.com/tx/0x1c3810c84c29a24e0b7635edc84fad3ca7feab1137e34c15d2413ccac58ac74a",
+          "blockTime": "2026-12-30T15:06:32.000Z",
+          "tbnb": "0.0002522452"
+        },
+        {
+          "call": "setPriceOverride(8000)",
+          "hash": "0x7d067eb938cc47ee2ac09f57dfdcb167a8e4172cb1000404c653ebeab959280c",
+          "url": "https://testnet.bscscan.com/tx/0x7d067eb938cc47ee2ac09f57dfdcb167a8e4172cb1000404c653ebeab959280c",
+          "blockTime": "2026-12-30T15:06:55.000Z",
+          "tbnb": "0.0000050197"
+        },
+        {
+          "call": "endScenario (end of run)",
+          "hash": "0x808fd1d9cf7af074b5179e48da048220f9df31dc29c506f1d8f8a0f7fa42810f",
+          "url": "https://testnet.bscscan.com/tx/0x808fd1d9cf7af074b5179e48da048220f9df31dc29c506f1d8f8a0f7fa42810f",
+          "blockTime": "2026-12-30T15:16:34.000Z",
+          "tbnb": "0.0000022816"
+        }
+      ],
+      "keeperTicks": [
+        {
+          "vault": "0x4cf68d3eacaf286fda74d74ddd0d7edbcfe44b01",
+          "hash": "0x630859aa4cf95ae4f98f8be00e360eea1b8ec9b04ed517aa9bdc690426fa8257",
+          "at": "2026-12-30T15:12:36.000Z",
+          "by": "0x044152072aaee0ed27c49776f830dac69f630c1f"
+        },
+        {
+          "vault": "0xb9b344056fc398d429d7bea16075b8e7272b20cc",
+          "hash": "0x2836a2db064bb7847c663c3fc73ad4d2c12b51751203cd6c03ad33614046bb4f",
+          "at": "2026-12-30T15:12:55.000Z",
+          "by": "0x044152072aaee0ed27c49776f830dac69f630c1f"
+        },
+        {
+          "vault": "0x09247f9ca4b5cf899d493838750cfd389ae52b42",
+          "hash": "0xa757e3c51a56a8a2204e5148637da25e7e86a22d706bdc69dd02cf21a9bfa6d6",
+          "at": "2026-12-30T15:13:12.000Z",
+          "by": "0x044152072aaee0ed27c49776f830dac69f630c1f"
+        },
+        {
+          "vault": "0xcc87be0270da7939f5b7cc0c235134e9d7007ae5",
+          "hash": "0xf1ee767a58565a0ee7b3f6f1559f87898921e679296bf01955da2323183f673a",
+          "at": "2026-12-30T15:13:39.000Z",
+          "by": "0x044152072aaee0ed27c49776f830dac69f630c1f"
+        },
+        {
+          "vault": "0x4cf68d3eacaf286fda74d74ddd0d7edbcfe44b01",
+          "hash": "0xb66f3ee9e3e3748c1d3886410d96a2549f27bd631b529fcfb3d97d49aa332214",
+          "at": "2026-12-30T15:15:04.000Z",
+          "by": "0x044152072aaee0ed27c49776f830dac69f630c1f"
+        },
+        {
+          "vault": "0xb9b344056fc398d429d7bea16075b8e7272b20cc",
+          "hash": "0xe5ad898ab35fad49ff55e4221d05de00e1e1af7047fbc4190051435821d6d440",
+          "at": "2026-12-30T15:15:19.000Z",
+          "by": "0x044152072aaee0ed27c49776f830dac69f630c1f"
+        }
+      ],
+      "stopped": null,
+      "othersBefore": {
+        "0x09247f9ca4b5cf899d493838750cfd389ae52b42": {
+          "runCount": "4",
+          "lastTick": "1798642919",
+          "stockHandle": "0xeb9d5f4db821bc36f9b558a47a476c9f253a33c445ff00000000000000610500",
+          "debtHandle": "0xd945489cb59a4199d984340af4182ccf1dcb8f3b9dff00000000000000610500",
+          "savingsHandle": "0xe37568dd559ab046c8e0bceeceb8895cdca76dd323ff00000000000000610500"
+        },
+        "0xcc87be0270da7939f5b7cc0c235134e9d7007ae5": {
+          "runCount": "4",
+          "lastTick": "1798642934",
+          "stockHandle": "0xcdb1599cccbc84ff3060ed6f69cab5088d79cdc31bff00000000000000610500",
+          "debtHandle": "0xc5c9316f9321de97821631e686f83d410191c0fe0fff00000000000000610500",
+          "savingsHandle": "0xe25e785d2ef316e01ba0a4f68060f9ea3bb0f08407ff00000000000000610500"
+        },
+        "0xb9b344056fc398d429d7bea16075b8e7272b20cc": {
+          "runCount": "9",
+          "lastTick": "1798642903",
+          "stockHandle": "0xd82ec6084356e3ae8e32d76fbbf55f70d37cd54322ff00000000000000610500",
+          "debtHandle": "0xdda8ab2fd919a809478023660da17400307d0be9a4ff00000000000000610500",
+          "savingsHandle": "0xb6a16a3d7872c1b18c35c6a5a8d93f3f228e129cccff00000000000000610500"
+        }
+      },
+      "keeperBalanceBefore": "0.020438031946695245",
+      "walletBalanceBefore": "0.007034069409375",
+      "switchOffAt": "2026-12-30T15:16:34.000Z",
+      "othersAfter": {
+        "0x09247f9ca4b5cf899d493838750cfd389ae52b42": {
+          "runCount": "5",
+          "lastTick": "1798643592",
+          "stockHandle": "0xaee6c860eaba62354b45670aee621da7c9d0e05b09ff00000000000000610500",
+          "debtHandle": "0x3071cf88efb2b2c985eacf90fec1352b623018dd63ff00000000000000610500",
+          "savingsHandle": "0x4116005764bab71993fae92e6e7e517adc6435227eff00000000000000610500"
+        },
+        "0xcc87be0270da7939f5b7cc0c235134e9d7007ae5": {
+          "runCount": "5",
+          "lastTick": "1798643619",
+          "stockHandle": "0xba3b871ed5fdbe9e4c8604471327bd5e15bad0df60ff00000000000000610500",
+          "debtHandle": "0x80f4ac3e57d64b308ba5a1beacea9c88510b690805ff00000000000000610500",
+          "savingsHandle": "0x610d049a0fd494cd0eb87337d2fe29a6264034f4b7ff00000000000000610500"
+        },
+        "0xb9b344056fc398d429d7bea16075b8e7272b20cc": {
+          "runCount": "11",
+          "lastTick": "1798643719",
+          "stockHandle": "0x15d7f440e526c598bcd4658f2df7e8de7564b019f6ff00000000000000610500",
+          "debtHandle": "0x4288b0d53939969497015d10c8d7b18f299dde349fff00000000000000610500",
+          "savingsHandle": "0x106ed26f678596f645cb54cc18763cdec1be4864d7ff00000000000000610500"
+        }
+      },
+      "keeperBalanceAfter": "0.014205154546695245",
+      "walletBalanceAfter": "0.006774522909375",
+      "passed": true
+    }
+  ]
+}

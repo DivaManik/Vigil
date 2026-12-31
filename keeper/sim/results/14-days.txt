@@ -1,0 +1,72 @@
+ 3 calm       every           checks  4435  tBNB   4.742  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+ 3 calm       every, cap 0.03 checks   308  tBNB   0.336  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+ 3 calm       safe            checks    20  tBNB   0.027  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+ 3 calm       safe, cap 0.03  checks    20  tBNB   0.027  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+ 3 falling    every           checks  4928  tBNB   5.266  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+ 3 falling    every, cap 0.03 checks   308  tBNB   0.336  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+ 3 falling    safe            checks   174  tBNB   0.191  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+ 3 falling    safe, cap 0.03  checks   139  tBNB   0.154  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+ 3 crashing   every           checks  4624  tBNB   4.943  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+ 3 crashing   every, cap 0.03 checks   308  tBNB   0.336  missed defend/lock 1366/0  interest-only 0  unconfirmed 14820s  closes missed 0  never-borrowed locks skipped 0
+ 3 crashing   safe            checks   322  tBNB   0.350  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+ 3 crashing   safe, cap 0.03  checks   230  tBNB   0.251  missed defend/lock 585/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+ 3 rising     every           checks  3838  tBNB   4.106  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+ 3 rising     every, cap 0.03 checks   308  tBNB   0.336  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+ 3 rising     safe            checks    79  tBNB   0.091  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+ 3 rising     safe, cap 0.03  checks    79  tBNB   0.091  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+ 3 long-close every           checks  4435  tBNB   4.742  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+ 3 long-close every, cap 0.03 checks   308  tBNB   0.336  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+ 3 long-close safe            checks   143  tBNB   0.159  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+ 3 long-close safe, cap 0.03  checks   138  tBNB   0.154  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+ 3 switches   every           checks  5013  tBNB   5.357  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+ 3 switches   every, cap 0.03 checks   315  tBNB   0.343  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+ 3 switches   safe            checks    70  tBNB   0.080  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+ 3 switches   safe, cap 0.03  checks    70  tBNB   0.080  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+10 calm       every           checks 14833  tBNB  15.676  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+10 calm       every, cap 0.03 checks   308  tBNB   0.336  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+10 calm       safe            checks   133  tBNB   0.148  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+10 calm       safe, cap 0.03  checks   130  tBNB   0.145  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+10 falling    every           checks 16473  tBNB  17.405  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+10 falling    every, cap 0.03 checks   308  tBNB   0.336  missed defend/lock 235/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+10 falling    safe            checks   495  tBNB   0.531  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+10 falling    safe, cap 0.03  checks   179  tBNB   0.196  missed defend/lock 235/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+10 crashing   every           checks 15417  tBNB  16.291  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+10 crashing   every, cap 0.03 checks   308  tBNB   0.336  missed defend/lock 8485/0  interest-only 10  unconfirmed 8220s  closes missed 0  never-borrowed locks skipped 0
+10 crashing   safe            checks   777  tBNB   0.830  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+10 crashing   safe, cap 0.03  checks   230  tBNB   0.249  missed defend/lock 3169/0  interest-only 10  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+10 rising     every           checks 12845  tBNB  13.581  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+10 rising     every, cap 0.03 checks   308  tBNB   0.336  missed defend/lock 0/8595  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 4645
+10 rising     safe            checks   277  tBNB   0.301  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 5161
+10 rising     safe, cap 0.03  checks   192  tBNB   0.211  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 5161
+10 long-close every           checks 14835  tBNB  15.679  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+10 long-close every, cap 0.03 checks   308  tBNB   0.336  missed defend/lock 0/1755  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 1758
+10 long-close safe            checks   586  tBNB   0.630  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 1998
+10 long-close safe, cap 0.03  checks   245  tBNB   0.267  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 1998
+10 switches   every           checks 17838  tBNB  18.844  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+10 switches   every, cap 0.03 checks   322  tBNB   0.351  missed defend/lock 345/212  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 120
+10 switches   safe            checks  1030  tBNB   1.098  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 120
+10 switches   safe, cap 0.03  checks   263  tBNB   0.286  missed defend/lock 353/53  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 120
+30 calm       every           checks 44450  tBNB  46.786  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+30 calm       every, cap 0.03 checks   322  tBNB   0.342  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+30 calm       safe            checks   655  tBNB   0.698  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+30 calm       safe, cap 0.03  checks   220  tBNB   0.239  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+30 falling    every           checks 49379  tBNB  51.969  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+30 falling    every, cap 0.03 checks   322  tBNB   0.342  missed defend/lock 6833/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+30 falling    safe            checks  1838  tBNB   1.950  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+30 falling    safe, cap 0.03  checks   220  tBNB   0.238  missed defend/lock 4115/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+30 crashing   every           checks 46338  tBNB  48.771  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+30 crashing   every, cap 0.03 checks   322  tBNB   0.342  missed defend/lock 24795/0  interest-only 39  unconfirmed 5880s  closes missed 0  never-borrowed locks skipped 0
+30 crashing   safe            checks  2776  tBNB   2.946  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+30 crashing   safe, cap 0.03  checks   230  tBNB   0.248  missed defend/lock 17283/0  interest-only 28  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+30 rising     every           checks 38493  tBNB  40.524  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+30 rising     every, cap 0.03 checks   322  tBNB   0.342  missed defend/lock 0/32543  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 8987
+30 rising     safe            checks  1296  tBNB   1.378  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 9227
+30 rising     safe, cap 0.03  checks   269  tBNB   0.292  missed defend/lock 0/13024  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 9227
+30 long-close every           checks 44464  tBNB  46.802  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+30 long-close every, cap 0.03 checks   322  tBNB   0.342  missed defend/lock 0/8523  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 3736
+30 long-close safe            checks  2624  tBNB   2.780  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 3736
+30 long-close safe, cap 0.03  checks   276  tBNB   0.297  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 3736
+30 switches   every           checks 54574  tBNB  57.430  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 0
+30 switches   every, cap 0.03 checks   336  tBNB   0.357  missed defend/lock 794/2281  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 1072
+30 switches   safe            checks  6296  tBNB   6.650  missed defend/lock 0/0  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 1090
+30 switches   safe, cap 0.03  checks   236  tBNB   0.255  missed defend/lock 1016/2209  interest-only 0  unconfirmed 0s  closes missed 0  never-borrowed locks skipped 1090

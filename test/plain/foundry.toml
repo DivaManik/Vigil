@@ -9,7 +9,10 @@ libs = []
 auto_detect_remappings = false
 out = ".cache/forge/out"
 cache_path = ".cache/forge/cache"
-remappings = ["forge-std/=node_modules/forge-std/src/"]
+remappings = [
+    "forge-std/=node_modules/forge-std/src/",
+    "@openzeppelin/contracts/=node_modules/@openzeppelin/contracts/",
+]
 solc = "0.8.27"
 evm_version = "cancun"
 optimizer = true

@@ -22,12 +22,31 @@ contract MockPrice {
         possiblyStale = possiblyStale_;
     }
 
+    /// @notice Never an override, as the price source reports it.
+    function activeOverride() external pure returns (uint256, uint64) {
+        return (10_000, 0);
+    }
+
     function peek() public view returns (uint64, bool, bool, bool) {
         return valid ? (price, true, confirmed, possiblyStale) : (0, false, false, false);
     }
 
     function read() external view returns (uint64, bool, bool, bool) {
         return peek();
+    }
+
+    /// @notice The closing price record; it belongs to `MockCalendar.previousSessionClose()` when `closedAt`
+    /// is equal to it.
+    uint64 public closeCents = 40_000;
+    uint64 public closedAt = 1;
+
+    function setClose(uint64 cents, uint64 session) external {
+        closeCents = cents;
+        closedAt = session;
+    }
+
+    function lastClose() external view returns (uint64, uint64) {
+        return (closeCents, closedAt);
     }
 }
 
@@ -36,6 +55,17 @@ contract MockCalendar {
     bool public isOpen = true;
     bool public inPreCloseWindow;
     bool public strictTargetActive;
+    uint256 public previousSessionClose = 1;
+    uint256 public currentSessionClose; // 0: no closing price is recorded from this session
+
+    /// @notice Never a forced session, as the calendar reports it.
+    function forcedSession() external pure returns (uint8, uint64) {
+        return (0, 0);
+    }
+
+    function setPreviousSessionClose(uint256 at) external {
+        previousSessionClose = at;
+    }
 
     function set(bool open_, bool preClose_, bool strict_) external {
         isOpen = open_;
@@ -56,6 +86,10 @@ contract ReentrantPrice {
 
     function peek() external pure returns (uint64, bool, bool, bool) {
         return (40_000, true, true, false);
+    }
+
+    function lastClose() external pure returns (uint64, uint64) {
+        return (40_000, 1);
     }
 
     function read() external returns (uint64, bool, bool, bool) {

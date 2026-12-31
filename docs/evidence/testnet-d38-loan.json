@@ -1,0 +1,84 @@
+{
+  "generatedAt": "2026-12-29T16:25:36.902Z",
+  "chainId": 97,
+  "vault": "0xCA4B26ad908250B41BBE97e96d3ecaAFef58DA93",
+  "wallet": "0x4Cf68d3eacAF286fDA74d74ddd0D7eDbcfe44b01",
+  "note": "All tokens are mocks. cTSLAB in 1e-6 shares, cUSDC in micro units.",
+  "board": {
+    "address": "0x1deAE021da4b6E0fbB503D017A15Ac789f5F1FD1",
+    "price": "386.65933122439018138",
+    "writer": "0xf1e3F1e44aeDc52427d9Ba1BdE9C0CCEb67DC44A"
+  },
+  "sourceReadsCents": "38665",
+  "postFromAnotherWallet": {
+    "simulated": true,
+    "result": "NotWriter"
+  },
+  "steps": [
+    {
+      "id": "open-loan",
+      "title": "Deposit 2 cTSLAB and borrow 100 cUSDC while the market is open",
+      "transactions": [
+        {
+          "call": "faucet",
+          "hash": "0x7cd48f346a60739da772eba375d7891ca83564d33df0810599d715f75e767978",
+          "url": "https://testnet.bscscan.com/tx/0x7cd48f346a60739da772eba375d7891ca83564d33df0810599d715f75e767978",
+          "gasUsed": "50660"
+        },
+        {
+          "call": "approve",
+          "hash": "0x21395d36974631e7420913647512676a03e5912bdd10c43e9663af94d15a5d58",
+          "url": "https://testnet.bscscan.com/tx/0x21395d36974631e7420913647512676a03e5912bdd10c43e9663af94d15a5d58",
+          "gasUsed": "46256"
+        },
+        {
+          "call": "wrap",
+          "hash": "0x1c3db6b2fc26499cffd84cafba588dbcc2aaf4f4f03de003567bc5c15cbb5d4e",
+          "url": "https://testnet.bscscan.com/tx/0x1c3db6b2fc26499cffd84cafba588dbcc2aaf4f4f03de003567bc5c15cbb5d4e",
+          "gasUsed": "389566"
+        },
+        {
+          "call": "operator",
+          "hash": "0x7d52dbd393697b8f58766cd4e555f0884423338eedf74b2cf05eb42ff5be8791",
+          "url": "https://testnet.bscscan.com/tx/0x7d52dbd393697b8f58766cd4e555f0884423338eedf74b2cf05eb42ff5be8791",
+          "gasUsed": "46217"
+        },
+        {
+          "call": "operatorMoney",
+          "hash": "0x613a1c5d67dc065e8c4323a7dc81ffaa6d694690a9f9724dde2229fdf88ac651",
+          "url": "https://testnet.bscscan.com/tx/0x613a1c5d67dc065e8c4323a7dc81ffaa6d694690a9f9724dde2229fdf88ac651",
+          "gasUsed": "51210"
+        },
+        {
+          "call": "open",
+          "hash": "0x6a69b5ed6bd5c3a57cd98722fb3b4bb32293e209c4402fcc6b71e4c646c824c2",
+          "url": "https://testnet.bscscan.com/tx/0x6a69b5ed6bd5c3a57cd98722fb3b4bb32293e209c4402fcc6b71e4c646c824c2",
+          "gasUsed": "1682100"
+        },
+        {
+          "call": "deposit",
+          "hash": "0x5068ebbdc70d54391309bfeee405702b285805eb2f7dba50a9c612d425041e1d",
+          "url": "https://testnet.bscscan.com/tx/0x5068ebbdc70d54391309bfeee405702b285805eb2f7dba50a9c612d425041e1d",
+          "gasUsed": "2068824"
+        },
+        {
+          "call": "borrow",
+          "hash": "0x77b85edb26ad92bef08c7b3dd0a9bbccb1ba72799bd7eb4ad588ad1360e5e5ff",
+          "url": "https://testnet.bscscan.com/tx/0x77b85edb26ad92bef08c7b3dd0a9bbccb1ba72799bd7eb4ad588ad1360e5e5ff",
+          "gasUsed": "2517110"
+        }
+      ],
+      "expected": {
+        "received": "100000000",
+        "open": "true"
+      },
+      "observed": {
+        "received": "100000000",
+        "debt": "100000000",
+        "stock": "2000000",
+        "open": "true"
+      },
+      "pass": true
+    }
+  ]
+}

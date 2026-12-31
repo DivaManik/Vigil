@@ -7,7 +7,10 @@ the vault. No outside auditor has looked at this code.
 
 - `contracts/VigilVault.sol` and `contracts/vault/`, and how they use the ledger, the market maker, the price
   source and the calendar. The owner, lender and tick calls came first.
-- Fixes are checked at commit `cca004d`.
+- Fixes are checked at commit `2b319bc`.
+- **Added after that commit and not covered here:** loans while the market is closed or about to close (D38), and
+  the testnet `PriceBoard` with its writer. A second internal review of those led to the fixes in commit `c68bc4e`;
+  it is not written up in this repository.
 - Method: reading the code against `docs/vault-spec.md` and `docs/decisions.md`, and tests on the local FHEVM
   cleartext mock. The mock does not run real encryption, so nothing here says anything about Zama's contracts,
   coprocessor or key management.
@@ -29,11 +32,11 @@ exits 1, because it counts a failing `todo` test as a failure.
 
 | # | Severity | Finding | Proof | State |
 |---|---|---|---|---|
-| F-1 | Medium | A repayment made while the share cap was full booked no pool shares, and lenders lost that money | test F-1 | Fixed in `cca004d` |
-| F-2 | Low | A stranger could take part of a small lender's interest by calling `accrueLender` often | test F-2 | Fixed in `cca004d` |
+| F-1 | Medium | A repayment made while the share cap was full booked no pool shares, and lenders lost that money | test F-1 | Fixed in `2b319bc` |
+| F-2 | Low | A stranger could take part of a small lender's interest by calling `accrueLender` often | test F-2 | Fixed in `2b319bc` |
 | F-3 | Low | Any address can read the rate tier without moving money | test F-3 | Accepted and disclosed (D36) |
 | F-4 | Info | A lender cannot take back the whole deposit at once when no interest has accrued yet: rounding keeps a few millionths | test F-4 | Accepted (D33 rounding) |
-| F-5 | Info | The owner could renounce ownership while paused, leaving borrow and supply paused for ever | test F-5 | Fixed in `cca004d` |
+| F-5 | Info | The owner could renounce ownership while paused, leaving borrow and supply paused for ever | test F-5 | Fixed in `2b319bc` |
 
 ### F-1. Repayments at the share cap
 

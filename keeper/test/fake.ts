@@ -1,5 +1,6 @@
 // An in-memory vault with the tick rules of docs/vault-spec.md 4.1, for the keeper's unit tests.
 import type { Address, Chain, Position, Step } from '../src/chain.ts';
+import type { Kind } from '../src/safe.ts';
 import type { Signals } from '../src/schedule.ts';
 
 export const USER = '0x0000000000000000000000000000000000000001' as Address;
@@ -7,6 +8,8 @@ export const USER = '0x0000000000000000000000000000000000000001' as Address;
 export class FakeVault implements Chain {
   phase = 0;
   stale = false;
+  startedAt = 0;
+  priceAt?: Chain['priceAt'];
   runs = 0n;
   priceValid = true;
   calls: string[] = [];
@@ -14,7 +17,11 @@ export class FakeVault implements Chain {
   broken: string | null = null;
   /** Runs before each call, as another keeper's transaction landing first would. */
   before: ((call: string) => void) | null = null;
-  logs: { block: bigint; kind: 'position' | 'lender' | 'action' | 'choices' | 'deposit'; who: Address }[] = [];
+  logs: {
+    block: bigint;
+    kind: 'position' | 'lender' | 'action' | 'choices' | 'deposit' | Kind | 'switch';
+    who: Address;
+  }[] = [];
   /** The chain's clock, in seconds. */
   now = 1_000_000;
   market: Signals = {
@@ -56,19 +63,25 @@ export class FakeVault implements Chain {
       positions: hit.filter((l) => l.kind === 'position').map((l) => l.who),
       lenders: hit.filter((l) => l.kind === 'lender').map((l) => l.who),
       actions: hit
-        .filter((l) => l.kind === 'action' || l.kind === 'choices' || l.kind === 'deposit')
+        .filter((l) => !['position', 'lender', 'switch'].includes(l.kind))
         .map((l) => ({
           id: `${l.block}:${l.who}:${l.kind}`,
           block: l.block,
           user: l.who,
-          choices: l.kind === 'choices',
-          deposit: l.kind === 'deposit',
+          // `action` is any owner call that needs no special care.
+          kind: (l.kind === 'action' ? 'repay' : l.kind) as Kind,
         })),
+      switches: hit
+        .filter((l) => l.kind === 'switch')
+        .map((l) => ({ id: `${l.block}:switch`, block: l.block, test: true })),
     };
   }
 
+  /** Set while a test switch is on: `market` is then what the vault sees. */
+  real: Signals | undefined;
+
   async signals() {
-    return { ...this.market, valid: this.priceValid && this.market.valid, now: this.now };
+    return { ...this.market, valid: this.priceValid && this.market.valid, now: this.now, real: this.real };
   }
 
   async cooldown() {
@@ -76,7 +89,12 @@ export class FakeVault implements Chain {
   }
 
   async position(): Promise<Position> {
-    return { phase: this.phase, stale: this.phase >= 1 && this.phase <= 3 && this.stale, runs: this.runs };
+    return {
+      phase: this.phase,
+      stale: this.phase >= 1 && this.phase <= 3 && this.stale,
+      runs: this.runs,
+      startedAt: this.startedAt,
+    };
   }
 
   async tick(step: Step) {

@@ -1,0 +1,248 @@
+{
+  "generatedAt": "2026-12-29T21:17:43.374Z",
+  "chainId": 97,
+  "vault": "0xCA4B26ad908250B41BBE97e96d3ecaAFef58DA93",
+  "wallet": "0x4Cf68d3eacAF286fDA74d74ddd0D7eDbcfe44b01",
+  "note": "All tokens are mocks. cTSLAB in 1e-6 shares, cUSDC in micro units. No price or session switch was used. Debt figures are the stored debt: interest is booked at each owner call.",
+  "rule": "limit = floor(stock x cents x 3 / 1000), cents = the lower of the closing price and the current price",
+  "market": {
+    "start": {
+      "blockTime": "1798578800",
+      "open": "false",
+      "boardPrice": "384594775807161701690",
+      "boardPostedAt": "1798576990",
+      "boardAgeSeconds": "1810",
+      "currentCents": "38459",
+      "priceUsable": "true",
+      "closeCents": "38459",
+      "closeSession": "1798578000",
+      "previousSessionClose": "1798578000",
+      "priceOverrideExpiry": "0",
+      "forcedSession": "0",
+      "cents": "38459"
+    },
+    "end": {
+      "blockTime": "1798579055",
+      "open": "false",
+      "boardPrice": "384594775807161701690",
+      "boardPostedAt": "1798576990",
+      "boardAgeSeconds": "2065",
+      "currentCents": "38459",
+      "priceUsable": "true",
+      "closeCents": "38459",
+      "closeSession": "1798578000",
+      "previousSessionClose": "1798578000",
+      "priceOverrideExpiry": "0",
+      "forcedSession": "0",
+      "cents": "38459"
+    },
+    "boardPriceUsd": "384.59477580716170169"
+  },
+  "before": {
+    "stock": "2000000",
+    "storedDebt": "100000239",
+    "savings": "0",
+    "wallet": "800040000"
+  },
+  "after": {
+    "stock": "2000000",
+    "storedDebt": "230754005",
+    "savings": "0",
+    "wallet": "930791224"
+  },
+  "steps": [
+    {
+      "id": "accrue",
+      "title": "Borrow 0 while closed: books the interest",
+      "transactions": [
+        {
+          "call": "borrow",
+          "hash": "0x2812d14b90b7bd677a5052c78204d238e0aec4b271df1bde562559aa8331b9c1",
+          "url": "https://testnet.bscscan.com/tx/0x2812d14b90b7bd677a5052c78204d238e0aec4b271df1bde562559aa8331b9c1",
+          "gasUsed": "2414457",
+          "block": 151371551,
+          "blockTime": "2026-12-29T21:13:41.000Z",
+          "tbnb": "0.0002414457"
+        }
+      ],
+      "expected": {
+        "moved": "0"
+      },
+      "observed": {
+        "moved": "0",
+        "debtBefore": "100000239",
+        "debt": "100002749",
+        "at": "1798578821",
+        "apr": "500",
+        "atTime": "2026-12-29T21:13:41.000Z"
+      },
+      "pass": true
+    },
+    {
+      "id": "over",
+      "title": "Ask for one unit more than the 30% limit leaves",
+      "transactions": [
+        {
+          "call": "borrow",
+          "hash": "0xcd22501d9ab0fe14914e0161df16b0f6f9e408bbdf3da79a818ca3cee351fcc8",
+          "url": "https://testnet.bscscan.com/tx/0xcd22501d9ab0fe14914e0161df16b0f6f9e408bbdf3da79a818ca3cee351fcc8",
+          "gasUsed": "2412579",
+          "block": 151371643,
+          "blockTime": "2026-12-29T21:14:23.000Z",
+          "tbnb": "0.0002412579"
+        }
+      ],
+      "expected": {
+        "moved": "0"
+      },
+      "observed": {
+        "cents": "38459",
+        "boardAgeSeconds": "1858",
+        "limit": "230754000",
+        "asked": "130751246",
+        "owedWhenMined": "100002756",
+        "overTheLimitBy": "2",
+        "moved": "0",
+        "debtBefore": "100002749",
+        "debt": "100002756",
+        "interestBooked": "7",
+        "at": "1798578863",
+        "atTime": "2026-12-29T21:14:23.000Z"
+      },
+      "pass": true
+    },
+    {
+      "id": "fill",
+      "title": "Ask for the most that fits",
+      "transactions": [
+        {
+          "call": "borrow",
+          "hash": "0x38e3d4a8cfe998d06dbfbfeea8f5cda8b6c098a35ce7e30c2008e35f7b282ec7",
+          "url": "https://testnet.bscscan.com/tx/0x38e3d4a8cfe998d06dbfbfeea8f5cda8b6c098a35ce7e30c2008e35f7b282ec7",
+          "gasUsed": "2412287",
+          "block": 151371744,
+          "blockTime": "2026-12-29T21:15:08.000Z",
+          "tbnb": "0.0002412287"
+        }
+      ],
+      "expected": {
+        "moved": "130751224"
+      },
+      "observed": {
+        "cents": "38459",
+        "boardAgeSeconds": "1900",
+        "limit": "230754000",
+        "margin": "20",
+        "asked": "130751224",
+        "moved": "130751224",
+        "debtBefore": "100002756",
+        "debt": "230753988",
+        "leftUnderTheLimit": "12",
+        "walletBefore": "800040000",
+        "walletAfter": "930791224",
+        "at": "1798578908",
+        "atTime": "2026-12-29T21:15:08.000Z"
+      },
+      "pass": true
+    },
+    {
+      "id": "more",
+      "title": "Ask for a little more",
+      "transactions": [
+        {
+          "call": "borrow",
+          "hash": "0xc49846847936d2ac6b752c2d168ad189541af1e694f7bc5308d3d920edd3f5b7",
+          "url": "https://testnet.bscscan.com/tx/0xc49846847936d2ac6b752c2d168ad189541af1e694f7bc5308d3d920edd3f5b7",
+          "gasUsed": "2412785",
+          "block": 151371845,
+          "blockTime": "2026-12-29T21:15:54.000Z",
+          "tbnb": "0.0002412785"
+        }
+      ],
+      "expected": {
+        "moved": "0"
+      },
+      "observed": {
+        "cents": "38459",
+        "limit": "230754000",
+        "asked": "13",
+        "moved": "0",
+        "debtBefore": "230753988",
+        "debt": "230754005",
+        "at": "1798578954",
+        "atTime": "2026-12-29T21:15:54.000Z"
+      },
+      "pass": true
+    },
+    {
+      "id": "lend",
+      "title": "Lend 10 cUSDC",
+      "transactions": [
+        {
+          "call": "supply",
+          "hash": "0x3fdbb02399ff9927473ee5ef7a9217d039f69548144d83f8f25cd07e75aebb8c",
+          "url": "https://testnet.bscscan.com/tx/0x3fdbb02399ff9927473ee5ef7a9217d039f69548144d83f8f25cd07e75aebb8c",
+          "gasUsed": "2239356",
+          "block": 151371928,
+          "blockTime": "2026-12-29T21:16:31.000Z",
+          "tbnb": "0.0002239356"
+        }
+      ],
+      "expected": {
+        "moved": "10000000"
+      },
+      "observed": {
+        "lentBefore": "0",
+        "lent": "10000000",
+        "moved": "10000000",
+        "walletBefore": "930791224",
+        "walletAfter": "920791224",
+        "at": "1798578991",
+        "atTime": "2026-12-29T21:16:31.000Z"
+      },
+      "pass": true
+    },
+    {
+      "id": "takeback",
+      "title": "Take the 10 cUSDC back",
+      "transactions": [
+        {
+          "call": "withdraw",
+          "hash": "0x1129ff1d28bdee2d3191eecbff2b2dbf23519640f5e781ccfb3d13ced47c9ce3",
+          "url": "https://testnet.bscscan.com/tx/0x1129ff1d28bdee2d3191eecbff2b2dbf23519640f5e781ccfb3d13ced47c9ce3",
+          "gasUsed": "2288278",
+          "block": 151372007,
+          "blockTime": "2026-12-29T21:17:07.000Z",
+          "tbnb": "0.0002288278"
+        }
+      ],
+      "expected": {
+        "moved": "10000000"
+      },
+      "observed": {
+        "lentBefore": "10000000",
+        "lent": "0",
+        "moved": "10000000",
+        "walletBefore": "920791224",
+        "walletAfter": "930791224",
+        "at": "1798579027",
+        "atTime": "2026-12-29T21:17:07.000Z"
+      },
+      "pass": true
+    }
+  ],
+  "spent": {
+    "gasUsed": "14179742",
+    "tbnb": "0.0014179742",
+    "topUp": {
+      "from": "0x9b5208D4c5AEdd02698B2E29d1d6F09764a91ac8",
+      "value": "0.0025",
+      "hash": "0xa3e003cf23a3472dad2d736c820b1161aeac64bdf36696318f2cf19413786b4d",
+      "fee": "0.0000021"
+    },
+    "walletBalanceBefore": "0.003087493809375",
+    "walletBalanceAfter": "0.004169519609375"
+  },
+  "explorer": "https://testnet.bscscan.com/tx/",
+  "passed": true
+}

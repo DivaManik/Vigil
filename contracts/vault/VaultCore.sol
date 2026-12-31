@@ -28,6 +28,9 @@ library VaultCore {
 
     /// @dev value x LT, with the price in cents and both amounts in 6 decimals: price x 70.
     uint64 internal constant LT_PER_CENT = 70;
+    /// @dev The 30% cap of a closed or closing market: debt <= stock x cents x 3 / 1000 (D38).
+    uint64 internal constant CAP_DEBT = 1_000;
+    uint64 internal constant CAP_PER_CENT = 3;
     uint256 internal constant BPS = 10_000;
     uint256 internal constant SPREAD_BPS = 50;
     uint64 internal constant EMERGENCY_HF = 10_500;

@@ -1,0 +1,267 @@
+{
+  "chainId": 97,
+  "vault": "0xCA4B26ad908250B41BBE97e96d3ecaAFef58DA93",
+  "priceSource": "0x78ece5bf5847e473E67c1eff561F1E4fEf200762",
+  "keeperCode": "commit a99ba2f, running since 2026-12-30T17:18:55Z",
+  "presser": "0x4Cf68d3eacAF286fDA74d74ddd0D7eDbcfe44b01",
+  "keeper": "0x044152072aAEe0ed27C49776f830dac69f630C1f",
+  "note": "One press of the test price to 90%, market really closed, by the web test wallet. Whether the check sold anything is encrypted and was not read. All tokens are mocks.",
+  "before": {
+    "market": {
+      "block": 151596623,
+      "time": "2026-12-31T01:25:00.000Z",
+      "overrideBps": 10000,
+      "forcedSession": 0,
+      "marketOpen": false,
+      "priceUsd": "386.72"
+    },
+    "status": {
+      "lastRunAt": "2026-12-31T01:23:30.025Z",
+      "balanceTbnb": "0.064205154546695245",
+      "spentTodayTbnb": "0",
+      "testSpentTodayTbnb": "0",
+      "capReached": false,
+      "testsPaused": false,
+      "lastError": null,
+      "positions": 12
+    },
+    "runCounts": {
+      "0x4Cf68d3eacAF286fDA74d74ddd0D7eDbcfe44b01": 15,
+      "0xb9B344056fc398D429d7bEa16075b8E7272b20cc": 11,
+      "0x7f664a2e019708CFDAbEF63eBD1535d455C414ac": 0,
+      "0x3b1e188cFDB755714Fa6f8944E830CFae921A77e": 0,
+      "0x09247f9cA4b5cF899d493838750cFd389aE52B42": 5,
+      "0xcC87be0270da7939F5b7cc0C235134e9d7007aE5": 5,
+      "0x02533DD96AcF198ec3f04B222f0670F7C591769e": 0,
+      "0x2f6248381759e53D6BF4E43aE8892d0Ff23A2d63": 0,
+      "0xb0e5a356fa9B665bDf13B52bbE2584Ea7aD2bB3e": 0,
+      "0x47D26B016c74Cee3ae4b972f49c0f4C0E89777b2": 0,
+      "0xD780CAeE2351F11d68dAa513BEb498319E840949": 0,
+      "0xc5e3aEd06e68e662DBb8606C53a6D68c116D49db": 0
+    }
+  },
+  "press": {
+    "call": "setPriceOverride(9000)",
+    "hash": "0xe7efcca2f85dd7ba51e898205b7f83b91008272561a5712f5f67a4b2f1702d10",
+    "url": "https://testnet.bscscan.com/tx/0xe7efcca2f85dd7ba51e898205b7f83b91008272561a5712f5f67a4b2f1702d10",
+    "block": 151596638,
+    "time": "2026-12-31T01:25:07.000Z",
+    "gasUsed": "50197",
+    "tbnb": "0.0000050197",
+    "priceSeenUsd": "348.05"
+  },
+  "keeperTransactions": [
+    {
+      "call": "accrue",
+      "user": null,
+      "hash": "0x78ac5890bb4d27756d0cdb257cccda33245655a85854f455a2b531293d99496c",
+      "url": "https://testnet.bscscan.com/tx/0x78ac5890bb4d27756d0cdb257cccda33245655a85854f455a2b531293d99496c",
+      "block": 151597365,
+      "time": "2026-12-31T01:30:34.000Z",
+      "gasUsed": "417356",
+      "tbnb": "0.0000417356"
+    },
+    {
+      "call": "tickAccrue",
+      "user": "0x4Cf68d3eacAF286fDA74d74ddd0D7eDbcfe44b01",
+      "hash": "0x629c231855046143bdfb1ff57f97e1251a93058beae3c7cc89db0e69e2180a11",
+      "url": "https://testnet.bscscan.com/tx/0x629c231855046143bdfb1ff57f97e1251a93058beae3c7cc89db0e69e2180a11",
+      "block": 151597371,
+      "time": "2026-12-31T01:30:37.000Z",
+      "gasUsed": "1270025",
+      "tbnb": "0.0001270025"
+    },
+    {
+      "call": "tickDefend",
+      "user": "0x4Cf68d3eacAF286fDA74d74ddd0D7eDbcfe44b01",
+      "hash": "0xa17e89255599d5ec2db172bb2c717bfff54ebc69709b272cda4da3928600607c",
+      "url": "https://testnet.bscscan.com/tx/0xa17e89255599d5ec2db172bb2c717bfff54ebc69709b272cda4da3928600607c",
+      "block": 151597376,
+      "time": "2026-12-31T01:30:39.000Z",
+      "gasUsed": "1886594",
+      "tbnb": "0.0001886594"
+    },
+    {
+      "call": "tickLockPlan",
+      "user": "0x4Cf68d3eacAF286fDA74d74ddd0D7eDbcfe44b01",
+      "hash": "0x88f49b99c23c2bf6b728708cbf72c302dec9452c7598733a1d80c02f603ea39b",
+      "url": "https://testnet.bscscan.com/tx/0x88f49b99c23c2bf6b728708cbf72c302dec9452c7598733a1d80c02f603ea39b",
+      "block": 151597381,
+      "time": "2026-12-31T01:30:41.000Z",
+      "gasUsed": "158164",
+      "tbnb": "0.0000158164"
+    },
+    {
+      "call": "tickSell",
+      "user": "0x4Cf68d3eacAF286fDA74d74ddd0D7eDbcfe44b01",
+      "hash": "0x259b49f6baee86fa022f2fdfe548a8e153ea372a9a85db109ef87a4f0f2438b7",
+      "url": "https://testnet.bscscan.com/tx/0x259b49f6baee86fa022f2fdfe548a8e153ea372a9a85db109ef87a4f0f2438b7",
+      "block": 151597386,
+      "time": "2026-12-31T01:30:44.000Z",
+      "gasUsed": "3477932",
+      "tbnb": "0.0003477932"
+    },
+    {
+      "call": "tickFinish",
+      "user": "0x4Cf68d3eacAF286fDA74d74ddd0D7eDbcfe44b01",
+      "hash": "0xc2327ac1dd7fe63be1a9ec548f34e134598b2ac01826ac636a5848df1a2013b8",
+      "url": "https://testnet.bscscan.com/tx/0xc2327ac1dd7fe63be1a9ec548f34e134598b2ac01826ac636a5848df1a2013b8",
+      "block": 151597390,
+      "time": "2026-12-31T01:30:45.000Z",
+      "gasUsed": "1912465",
+      "tbnb": "0.0001912465"
+    }
+  ],
+  "switchOff": {
+    "call": "endScenario() on the price source only; no forced session was on",
+    "hash": "0x64f5bf430f420218020b44d757e657ac198e45d6ed7e0e89bd01333bca29adbd",
+    "url": "https://testnet.bscscan.com/tx/0x64f5bf430f420218020b44d757e657ac198e45d6ed7e0e89bd01333bca29adbd",
+    "block": 151598269,
+    "time": "2026-12-31T01:37:21.000Z",
+    "gasUsed": "22816",
+    "tbnb": "0.0000022816"
+  },
+  "after": {
+    "market": {
+      "block": 151599337,
+      "time": "2026-12-31T01:45:23.000Z",
+      "overrideBps": 10000,
+      "forcedSession": 0,
+      "marketOpen": false,
+      "priceUsd": "386.72"
+    },
+    "status": {
+      "lastRunAt": "2026-12-31T01:45:31.224Z",
+      "balanceTbnb": "0.063292900946695245",
+      "spentTodayTbnb": "0",
+      "testSpentTodayTbnb": "0.0009122536",
+      "capReached": false,
+      "testsPaused": false,
+      "lastError": null,
+      "positions": 12
+    },
+    "runCounts": {
+      "0x4Cf68d3eacAF286fDA74d74ddd0D7eDbcfe44b01": 16,
+      "0xb9B344056fc398D429d7bEa16075b8E7272b20cc": 11,
+      "0x7f664a2e019708CFDAbEF63eBD1535d455C414ac": 0,
+      "0x3b1e188cFDB755714Fa6f8944E830CFae921A77e": 0,
+      "0x09247f9cA4b5cF899d493838750cFd389aE52B42": 5,
+      "0xcC87be0270da7939F5b7cc0C235134e9d7007aE5": 5,
+      "0x02533DD96AcF198ec3f04B222f0670F7C591769e": 0,
+      "0x2f6248381759e53D6BF4E43aE8892d0Ff23A2d63": 0,
+      "0xb0e5a356fa9B665bDf13B52bbE2584Ea7aD2bB3e": 0,
+      "0x47D26B016c74Cee3ae4b972f49c0f4C0E89777b2": 0,
+      "0xD780CAeE2351F11d68dAa513BEb498319E840949": 0,
+      "0xc5e3aEd06e68e662DBb8606C53a6D68c116D49db": 0
+    }
+  },
+  "proof": {
+    "keeperNonceBeforePress": 728,
+    "keeperNonceAtEnd": 734,
+    "keeperBalanceBeforeWei": "64205154546695245",
+    "keeperBalanceAtEndWei": "63292900946695245",
+    "endBlock": 151599390,
+    "meaning": "The nonce rose by 6 and the balance fell by the sum of the 6 receipts, so these are all the transactions the keeper wallet sent from the press to the end block.",
+    "others": "At the test price of 348.05 the vaults 0x0924… and 0xcC87… were below their safe price (about 365.96, from the keeper state) and their owners had acted within a day, so the rule before 17fa9b1 would have checked them. Their run counts did not change."
+  },
+  "keeperLog": [
+    {
+      "time": "2026-12-31T01:30:35.119Z",
+      "type": "sent",
+      "hash": "0x78ac5890bb4d27756d0cdb257cccda33245655a85854f455a2b531293d99496c",
+      "call": "accrue",
+      "user": null,
+      "ok": true,
+      "gasUsed": "417356",
+      "gasPrice": "100000000",
+      "block": "151597365"
+    },
+    {
+      "time": "2026-12-31T01:30:37.592Z",
+      "type": "sent",
+      "hash": "0x629c231855046143bdfb1ff57f97e1251a93058beae3c7cc89db0e69e2180a11",
+      "call": "tickAccrue",
+      "user": "0x4Cf68d3eacAF286fDA74d74ddd0D7eDbcfe44b01",
+      "ok": true,
+      "gasUsed": "1270025",
+      "gasPrice": "100000000",
+      "block": "151597371"
+    },
+    {
+      "time": "2026-12-31T01:30:40.277Z",
+      "type": "sent",
+      "hash": "0xa17e89255599d5ec2db172bb2c717bfff54ebc69709b272cda4da3928600607c",
+      "call": "tickDefend",
+      "user": "0x4Cf68d3eacAF286fDA74d74ddd0D7eDbcfe44b01",
+      "ok": true,
+      "gasUsed": "1886594",
+      "gasPrice": "100000000",
+      "block": "151597376"
+    },
+    {
+      "time": "2026-12-31T01:30:42.279Z",
+      "type": "sent",
+      "hash": "0x88f49b99c23c2bf6b728708cbf72c302dec9452c7598733a1d80c02f603ea39b",
+      "call": "tickLockPlan",
+      "user": "0x4Cf68d3eacAF286fDA74d74ddd0D7eDbcfe44b01",
+      "ok": true,
+      "gasUsed": "158164",
+      "gasPrice": "100000000",
+      "block": "151597381"
+    },
+    {
+      "time": "2026-12-31T01:30:44.469Z",
+      "type": "sent",
+      "hash": "0x259b49f6baee86fa022f2fdfe548a8e153ea372a9a85db109ef87a4f0f2438b7",
+      "call": "tickSell",
+      "user": "0x4Cf68d3eacAF286fDA74d74ddd0D7eDbcfe44b01",
+      "ok": true,
+      "gasUsed": "3477932",
+      "gasPrice": "100000000",
+      "block": "151597386"
+    },
+    {
+      "time": "2026-12-31T01:30:46.598Z",
+      "type": "sent",
+      "hash": "0xc2327ac1dd7fe63be1a9ec548f34e134598b2ac01826ac636a5848df1a2013b8",
+      "call": "tickFinish",
+      "user": "0x4Cf68d3eacAF286fDA74d74ddd0D7eDbcfe44b01",
+      "ok": true,
+      "gasUsed": "1912465",
+      "gasPrice": "100000000",
+      "block": "151597390"
+    },
+    {
+      "time": "2026-12-31T01:31:00.126Z",
+      "type": "poll",
+      "reasons": [
+        "forced"
+      ],
+      "errors": 0,
+      "balance": "63292900946695245"
+    }
+  ],
+  "result": {
+    "ticks": 1,
+    "transactions": 6,
+    "keeperTbnb": "0.0009122536",
+    "chargedTo": "testSpentTodayTbnb",
+    "spentTodayTbnb": "0",
+    "secondsFromPressToFirstTransaction": 327,
+    "presserPressAndOffTbnb": "0.0000073013",
+    "roundsAfterSwitchOff": 0,
+    "watchedAfterSwitchOffSeconds": 485,
+    "pollsWithErrors": 0
+  },
+  "vaultsWithoutDebt": {
+    "neverBorrowedVaults": 8,
+    "keeperTbnbPerDayEach": 0,
+    "code": "keeper/src/safe.ts safeDue returns null for a vault that never borrowed; keeper/src/cycle.ts applyEvents gives it no test-switch or admin check; only lenders are booked besides.",
+    "log": "No transaction for any of the 8 in the keeper log.",
+    "exceptions": [
+      "A run somebody else starts on such a vault and leaves unfinished is finished by the keeper after 5 minutes.",
+      "If the node has dropped the logs the keeper has not read yet (after a long stop), the keeper treats every vault as if it had borrowed, the empty ones too."
+    ],
+    "otherCost": "No gas, but reads: a pass took 7.5 s with 6 vaults and 11.7 s with 12, so about 0.7 s a vault (two samples, an estimate)."
+  }
+}
