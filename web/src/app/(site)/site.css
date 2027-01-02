@@ -168,6 +168,7 @@ a{text-underline-offset:.2em}
 .menu .btn:hover{background:var(--soft);transform:none}
 .menu .ownwallet>p,.menu .tech p{padding:.2rem .8rem}
 .wallet-menu .says{padding:.2rem .8rem;margin:0}
+.menu .leave{margin-top:.4rem;border-top:1px solid var(--line);border-radius:0 0 .7rem .7rem}.menu .leave+p{padding-top:0}.menu .leave:disabled{opacity:.5}
 .tech{margin-top:.8rem}.tech summary{font-weight:600;font-size:1rem;text-decoration:underline;text-underline-offset:.2em;min-height:2.4rem;display:flex;align-items:center}
 .tech>div{color:var(--mute);font-size:.9375rem;line-height:1.45}.tech>div>*+*{margin-top:.6rem}.menu .tech summary{padding:0 .8rem}
 .more .act{margin-top:1rem}.more .amount{margin-top:1.2rem}
@@ -196,3 +197,14 @@ a{text-underline-offset:.2em}
 .when{display:flex;justify-content:space-between;gap:.5rem;margin:.3rem 4.8rem 0 0;font-size:.875rem;line-height:1.35rem;color:var(--mute);font-variant-numeric:tabular-nums}
 .ranges{margin-top:.3rem}.ranges .choose{display:inline-flex;padding:.2rem}.ranges .choose button{min-height:1.9rem;min-width:3rem;padding:.1rem .7rem;font-size:.9375rem}
 @media (max-width:860px){.graph{height:5rem}.share-mark{width:2.6rem;height:2.6rem}.share-mark i{width:1.35rem;height:1.35rem}.quote-price b{font-size:1.6rem}.history figcaption{font-size:.875rem;line-height:1.3}}
+
+/* the menu that asks how to start */
+.launch{margin:auto;width:min(24rem,calc(100% - 1.5rem));max-height:calc(100% - 1.5rem);padding:0;border:0;border-radius:1.4rem;background:var(--card);color:var(--fg);box-shadow:var(--shadow);overflow:auto}
+.launch::backdrop{background:rgba(6,8,10,.6)}
+.launch>div{position:relative;padding:1.4rem}.launch h2{margin-right:2.6rem}
+.launch section{margin-top:1.4rem}.launch section .btn,.launch .act{width:100%;margin:0}.launch section>p{margin-top:.6rem;font-size:.9375rem;color:var(--mute)}
+.launch .ownwallet{max-width:none}.launch .ownwallet .btn{margin-top:.5rem}
+.launch .shut{position:absolute;top:1rem;right:1rem;width:2.4rem;height:2.4rem;border-radius:50%;font-size:1.4rem;line-height:1}
+
+/* the wallet's answers on the amber note stay readable at night */
+body .note .ownwallet .says.bad{color:#b3271a}.note .ownwallet .small{color:inherit}

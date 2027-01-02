@@ -34,6 +34,8 @@ const mount = (client: PreviewVigilClient, ui: React.ReactNode) =>
     </WalletProvider>,
   );
 const click = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+/** The page's key that opens the menu; left open after a start that failed, the menu is already there. */
+const openMenu = () => screen.queryByRole("dialog") ?? click("Start borrowing");
 const verb = (name: string) => fireEvent.click(within(screen.getByRole("group", { name: "What do you want to do" })).getByRole("button", { name }));
 const type = (label: "How much?" | "How many?", value: string) => {
   const input = screen.getByLabelText(label);
@@ -48,11 +50,13 @@ describe("main flows", () => {
     const { client } = setup();
     client.setFaucetEmpty(true);
     mount(client, <Borrow />);
+    openMenu();
     click("Try as guest");
     await screen.findByText(/test money has run out.*MetaMask/);
-    expect(screen.getByRole("button", { name: "Use my wallet" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Connect wallet" })).toBeTruthy();
     client.setFaucetEmpty(false);
     await act(() => new Promise((r) => setTimeout(r, 1400)));
+    openMenu();
     click("Try as guest");
     await heading("Get free test shares");
   });
@@ -65,14 +69,15 @@ describe("main flows", () => {
     expect(sessionStorage.getItem("vigil.start")).toBeNull();
   });
 
-  it("guest faucet problem: an honest message with Use my wallet (T-26)", async () => {
+  it("guest faucet problem: an honest message with Connect wallet (T-26)", async () => {
     const { client } = setup();
     vi.stubGlobal("fetch", async () => Response.json({ ok: false, reason: "limit" }, { status: 429 }));
     mount(client, <Page><Borrow /></Page>);
+    openMenu();
     click("Try as guest");
     const notice = await screen.findByRole("region", { name: "Guest wallet" });
     await waitFor(() => expect(notice.textContent).toContain("limit is reached"));
-    expect(within(notice).getByRole("button", { name: "Use my wallet" })).toBeTruthy();
+    expect(within(notice).getByRole("button", { name: "Connect wallet" })).toBeTruthy();
   });
 
   it("set up, then borrow: hidden until Show, quiet refusal, stranger refused", async () => {

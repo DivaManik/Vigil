@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useDisconnect } from "wagmi";
 import { useConnection } from "wagmi";
 import { lines, realPrice, scene } from "@/components/price-line.tsx";
 import { Icon, type IconName, Tech, useKey, Says } from "@/components/ui.tsx";
-import { CHAIN_LABEL, CHAIN_WALLETS_WARNING, CHAIN_GUEST_FUNDED, CHAIN_GUEST_NOT_SET_UP, GUEST_ASKING, GUEST_FUNDED, GUEST_KEY_NOTE, GUEST_PROBLEMS, GUEST_WALLETS_WARNING, LOCAL_LABEL, PAUSED_NOTE, PREVIEW_LABEL, TESTNET_LABEL, YIELD_PAUSED_APP, YIELD_PAUSED_LEND } from "@/content/copy.ts";
+import { Connect } from "@/components/connect.tsx";
+import { DISCONNECT, NO_TEST_BNB, TBNB_FAUCET_URL, CHAIN_LABEL, CHAIN_WALLETS_WARNING, CHAIN_GUEST_FUNDED, CHAIN_GUEST_NOT_SET_UP, GUEST_ASKING, GUEST_FUNDED, GUEST_KEY_NOTE, GUEST_PROBLEMS, GUEST_WALLETS_WARNING, LOCAL_LABEL, PAUSED_NOTE, PREVIEW_LABEL, TESTNET_LABEL, YIELD_PAUSED_APP, YIELD_PAUSED_LEND } from "@/content/copy.ts";
 import { CHAIN } from "@/lib/chain/chain.ts";
 import { LOCAL } from "@/lib/chain/deployment.ts";
 import { fundGuest, type GuestStatus, guestStore } from "@/lib/guest/client.ts";
@@ -70,9 +72,16 @@ export function Header() {
           <div>{MORE.map(item)}</div>
         </details>
         <WalletMenu />
+        <HeaderConnect />
       </header>
     </>
   );
+}
+
+/** The header's key while there is no wallet; the wallet menu takes its place. */
+function HeaderConnect() {
+  const state = useVigil();
+  return state && !state.account ? <Connect label="Connect" line /> : null;
 }
 
 function WalletMenu() {
@@ -83,16 +92,9 @@ function WalletMenu() {
   const router = useRouter();
   const make = useKey();
   const menu = useRef<HTMLDetailsElement>(null);
-  const [ask, setAsk] = useState(false);
-  const has = !!state?.account;
-  // "Use my wallet" on the front page, for a browser that already has a wallet: open this menu and ask at once.
-  useEffect(() => {
-    if (!has || sessionStorage.getItem(START_KEY) !== "wallet") return;
-    sessionStorage.removeItem(START_KEY);
-    menu.current!.open = true;
-    setAsk(true);
-  }, [has]);
+  const disconnect = useDisconnect();
   if (!state?.account) return null;
+  const busy = !!state.working || !!state.keeper?.running;
   return (
     <details className="menu wallet-menu" ref={menu}>
       <summary>{state.account.label.split(" · ")[0]}</summary>
@@ -121,7 +123,20 @@ function WalletMenu() {
           New guest wallet
         </button>
         <Says out={make.out} />
-        <UseMyWallet autoStart={ask} />
+        <UseMyWallet leaveKey={false} />
+        <button
+          type="button"
+          className="leave"
+          disabled={busy}
+          onClick={() => {
+            if (client.disconnect().status !== "done") return;
+            reveal.hide();
+            disconnect.mutate();
+          }}
+        >
+          {DISCONNECT.key}
+        </button>
+        <p>{busy ? DISCONNECT.wait : state.account.id === "own" ? DISCONNECT.own : DISCONNECT.guest}</p>
         <p>Guest wallets live only in this browser. Clearing site data loses them.</p>
         <Tech label="About guest wallets">
           <p>{client.preview ? GUEST_WALLETS_WARNING : CHAIN_WALLETS_WARNING}</p>
@@ -144,11 +159,12 @@ function WalletMenu() {
 export function GuestNotice() {
   const guest = useGuest();
   const { preview } = useClient();
+  const account = useVigil()?.account;
   const [closed, setClosed] = useState("");
   const key = `${guest.address}|${guest.state}`;
   return (
     <div role="region" aria-label="Guest wallet" aria-live="polite">
-      {guest.address && guest.state !== "idle" && closed !== key && (
+      {account && account.id !== "own" && guest.address && guest.state !== "idle" && closed !== key && (
         <div className="note">
           {guest.state === "asking" && <p>{GUEST_ASKING}</p>}
           {guest.state === "funded" && <p>{preview ? GUEST_FUNDED : CHAIN_GUEST_FUNDED}</p>}
@@ -177,6 +193,7 @@ function Notes() {
   const market = state?.market;
   // Said on the page itself: the wallet menu is usually closed.
   const elsewhere = !client.preview && state?.account?.id === "own" && wallet.isConnected && wallet.chainId !== CHAIN.id;
+  const noFees = !client.preview && state?.account?.id === "own" && state.gasWei === 0n && !state.problem;
   return (
     <>
       {state?.problem && <p role="alert" className="note bad">{state.problem}</p>}
@@ -198,6 +215,14 @@ function Notes() {
         </div>
       ) : null}
       <GuestNotice />
+      {noFees && (
+        <p className="note">
+          <Icon n="bang" />
+          <span>
+            {NO_TEST_BNB} <a href={TBNB_FAUCET_URL} target="_blank" rel="noreferrer">Where to get it</a>
+          </span>
+        </p>
+      )}
       {elsewhere && <div className="note"><UseMyWallet /></div>}
       {state?.paused && <p className="note" role="status"><Icon n="bang" />{PAUSED_NOTE}</p>}
       {state?.yieldPaused && <p className="note" role="status"><Icon n="bang" />{path === "/lend" ? YIELD_PAUSED_LEND : YIELD_PAUSED_APP}</p>}
@@ -208,8 +233,12 @@ function Notes() {
 /** One page: it slides in, under whatever has to be said first. */
 export function Page({ children }: { children: React.ReactNode }) {
   const path = usePathname();
+  const state = useVigil();
+  // Nothing typed, checked or opened for a wallet outlives its disconnect: the page starts again.
+  const [wallet, setWallet] = useState({ had: false, left: 0 });
+  if (state && !!state.account !== wallet.had) setWallet({ had: !!state.account, left: wallet.left + (wallet.had ? 1 : 0) });
   return (
-    <div className="page" key={path}>
+    <div className="page" key={`${path}|${wallet.left}`}>
       <Notes />
       {children}
     </div>
@@ -283,7 +312,7 @@ export function Manners() {
     const click = (e: MouseEvent) =>
       menus().forEach((d) => {
         const at = e.target as Element;
-        // A choice in a menu closes it; "Use my wallet" and the details inside stay, so their answer can be read.
+        // A choice in a menu closes it; "Connect wallet" and the details inside stay, so their answer can be read.
         if (!d.contains(at) || (at.closest("a,button") && !at.closest(".ownwallet,.tech"))) d.open = false;
       });
     const key = (e: KeyboardEvent) => {

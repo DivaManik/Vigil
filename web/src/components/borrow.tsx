@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { START_KEY, useGuest, useTryAsGuest } from "@/components/frame.tsx";
+import { useState } from "react";
+import { useGuest } from "@/components/frame.tsx";
 import { PriceHistory } from "@/components/price-history.tsx";
 import { Line, SHARE } from "@/components/price-line.tsx";
 import { Stranger } from "@/components/privacy.tsx";
@@ -14,7 +14,7 @@ import { borrowRoom, termsOf } from "@/lib/vigil/engine.ts";
 import { borrowMost, borrowWhy, savingsWhy, unlockRoom, unlockWhy } from "@/lib/vigil/why.ts";
 import type { Choice, Choices, MarketState, PublicState, VaultView } from "@/lib/vigil/types";
 import { countdown, formatUnits6, percent } from "@/lib/vigil/units.ts";
-import { UseMyWallet } from "@/lib/wallet.tsx";
+import { Connect } from "@/components/connect.tsx";
 
 const TRIGGER = ["10%", "20%", "30%"];
 const CAUTION = ["Balanced", "Careful", "Very careful"];
@@ -89,20 +89,11 @@ const HOW: [IconName, string, string][] = [
 ];
 
 function Start() {
-  const start = useTryAsGuest();
-  // "Use my wallet" on the front page lands here and asks the wallet at once.
-  const [ask, setAsk] = useState(false);
-  useEffect(() => {
-    if (sessionStorage.getItem(START_KEY) !== "wallet") return;
-    sessionStorage.removeItem(START_KEY);
-    setAsk(true);
-  }, []);
   return (
     <>
       <Hero big title="Borrow against your shares" lead="Keep your Tesla shares, get dollars, and let a robot guard the loan. This is practice money.">
         <div className="row">
-          <Button action={start}>Try as guest</Button>
-          <UseMyWallet autoStart={ask} />
+          <Connect label="Start borrowing" />
         </div>
       </Hero>
       <section className="sheet how">

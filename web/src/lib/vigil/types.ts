@@ -108,6 +108,11 @@ export interface VigilClient {
 
   tryAsGuest(): Promise<ActionResult>;
   switchAccount(id: string): void;
+  /**
+   * Lets go of the connected wallet, and stays that way after a reload. Guest keys are kept and nothing is sent.
+   * Refused while an action is under way, which would otherwise be lost from the page.
+   */
+  disconnect(): ActionResult;
   /** Makes another test wallet in this browser and switches to it. tryAsGuest brings back all of them. */
   newGuestWallet(): Promise<ActionResult>;
 

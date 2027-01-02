@@ -1,10 +1,10 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { useTryAsGuest } from "@/components/frame.tsx";
+import { Connect } from "@/components/connect.tsx";
 import { DID, LOOK } from "@/components/history.tsx";
 import { Line, lines, realPrice, type Scene, scene } from "@/components/price-line.tsx";
-import { Button, calmMotion, Choose, count, Hero, Icon, money, More, type Outcome, Says, Secret, usd, useKey } from "@/components/ui.tsx";
+import { calmMotion, Choose, count, Hero, Icon, money, More, type Outcome, Says, Secret, usd, useKey } from "@/components/ui.tsx";
 import { KEEPER_SIGNING, KEEPER_STEPS, PRICE_SOURCE_NOTE, SHARED_PRICE_NOTE } from "@/content/copy.ts";
 import { sky } from "@/lib/sky.js";
 import { useClient, usePreviewControls, useReveal, useVigil } from "@/lib/vigil/context.tsx";
@@ -27,7 +27,6 @@ export function Demo() {
   const state = useVigil();
   const controls = usePreviewControls();
   const values = useReveal().values;
-  const start = useTryAsGuest();
   const [drag, setDrag] = useState<number | null>(null);
   const [out, setOut] = useState<Outcome>(null);
   const [changing, setChanging] = useState(false);
@@ -147,7 +146,7 @@ export function Demo() {
             Set up a loan on the <Link href="/app">Borrow page</Link> first, so the robot has something to guard.
             {!account && " Changing the price also needs a wallet."}
           </span>
-          {!account && <Button action={start}>Try as guest</Button>}
+          {!account && <Connect label="Connect to test" />}
         </div>
       )}
       <section className="sheet" aria-label="Test the price">

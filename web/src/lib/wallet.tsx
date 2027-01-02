@@ -1,13 +1,13 @@
 "use client";
-// "Use my wallet": connecting and switching network. On chain, components/own-wallet.tsx then hands the wallet
+// "Connect wallet": connecting and switching network. On chain, components/own-wallet.tsx then hands the wallet
 // to the adapter; on the preview it is for identity only.
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createConfig, http, injected, useConnect, useConnection, useConnectors, useDisconnect, WagmiProvider, type Connector } from "wagmi";
-import { WALLET_PROBLEMS } from "../content/copy.ts";
+import { METAMASK_URL, WALLET_PROBLEMS } from "../content/copy.ts";
 import { CHAIN } from "./chain/chain.ts";
 import { connectProblem, moveToChain, type Provider } from "./wallet-connect.ts";
-import { useClient } from "./vigil/context.tsx";
+import { ClientContext } from "./vigil/client-context.ts";
 
 const config = createConfig({
   chains: [CHAIN],
@@ -32,17 +32,37 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
 let pressed = false;
 export const askedByPress = () => pressed;
 
+/**
+ * What the wallet answered about the network. Kept outside the component: the account changes as soon as the
+ * wallet connects, which takes away the key that was pressed, and the answer must still be on the page.
+ */
+let chainSaid: string | null = null;
+const heard = new Set<() => void>();
+function sayChain(next: string | null) {
+  chainSaid = next;
+  heard.forEach((l) => l());
+}
+const hearChain = (listener: () => void) => (heard.add(listener), () => void heard.delete(listener));
+
 /** False in the server's HTML and in the first client render, which must match it. */
 const useHydrated = () => useSyncExternalStore(() => () => {}, () => true, () => false);
 
-export function UseMyWallet({ className = "btn line", autoStart = false }: { className?: string; autoStart?: boolean }) {
+/** `onReady`: for the front page. Called once a press has a wallet connected and on the right network. */
+export function UseMyWallet({
+  className = "btn line",
+  autoStart = false,
+  onReady,
+  leaveKey = true,
+}: { className?: string; autoStart?: boolean; onReady?: () => void; leaveKey?: boolean }) {
   const { address, chainId, isConnected, connector } = useConnection();
   const connect = useConnect();
   const disconnect = useDisconnect();
-  const { preview } = useClient();
+  const client = useContext(ClientContext);
+  const preview = client?.preview;
   const [problem, setProblem] = useState<string | null>(null);
   const [choosing, setChoosing] = useState(false);
   const [switching, setSwitching] = useState(false);
+  const networkSaid = useSyncExternalStore(hearChain, () => chainSaid, () => null);
   // Every wallet that announced itself by name (EIP-6963). The unnamed one, whatever holds window.ethereum,
   // is used only when none did: with several extensions it may not be the wallet the person means.
   const connectors = useConnectors();
@@ -64,8 +84,9 @@ export function UseMyWallet({ className = "btn line", autoStart = false }: { cla
     } catch (e) {
       pressed = already;
       // Already connected: there is nothing to report.
-      if ((e as Error).name === "ConnectorAlreadyConnectedError") return;
-      setProblem(connectProblem(e, nameOf(chosen), Date.now() - began));
+      if ((e as Error).name !== "ConnectorAlreadyConnectedError") setProblem(connectProblem(e, nameOf(chosen), Date.now() - began));
+      // On the front page the press still has to lead somewhere.
+      else if (onReady) await change(chosen);
       return;
     }
     setChoosing(false);
@@ -73,23 +94,28 @@ export function UseMyWallet({ className = "btn line", autoStart = false }: { cla
   }
   function start() {
     setProblem(null);
-    if (named.length > 1) setChoosing(true);
+    // Still connected from an earlier visit: only the network is left to check.
+    if (onReady && isConnected && connector) void change(connector);
+    else if (named.length > 1) setChoosing(true);
     else if (named.length === 1) void connectWith(named[0]!);
     else if ((window as { ethereum?: unknown }).ethereum) void connectWith(connectors[0]!);
     else setProblem(WALLET_PROBLEMS.missing);
   }
   async function change(chosen: Connector) {
     setProblem(null);
+    sayChain(null);
     setSwitching(true);
     try {
       const provider = (await chosen.getProvider()) as Provider;
-      setProblem(await moveToChain(provider, CHAIN, nameOf(chosen), network));
+      const said = await moveToChain(provider, CHAIN, nameOf(chosen), network);
+      sayChain(said);
+      if (said === null) onReady?.();
     } finally {
       setSwitching(false);
     }
   }
 
-  // The front page's "Use my wallet" leads here and asks at once.
+  // Asks at once: the front page's key was pressed before this had loaded.
   const asked = useRef(false);
   const latest = useRef(start);
   useEffect(() => {
@@ -105,9 +131,12 @@ export function UseMyWallet({ className = "btn line", autoStart = false }: { cla
     return () => clearTimeout(soon);
   }, [autoStart]);
 
+  // On the front page a wallet that is simply connected keeps the key: pressing it is the choice to enter.
+  const shown = hydrated && isConnected && (!onReady || chainId !== CHAIN.id || networkSaid !== null);
+
   return (
     <div className="ownwallet">
-      {hydrated && isConnected && address ? (
+      {shown && address ? (
         <>
           <p>
             Your wallet{" "}
@@ -125,9 +154,19 @@ export function UseMyWallet({ className = "btn line", autoStart = false }: { cla
               </button>
             </>
           )}
-          <button type="button" className="textkey" onClick={() => disconnect.mutate()}>
-            Disconnect
-          </button>
+          {leaveKey && (
+            <button
+              type="button"
+              className="textkey"
+              onClick={() => {
+                if (client?.disconnect().status === "refused") return;
+                sayChain(null);
+                disconnect.mutate();
+              }}
+            >
+              Disconnect
+            </button>
+          )}
         </>
       ) : choosing && !connect.isPending ? (
         <>
@@ -139,14 +178,20 @@ export function UseMyWallet({ className = "btn line", autoStart = false }: { cla
           ))}
         </>
       ) : (
-        <button type="button" className={className} onClick={start} disabled={connect.isPending}>
-          {connect.isPending ? "Waiting for wallet…" : "Use my wallet"}
+        <button type="button" className={className} onClick={start} disabled={connect.isPending || switching}>
+          {connect.isPending || switching ? "Waiting for wallet…" : "Connect wallet"}
         </button>
       )}
       {hydrated && isConnected && preview && <p className="small">Your wallet is connected to show who you are only. This practice preview does not use it.</p>}
-      {problem && (
+      {(problem ?? (shown ? networkSaid : null)) && (
         <p role="alert" className="says bad">
-          {problem}
+          {problem ?? networkSaid}
+          {problem === WALLET_PROBLEMS.missing && (
+            <>
+              {" "}
+              <a href={METAMASK_URL} target="_blank" rel="noreferrer">Get MetaMask</a>
+            </>
+          )}
         </p>
       )}
     </div>

@@ -44,6 +44,7 @@ for (const [size, viewport] of [["phone", { width: 390, height: 844 }], ["deskto
   await appPage();
   await shot("02-borrow-empty");
 
+  await page.getByRole("button", { name: "Connect", exact: true }).click();
   await press("Try as guest");
   await heading("Get free test shares");
   await said("Free test money is switched off on this site");
@@ -106,6 +107,7 @@ for (const [size, viewport] of [["phone", { width: 390, height: 844 }], ["deskto
 
   // Two vaults side by side: a second guest wallet in the wallet menu.
   await appPage();
+  await page.getByRole("button", { name: "Connect", exact: true }).click();
   await press("Try as guest");
   await h.newGuestWallet();
   await shot("15-second-guest-wallet");
@@ -118,6 +120,7 @@ for (const [size, viewport] of [["phone", { width: 390, height: 844 }], ["deskto
   const names = await listed();
   if (names.length < 2) problems.push(`${size}: the wallet menu lists ${names.length} wallet(s)`);
   await page.reload();
+  await page.getByRole("button", { name: "Connect", exact: true }).click();
   await press("Try as guest");
   await page.locator(".wallet-menu > summary").waitFor();
   const kept = await listed();
@@ -128,7 +131,8 @@ for (const [size, viewport] of [["phone", { width: 390, height: 844 }], ["deskto
   await page.keyboard.press("Tab");
   const focused = await page.evaluate(() => document.activeElement?.textContent);
   if (focused !== "Skip to content") problems.push(`${size}: first Tab reached "${focused}"`);
-  await press("Use my wallet");
+  await page.getByRole("button", { name: "Connect", exact: true }).click();
+  await press("Connect wallet");
   await said("No wallet found in this browser.");
   await shot("14-no-wallet");
   await page.close();

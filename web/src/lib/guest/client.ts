@@ -23,7 +23,8 @@ let memory: Wallets = { list: [], active: 0 };
 
 /** Which kind of wallet was chosen last, so that a reload brings back that one and no other. */
 const KIND_STORAGE = "vigil.wallet.kind";
-export type WalletKind = "guest" | "own";
+/** "none": disconnected on purpose, so a reload brings back no wallet. */
+export type WalletKind = "guest" | "own" | "none";
 let kind: WalletKind | null = null;
 export function lastUsed(): WalletKind | null {
   try {
@@ -100,6 +101,15 @@ export const guestStore = {
     return () => void listeners.delete(listener);
   },
   get: () => snapshot,
+  /** Disconnected: what was said about a wallet goes. One still being funded is left to finish. */
+  leave() {
+    for (const [address, said] of states) if (said.state !== "asking") states.set(address, { state: "idle" });
+    const { list, active } = load();
+    const wallet = list[active];
+    const address = wallet && privateKeyToAccount(wallet.key).address;
+    if (address && !states.has(address)) states.set(address, { state: "idle" });
+    publish();
+  },
   /** A wallet brought back after a reload: its address is known again, with no message and no request. */
   restored() {
     const saved = load();
@@ -162,6 +172,8 @@ export async function fundGuest({ request = fetch, transport = http("https://bsc
   const account = guestAccount();
   const { address } = account;
   const { list, active } = load();
+  // Funded on an earlier visit: nothing is asked for, and nothing says that something has just arrived.
+  if (list[active]!.funded && !states.has(address)) return setState(address, { state: "idle" });
   if (list[active]!.funded || states.get(address)?.state === "asking") return publish();
   const problem = (reason: GuestProblem | "stock") => setState(address, { state: "problem", reason });
   setState(address, { state: "asking" });

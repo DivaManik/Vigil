@@ -15,7 +15,7 @@ vi.mock("../src/lib/vigil/context.tsx", () => ({ useClient: () => ({ preview: fa
 describe("Use my wallet before hydration", () => {
   it("renders the button, although a stored connection is already restored", () => {
     const html = renderToString(<UseMyWallet />);
-    expect(html).toContain("Use my wallet");
+    expect(html).toContain("Connect wallet");
     expect(html).not.toContain("wallet-address");
   });
 });

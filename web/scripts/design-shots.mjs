@@ -67,8 +67,9 @@ async function site(size) {
   const heading = (name) => page.getByRole("heading", { name }).waitFor();
   const submit = () => page.locator("form.amount button.wide").first().click();
   await page.goto(`${SITE}/app`);
-  await button(page, "Try as guest").waitFor();
+  await button(page, "Start borrowing").waitFor();
   await shot(page, `${size}-start-site`);
+  await button(page, "Start borrowing").click();
   await button(page, "Try as guest").click();
   await heading("Get free test shares");
   await page.locator(".note .close").click({ timeout: 5000 }).catch(() => {});

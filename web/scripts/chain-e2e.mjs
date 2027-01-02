@@ -115,7 +115,8 @@ async function run(size, viewport, account) {
   await shot("01-home", false);
 
   // ---- the guest wallet, end to end: one press on the front page starts it
-  await page.getByRole("button", { name: "Try as guest" }).first().click();
+  await page.getByRole("button", { name: "Connect", exact: true }).click();
+  await page.getByRole("button", { name: "Try as guest" }).click();
   await heading("Get free test shares");
   const address = await h.guestAddress();
   await act("Get 10 test shares", "enough test BNB"); // the faucet is off, so the wallet is still empty
@@ -155,11 +156,11 @@ async function run(size, viewport, account) {
   await shot("09-guest-lend");
   await h.backToNormal();
 
-  // ---- the injected wallet, asked for on the front page while a guest wallet already exists
+  // ---- the injected wallet, asked for in the front page menu while a guest wallet already exists
   await fundGas(account);
   await page.goto(base);
-  await page.locator("body.ready").waitFor();
-  await page.getByRole("button", { name: "Use my wallet" }).first().click();
+  await page.locator("header.top button").click();
+  await page.getByRole("dialog").getByRole("button", { name: "Connect wallet" }).click();
   await page.locator(".wallet-menu > summary").filter({ hasText: "Your wallet" }).waitFor();
   await wallet(() => window.testWallet.setChain(1));
   await page.locator(".note").getByRole("button", { name: "Switch to the local test chain" }).waitFor();

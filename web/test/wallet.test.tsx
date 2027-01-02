@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// "Use my wallet" with what browsers really hold: several extensions, one of them sitting on window.ethereum.
+// "Connect wallet" with what browsers really hold: several extensions, one of them sitting on window.ethereum.
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { bscTestnet } from "viem/chains";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
@@ -137,7 +137,7 @@ describe("Use my wallet with two extensions", () => {
 
   it("keeps the choice open and names a wallet that says no by itself", async () => {
     mount();
-    press("Use my wallet");
+    press("Connect wallet");
     press("Other Wallet");
     await screen.findByText(WALLET_PROBLEMS.turnedDown("Other Wallet"));
     expect(screen.getByRole("button", { name: "MetaMask" })).toBeTruthy();
@@ -145,7 +145,7 @@ describe("Use my wallet with two extensions", () => {
 
   it("connects the picked wallet, puts it on the network, and keeps it after a reload", async () => {
     mount();
-    press("Use my wallet");
+    press("Connect wallet");
     press("MetaMask");
     await screen.findByText("Connected to BSC Testnet.");
     expect(screen.getByTestId("wallet-address").textContent).toBe("0x1111…1111");
@@ -154,6 +154,6 @@ describe("Use my wallet with two extensions", () => {
     mount();
     await waitFor(() => expect(screen.getByTestId("wallet-address").textContent).toBe("0x1111…1111"));
     await act(async () => press("Disconnect"));
-    await screen.findByRole("button", { name: "Use my wallet" });
+    await screen.findByRole("button", { name: "Connect wallet" });
   });
 });

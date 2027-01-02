@@ -95,7 +95,7 @@ export const COMPARISON: { topic: string; publicLending: string; liquidationBase
   { topic: "Who is paid to watch the loan", publicLending: "Someone who earns when you fail", liquidationBased: "Someone who earns when you fail", vigil: "A robot, paid from part of borrowers' interest" },
 ];
 
-/** The guest wallet's real testnet funding (F-19). Every problem message is followed by "Use my wallet". */
+/** The guest wallet's real testnet funding (F-19). Every problem message is followed by "Connect wallet". */
 export const GUEST_ASKING = "Sending your free test money (coins for network fees and 10 test shares)…";
 export const GUEST_FUNDED = "Your guest wallet got test coins for fees and 10 test shares on BSC Testnet. This practice preview does not use them.";
 export const GUEST_KEY_NOTE = "Its key was made in this browser and stays here; the server is only told the address. Test money only.";
@@ -122,12 +122,12 @@ export const RATE_UNREAD = "Hidden until your next action";
 export const CHAIN_LABEL = "Test network (BSC Testnet)";
 export const LOCAL_LABEL = "Local test chain, mock encryption";
 export const CHAIN_PROBLEMS = {
-  noWallet: "Connect a wallet first: press Try as guest or Use my wallet.",
+  noWallet: "Connect a wallet first: choose Try as guest or Connect wallet.",
   rejected: "You rejected the request in your wallet, so nothing further was sent. Press the button again when you are ready.",
   sentUnread: "Your request was sent, but the encryption service (Zama) did not answer, so we cannot tell yet whether anything moved. Press Show my numbers again in a moment.",
-  noGas: "This wallet does not have enough test BNB to pay the network fee. Get free test BNB from the BNB testnet faucet, or press Try as guest.",
+  noGas: "This wallet does not have enough test BNB to pay the network fee. Get free test BNB from a BNB testnet faucet, or use a guest wallet instead.",
   noGasGuest: "This guest wallet has no test BNB for the network fee, so nothing was sent. Use your own wallet instead, or send a little test BNB to the guest address shown in the wallet menu.",
-  notAllowed: "Your wallet has not allowed this site to do that, so nothing was sent. Press Disconnect in the wallet menu, then Use my wallet again.",
+  notAllowed: "Your wallet has not allowed this site to do that, so nothing was sent. Press Disconnect in the wallet menu, then connect your wallet again.",
   wrongNetwork: "Your wallet is on another network. Switch it to BSC Testnet (chain 97) and try again.",
   relayer: "The encryption service (Zama) did not answer, so nothing could be hidden or shown. Try again in a moment.",
   busy: "The test network is busy, so nothing was sent. Try again in a moment.",
@@ -160,10 +160,31 @@ export const STAGE_WAIT = {
 } as const;
 export const WAIT_NOTE = "Usually under a minute. Keep this page open.";
 
-/** "Use my wallet". */
+/** The menu that asks how to start. */
+export const LAUNCH = {
+  title: "How do you want to start?",
+  guest: "A ready test wallet. Nothing to install.",
+  own: "Uses the wallet in your browser, such as MetaMask. You need a little test BNB for fees.",
+  close: "Close",
+} as const;
+
+/** Where to get a wallet, and test BNB for its fees. */
+export const METAMASK_URL = "https://metamask.io/download";
+export const NO_TEST_BNB = "Your wallet has no test BNB, so it cannot pay network fees yet. Get some free, then carry on.";
+export const TBNB_FAUCET_URL = "https://docs.bnbchain.org/bnb-smart-chain/developers/faucet/";
+
+/** The wallet menu's "Disconnect", and what it does and does not do, per kind of wallet. */
+export const DISCONNECT = {
+  key: "Disconnect",
+  own: "This only signs you out of this site. Nothing changes on chain: your loan and the robot carry on.",
+  guest: "Your guest wallet stays saved in this browser. Try as guest brings it back, with the same loan.",
+  wait: "Wait for the current step to finish, then disconnect.",
+} as const;
+
+/** "Connect wallet". */
 export const WALLET_PROBLEMS = {
-  missing: "No wallet found in this browser. Install MetaMask, or press Try as guest.",
-  refused: "You said no in your wallet, so nothing was connected. Press Use my wallet again when you are ready.",
+  missing: "No wallet found in this browser. Install MetaMask, or choose Try as guest.",
+  refused: "You said no in your wallet, so nothing was connected. Press Connect wallet again when you are ready.",
   turnedDown: (wallet: string) =>
     `${wallet} answered no at once, without asking you, so nothing was connected. Open ${wallet} and finish setting it up, or use another wallet.`,
   pending: (wallet: string) => `${wallet} already has a request waiting. Open ${wallet}, answer it, then try again.`,
@@ -174,7 +195,7 @@ export const WALLET_PROBLEMS = {
 /** The wallet is connected, but not on the site's network. */
 export const CHAIN_SWITCH_PROBLEMS = {
   refused: (network: string) => `You said no to changing network. Your wallet is connected; press Switch to ${network} when you are ready.`,
-  unconfirmed: (wallet: string) => `${wallet} still needs your OK for the new network. Press Disconnect, then Use my wallet again.`,
+  unconfirmed: (wallet: string) => `${wallet} still needs your OK for the new network. Press Disconnect, then connect your wallet again.`,
   failed: (wallet: string, network: string) => `${wallet} did not add or switch to ${network}. Choose ${network} inside ${wallet}.`,
 } as const;
 

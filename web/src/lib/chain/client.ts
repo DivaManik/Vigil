@@ -3,7 +3,7 @@ import {
   type Abi, type Account as Signer, type Address, type Chain, createWalletClient, type Hex, http, type PublicClient, type Transport, type WalletClient,
 } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
-import { CHAIN_PROBLEMS, KEEPER_STEPS, SAVINGS_HELD } from "../../content/copy.ts";
+import { CHAIN_PROBLEMS, DISCONNECT, KEEPER_STEPS, SAVINGS_HELD } from "../../content/copy.ts";
 import { guestStore, guestWallets, lastUsed, used } from "../guest/client.ts";
 import * as engine from "../vigil/engine.ts";
 import type { Account, ActionResult, Choice, Choices, ForcedSession, PublicState, Revealed, Stage, VigilClient } from "../vigil/types";
@@ -78,6 +78,8 @@ export class ChainVigilClient implements VigilClient {
   private running = false;
   /** Transactions sent so far: once an action has added one, "nothing was sent" would be untrue of it. */
   private sends = 0;
+  /** Actions under way. */
+  private pending = 0;
   private limits: typeof LIMITS;
   private wallClock: () => number;
   /** How far the chain's clock is ahead of this computer's. Countdowns and cooldowns end by the chain's. */
@@ -125,7 +127,7 @@ export class ChainVigilClient implements VigilClient {
     return (this.returned ??= this.bringBack());
   }
   private async bringBack() {
-    if (lastUsed() === "own" || !guestWallets.count()) return;
+    if (lastUsed() === "own" || lastUsed() === "none" || !guestWallets.count()) return;
     // One that never got its grant and holds nothing is left to "Try as guest", which asks the faucet again.
     const index = guestWallets.active();
     if (!guestWallets.funded(index)) {
@@ -147,7 +149,9 @@ export class ChainVigilClient implements VigilClient {
     const before = this.own?.account?.address;
     this.own = wallet;
     this.signers.delete("own");
-    if (wallet && wallet.account?.address !== before && !(restored && lastUsed() === "guest" && guestWallets.count())) {
+    const last = lastUsed();
+    const passedOver = restored && (last === "none" || (last === "guest" && guestWallets.count() > 0));
+    if (wallet && wallet.account?.address !== before && !passedOver) {
       this.currentId = "own";
       used("own");
     }
@@ -175,6 +179,21 @@ export class ChainVigilClient implements VigilClient {
     this.state = null;
     this.listeners.forEach((l) => l());
     void this.changed();
+  }
+  disconnect(): ActionResult {
+    if (this.pending) return refused(DISCONNECT.wait);
+    [...this.signers.keys()].forEach((id) => this.forgetSigner(id));
+    this.own = null;
+    this.guests = 0;
+    this.currentId = null;
+    this.seen = "";
+    used("none");
+    guestStore.leave();
+    // The old wallet's screen must not stay up while the chain is read.
+    this.state = null;
+    this.listeners.forEach((l) => l());
+    void this.changed();
+    return done;
   }
   private fhe(): Promise<Fhe> {
     const id = this.currentId!;
@@ -513,6 +532,7 @@ export class ChainVigilClient implements VigilClient {
     const wallet = this.wallet();
     if (!wallet?.account) return refused(CHAIN_PROBLEMS.noWallet);
     const before = this.sends;
+    this.pending++;
     try {
       this.stage("ready");
       // A wallet extension that has stopped answering must not hold the button for ever.
@@ -546,6 +566,7 @@ export class ChainVigilClient implements VigilClient {
       if (this.working === "chain") this.stage("reading");
       await this.changed();
       this.stage(undefined);
+      this.pending--;
     }
   }
 

@@ -2,10 +2,11 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createChainClient } from "../chain/create.ts";
 import { DEPLOYED } from "../chain/deployment.ts";
+import { ClientContext } from "./client-context.ts";
 import { PreviewVigilClient } from "./preview.ts";
 import type { PreviewControls, PublicState, Revealed, VigilClient } from "./types";
 
-const Context = createContext<VigilClient | null>(null);
+const Context = ClientContext;
 
 export function VigilProvider({ children, client }: { children: React.ReactNode; client?: VigilClient }) {
   // The deployment file decides: preview data until a vault address is in it, then only chain data.

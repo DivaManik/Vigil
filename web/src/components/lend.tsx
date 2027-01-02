@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { useTryAsGuest } from "@/components/frame.tsx";
+import { Connect } from "@/components/connect.tsx";
 import { Amount, Button, Choose, Hero, money, More, Roll, Secret, Tech } from "@/components/ui.tsx";
 import {
   BORROW_APR_BPS, INTEREST_SPLIT, KEEPER_LEAK, LENDER_APR_BPS, LENDER_APR_PAUSED_BPS, LOW_TIER_NOTE, MOCK_SAVINGS,
@@ -8,7 +8,6 @@ import {
 } from "@/content/copy.ts";
 import { useClient, useReveal, useVigil } from "@/lib/vigil/context.tsx";
 import { formatUnits6, percent } from "@/lib/vigil/units.ts";
-import { UseMyWallet } from "@/lib/wallet.tsx";
 
 const LEVELS = ["Up to half lent out", "Half to 80% lent out", "More than 80% lent out"];
 const whole = (b: bigint) => (b > 0n ? String(Math.floor(Number(b) / 1e4) / 100) : null);
@@ -17,7 +16,6 @@ export function Lend() {
   const client = useClient();
   const state = useVigil();
   const values = useReveal().values;
-  const start = useTryAsGuest();
   const [verb, setVerb] = useState<"in" | "out">("in");
   const account = !!state?.account;
   const b = values?.balances ?? null;
@@ -42,8 +40,7 @@ export function Lend() {
       >
         {state && !account && (
           <div className="row">
-            <Button action={start}>Try as guest</Button>
-            <UseMyWallet />
+            <Connect label="Start lending" />
           </div>
         )}
       </Hero>

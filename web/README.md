@@ -41,6 +41,13 @@ has passed.
 
 ## Guest wallet
 
+"Launch the app" (and the app's own "Connect" keys) open a menu: "Try as guest" or "Connect wallet". Nothing starts
+before one is chosen, and from the front page the app opens only after the choice (with your own wallet: once it
+is connected and on the right network).
+
+"Disconnect", in the wallet menu, signs out of the site only and holds after a reload. Guest keys stay in the browser, so
+"Try as guest" brings the same wallet back. It waits while a transaction is under way.
+
 "Try as guest" and "New guest wallet" make real testnet wallets in the browser and ask `POST /api/guest` for 0.006 tBNB and
 10 TSLAB. Only the address is sent. The keys are
 kept in this browser's storage (clearing site data loses them). Copy `.env.example` to `.env.local` to switch the route on; without a key
@@ -65,7 +72,7 @@ only the total cap holds. Two instances sending at once can collide on a nonce; 
 | `src/lib/vigil/rules/` | Generated copy of `../sim/src/vigil.ts` and `rates.ts`; do not edit |
 | `src/lib/guest/` | Guest wallet: browser side, faucet route logic, limits |
 | `src/components/` | One file per screen; `ui.tsx` holds the shared keys and hidden values, `frame.tsx` the menu and notes |
-| `src/lib/wallet.tsx` | "Use my wallet": connect and switch to chain 97 only, no transactions |
+| `src/lib/wallet.tsx` | "Connect wallet": connect and switch to chain 97 only, no transactions |
 
 ## The chain adapter
 

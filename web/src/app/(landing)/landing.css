@@ -90,3 +90,12 @@ footer a{color:inherit}.fine{margin-top:1.2rem;font-size:.95rem;color:var(--soft
 .still .chapter .sr{position:static;width:auto;height:auto;overflow:visible;clip-path:none;white-space:normal;font-size:clamp(2.2rem,4.5vw,3.6rem);margin-bottom:.8rem}
 .still .hero h1{font-weight:600;letter-spacing:-.03em;line-height:1.05}.still .one h2{margin-bottom:.8rem}
 .still .hud{position:static;opacity:1;visibility:visible;flex-wrap:wrap}.still .top{position:absolute}
+
+/* the menu that asks how to start */
+.launch{--fg:var(--ink);--rule:rgba(16,32,28,.28);margin:auto;width:min(24rem,calc(100% - 1.5rem));max-height:calc(100% - 1.5rem);padding:0;border:0;border-radius:1.4rem;background:var(--cream);color:var(--ink);overflow:auto}
+.launch::backdrop{background:rgba(6,8,10,.6)}
+.launch>div{position:relative;padding:1.4rem}.launch h2{font-size:1.6rem;margin-right:2.6rem}
+.launch section{margin-top:1.2rem}.launch section .btn{width:100%}.launch section p{margin-top:.5rem;font-size:.95rem}
+.launch .shut{position:absolute;top:1rem;right:1rem;width:2.4rem;height:2.4rem;border:0;border-radius:50%;background:none;color:inherit;font:600 1.4rem/1 "Instrument",sans-serif;cursor:pointer}
+.launch .ownwallet .btn{width:100%;margin-top:.5rem}.launch .ownwallet p{margin-top:.5rem}.launch .ownwallet .says.bad{color:#b3271a;font-weight:600}
+.launch .ownwallet a{color:inherit}.launch .ownwallet .textkey{margin-top:.6rem;padding:0;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;cursor:pointer}

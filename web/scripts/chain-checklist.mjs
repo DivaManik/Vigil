@@ -51,7 +51,8 @@ const use = (name) => ui.useWallet(wallets[name]);
 /** A new guest wallet with test gas, called `name`. */
 async function newWallet(name) {
   await borrowPage();
-  if (await button("Try as guest").count()) {
+  if (await page.getByRole("button", { name: "Connect", exact: true }).count()) {
+    await page.getByRole("button", { name: "Connect", exact: true }).click();
     await press("Try as guest");
     await heading("Get free test shares");
   } else await ui.newGuestWallet();

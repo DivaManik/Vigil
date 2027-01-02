@@ -96,7 +96,7 @@ export class PreviewVigilClient implements VigilClient, PreviewControls {
     // After a reload the wallets this browser already has are connected again; nothing new is made.
     if (!this.returned) {
       this.returned = true;
-      if (!this.currentId && lastUsed() !== "own" && guestWallets.count()) {
+      if (!this.currentId && lastUsed() !== "own" && lastUsed() !== "none" && guestWallets.count()) {
         this.openGuestWallets();
         guestStore.restored();
       }
@@ -291,7 +291,7 @@ export class PreviewVigilClient implements VigilClient, PreviewControls {
       throw new Error("Test error: the network failed, so nothing was sent. Try again.");
     }
     const w = this.current();
-    if (needsWallet && !w) return refused("Connect a wallet first: press Try as guest.");
+    if (needsWallet && !w) return refused("Connect a wallet first: choose Try as guest.");
     this.checkpoint();
     if (w) this.accrue(w);
     const result = run(w!);
@@ -340,6 +340,15 @@ export class PreviewVigilClient implements VigilClient, PreviewControls {
     }
     this.currentId = guestId(guestWallets.active());
     used("guest");
+  }
+
+  disconnect(): ActionResult {
+    this.currentId = null;
+    used("none");
+    guestStore.leave();
+    this.version++;
+    this.publish();
+    return done;
   }
 
   switchAccount(id: string) {

@@ -1,6 +1,7 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { type ComponentType, useEffect, useRef, useState } from "react";
 import data from "@/data/simulation.json";
+import { LaunchDialog } from "@/components/launch.tsx";
 
 const rally = data.scenarios.find((s) => s.id === "rally-2023" && s.startLtvPct === 30)!;
 const featured = (id: string) => data.featured.find((f) => f.id === id)!;
@@ -11,10 +12,29 @@ const WIDEST = Math.max(...RESULTS.flatMap(([, r]) => [r.vigil.finalEquityPct, r
 const EXAMPLE = [["10", "$1,200", "$0"], ["9.5", "$1,200", "$240"], ["9.5", "$960", "$0"]];
 const FIGURES = ["Your shares", "You owe", "Safety savings"];
 
-/** Goes to the app, which starts the wallet on arrival. */
-function go(start: "guest" | "wallet") {
-  sessionStorage.setItem("vigil.start", start);
+/** Goes to the app, which starts the guest wallet on arrival: the same one, if this browser has it. */
+function guest() {
+  sessionStorage.setItem("vigil.start", "guest");
   location.assign("/app");
+}
+
+/** The wallet code stays off this page until the menu is opened. */
+function OwnChoice() {
+  const [Own, setOwn] = useState<ComponentType<{ autoStart: boolean }> | null>(null);
+  const [pressed, setPressed] = useState(false);
+  useEffect(() => {
+    let current = true;
+    void import("@/components/front-own.tsx").then((m) => current && setOwn(() => m.default));
+    return () => {
+      current = false;
+    };
+  }, []);
+  if (Own) return <Own autoStart={pressed} />;
+  return (
+    <button type="button" className="btn line" onClick={() => setPressed(true)}>
+      {pressed ? "Waiting for wallet…" : "Connect wallet"}
+    </button>
+  );
 }
 
 let started = false;
@@ -23,6 +43,8 @@ export function Landing() {
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState(1);
   const main = useRef<HTMLElement>(null);
+  const [asking, setAsking] = useState(false);
+  const launch = () => setAsking(true);
 
   useEffect(() => {
     const io = new IntersectionObserver((entries) => entries.forEach((e) => e.isIntersecting && e.target.classList.add("in")), { threshold: 0.25 });
@@ -42,8 +64,7 @@ export function Landing() {
 
   const buttons = (
     <>
-      <button type="button" className="btn" onClick={() => go("guest")}>Try as guest</button>
-      <button type="button" className="btn line" onClick={() => go("wallet")}>Use my wallet</button>
+      <button type="button" className="btn" onClick={launch}>Launch the app</button>
     </>
   );
 
@@ -65,7 +86,7 @@ export function Landing() {
           <a href="#compare">Compare</a>
           <a href="#results">Results</a>
         </nav>
-        <button type="button" className="btn small" onClick={() => go("guest")}>Try as guest</button>
+        <button type="button" className="btn small" onClick={launch}>Launch the app</button>
       </header>
 
       <main ref={main}>
@@ -179,7 +200,7 @@ export function Landing() {
         <section className="end">
           <div>
             <h2 className="rise">Put a watch<br />on your loan</h2>
-            <button type="button" className="btn rise" onClick={() => go("guest")}>Try as guest</button>
+            <button type="button" className="btn rise" onClick={launch}>Launch the app</button>
           </div>
           <footer>
             <span>Prototype on BSC Testnet. Test money only.</span>
@@ -188,6 +209,13 @@ export function Landing() {
           </footer>
         </section>
       </main>
+      {asking && (
+        <LaunchDialog
+          onClose={() => setAsking(false)}
+          guest={<button type="button" className="btn" onClick={guest}>Try as guest</button>}
+          own={<OwnChoice />}
+        />
+      )}
     </>
   );
 }

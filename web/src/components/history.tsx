@@ -1,9 +1,8 @@
 "use client";
 import Link from "next/link";
-import { useTryAsGuest } from "@/components/frame.tsx";
-import { Button, Hero, Icon, type IconName } from "@/components/ui.tsx";
+import { Connect } from "@/components/connect.tsx";
+import { Hero, Icon, type IconName } from "@/components/ui.tsx";
 import { useReveal, useVigil } from "@/lib/vigil/context.tsx";
-import { UseMyWallet } from "@/lib/wallet.tsx";
 
 /** What each robot decision looks like: a colour and a sign, the same on every page. */
 export const LOOK: [tone: string, icon: IconName][] = [
@@ -26,15 +25,13 @@ const hour = (t: number) => new Date(t).toLocaleTimeString("en-GB", { hour: "2-d
 export function History() {
   const state = useVigil();
   const values = useReveal().values;
-  const start = useTryAsGuest();
   const times = state ? [...state.tickTimes].reverse() : [];
   return (
     <>
       <Hero keyed={times.length > 0} title="What the robot did" lead="Everyone can see when it checked. Only you can read what it did.">
         {state && !state.account && (
           <div className="row">
-            <Button action={start}>Try as guest</Button>
-            <UseMyWallet />
+            <Connect label="Connect to see yours" />
           </div>
         )}
       </Hero>

@@ -15,7 +15,7 @@ export function OwnWallet() {
     if (!(client instanceof ChainVigilClient)) return;
     let current = true;
     void (async () => {
-      const provider = address && connector ? await connector.getProvider() : null;
+      const provider = address && connector?.getProvider ? await connector.getProvider() : null;
       if (!current) return;
       client.setOwnWallet(provider ? createWalletClient({ account: address!, chain: CHAIN, transport: custom(provider as never) }) : null, { restored: !askedByPress() });
     })();

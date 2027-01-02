@@ -8,7 +8,7 @@
 > (chain 97). Every mock is marked 🧪. The keeper is a program that decides with fixed numbers; it uses no language
 > model. This is a hackathon prototype, not a licensed financial product.
 
-| | |
+| Item | Where it stands |
 |---|---|
 | Live website | **TODO:** not hosted yet. [Run it locally](#9-how-to-run) |
 | Demo video | **TODO:** not recorded yet |
@@ -53,7 +53,7 @@ for the network, usually under a minute. Amounts depend on the price of the day.
 
 | Step | Do | Expected |
 |---|---|---|
-| 1 | **Borrow** page → **Try as guest** | A guest wallet appears and receives coins for fees and 10 test shares 🧪 |
+| 1 | **Launch the app** → **Try as guest** | A guest wallet appears and receives coins for fees and 10 test shares 🧪 |
 | 2 | **Make 10 shares private**, **Open my vault**, **Lock 10 shares** | A vault exists. Its values are hidden |
 | 3 | **Borrow** the amount the page offers | The page states the limit in force (30% if the market is closed) |
 | 4 | **Show my numbers** | What you locked, what you owe, "Your loan is safe" |
@@ -264,8 +264,11 @@ the writer or pause; neither undoes what was done (D38 in [`docs/decisions.md`](
 
 ### Guest wallet
 
-"Try as guest" makes a testnet wallet in the browser. The server sends it 0.006 tBNB and 10 test TSLAB 🧪, with limits
+"Launch the app" asks how to start. "Try as guest" makes a testnet wallet in the browser. The server sends it 0.006 tBNB and 10 test TSLAB 🧪, with limits
 per address, per network and per day.
+"Connect wallet" uses the wallet in the visitor's browser instead. That wallet needs its own test BNB
+([faucets](https://docs.bnbchain.org/bnb-smart-chain/developers/faucet/)); test shares and test dollars come from
+buttons on the Borrow and Lend pages.
 
 ### Zama and BNB components
 
@@ -450,8 +453,8 @@ npm run build
 npm start          # http://localhost:3000
 ```
 
-Then **Borrow** → **Try as guest** → **Get 10 test shares** if asked → **Make private** → open the vault → **Lock
-shares**. Without a faucet key, use your own wallet with some tBNB (not tested with a real extension). These are real
+Then **Launch the app** → **Try as guest** → **Get 10 test shares** if asked → **Make private** → open the vault → **Lock
+shares**. Without a faucet key, choose **Connect wallet** and use your own wallet with some tBNB (not tested with a real extension). These are real
 testnet transactions. The build of a fresh clone was checked on Windows on 2026-12-31.
 
 ### Tests

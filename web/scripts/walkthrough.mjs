@@ -239,7 +239,7 @@ const funded = async () => {
   if (local) return chain.fundGas(address);
   const notice = page.getByRole("region", { name: "Guest wallet" }).locator(".note");
   const got = notice.getByText("Your guest wallet got test coins");
-  await got.or(notice.getByRole("button", { name: "Use my wallet" })).first().waitFor();
+  await got.or(notice.getByRole("button", { name: "Connect wallet" })).first().waitFor();
   if (!(await got.count())) throw new Error(`Guest faucet: ${await notice.innerText()}`);
 };
 /** Test shares, made private, and an empty vault: all public steps, done before recording. */
@@ -258,6 +258,7 @@ let video;
 try {
   note("Off camera: two guest wallets");
   await open(false);
+  await click(button("Connect"));
   await click(button("Try as guest"));
   await heading("Get free test shares");
   await funded();
@@ -289,7 +290,10 @@ try {
   note("Scene 2: deposit, borrow, reveal, stranger");
   await page.goto(`${base}/app`);
   await page.getByTestId("price").waitFor();
-  if (await button("Try as guest").isVisible()) await click(button("Try as guest"));
+  if (await button("Connect").isVisible()) {
+    await click(button("Connect"));
+    await click(button("Try as guest"));
+  }
   await amount("10", "Borrow test dollars");
   await amount("1600", "Your loan is private");
   await reveal(VALUES, 5);
@@ -376,7 +380,10 @@ try {
   if (demoUsed) {
     try {
       await open(false);
-      if (await button("Try as guest").isVisible()) await click(button("Try as guest"));
+      if (await button("Connect").isVisible()) {
+    await click(button("Connect"));
+    await click(button("Try as guest"));
+  }
       await ui.backToNormal();
       await context.close();
     } catch {

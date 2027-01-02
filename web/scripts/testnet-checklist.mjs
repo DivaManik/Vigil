@@ -229,7 +229,8 @@ const summary = () => page.locator(".wallet-menu > summary");
 /** Selects the guest wallet, making one first if there is none. */
 async function useGuest() {
   await borrowPage();
-  if (await button("Try as guest").count()) {
+  if (await page.getByRole("button", { name: "Connect", exact: true }).count()) {
+    await page.getByRole("button", { name: "Connect", exact: true }).click();
     await press("Try as guest");
     await summary().waitFor();
   }
@@ -244,8 +245,11 @@ async function useOwn() {
     await summary().click();
     const listed = page.locator(".wallet-menu").getByRole("button", { name: /^Your wallet/ });
     if (await listed.count()) await listed.click();
-    else await page.locator(".wallet-menu").getByRole("button", { name: "Use my wallet" }).click();
-  } else await press("Use my wallet");
+    else await page.locator(".wallet-menu").getByRole("button", { name: "Connect wallet" }).click();
+  } else {
+    await page.getByRole("button", { name: "Connect", exact: true }).click();
+    await press("Connect wallet");
+  }
   await summary().filter({ hasText: "Your wallet" }).waitFor();
   await page.keyboard.press("Escape");
 }
@@ -412,7 +416,7 @@ const PHASES = {
   async own() {
     await open();
     const payer = account.address;
-    await step(2, "Use my wallet connects (injected stand-in) with a testnet label", {}, async () => {
+    await step(2, "Connect wallet connects (injected stand-in) with a testnet label", {}, async () => {
       await useOwn();
       const shown = await page.locator("body").innerText();
       return [/testnet/i.test(shown), "connected on chain 97"];
