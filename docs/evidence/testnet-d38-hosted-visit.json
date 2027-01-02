@@ -1,0 +1,89 @@
+{
+  "chainId": 97,
+  "vault": "0xCA4B26ad908250B41BBE97e96d3ecaAFef58DA93",
+  "date": "2027-01-02",
+  "site": "https://vigil-testnet.vercel.app",
+  "how": "The hosted site, headless Chrome, one new guest wallet funded by the hosted guest faucet, real clicks. All tokens are mocks. Figures are what the site showed to the vault's owner.",
+  "guest": "0x69432749786A7EF0C9a3eBDAA1278B92E99178e7",
+  "transactions": {
+    "grantGas": [
+      {
+        "hash": "0x7a3e2a4b496e8a29367fc368ceba14c6ebc9e0782f586104b08fad038719e22a",
+        "url": "https://testnet.bscscan.com/tx/0x7a3e2a4b496e8a29367fc368ceba14c6ebc9e0782f586104b08fad038719e22a"
+      }
+    ],
+    "takeTestShares": [
+      {
+        "hash": "0x7f4d0a2b05340b41309c5e496aca2d23baf01f639e86272a20c525d3bb91b1ca",
+        "url": "https://testnet.bscscan.com/tx/0x7f4d0a2b05340b41309c5e496aca2d23baf01f639e86272a20c525d3bb91b1ca"
+      }
+    ],
+    "makePrivate": [
+      {
+        "hash": "0x0d15c1007373f1bfd1468e6dc1de231c5d1dc9acc117c5227a7969e731ff16cf",
+        "url": "https://testnet.bscscan.com/tx/0x0d15c1007373f1bfd1468e6dc1de231c5d1dc9acc117c5227a7969e731ff16cf"
+      },
+      {
+        "hash": "0x46043bd3368cf04f3e09de91d9ec6221ff19f6e9d8aa6f2f0a21daeb53d6ea4d",
+        "url": "https://testnet.bscscan.com/tx/0x46043bd3368cf04f3e09de91d9ec6221ff19f6e9d8aa6f2f0a21daeb53d6ea4d"
+      }
+    ],
+    "openVault": [
+      {
+        "hash": "0x5eb6371ef2d894402f22a71ebf75b4ceab1bda66cb4e7c07d0afd3b021249603",
+        "url": "https://testnet.bscscan.com/tx/0x5eb6371ef2d894402f22a71ebf75b4ceab1bda66cb4e7c07d0afd3b021249603"
+      }
+    ],
+    "lock": [
+      {
+        "hash": "0x2fb13f5b2fb617983e2337b6abaf952c16f22f97331a39c127cada1360696427",
+        "url": "https://testnet.bscscan.com/tx/0x2fb13f5b2fb617983e2337b6abaf952c16f22f97331a39c127cada1360696427"
+      },
+      {
+        "hash": "0x5e63044997d5cffc2cb3d2e6b44d64b6baf24bfb848b25792654c5aa108441da",
+        "url": "https://testnet.bscscan.com/tx/0x5e63044997d5cffc2cb3d2e6b44d64b6baf24bfb848b25792654c5aa108441da"
+      }
+    ],
+    "borrow100": [
+      {
+        "hash": "0xcfd9b837c0df5a62bdb6b0f8e1fe290b86e7c3563082e9b0acc6c0ab2fde3907",
+        "url": "https://testnet.bscscan.com/tx/0xcfd9b837c0df5a62bdb6b0f8e1fe290b86e7c3563082e9b0acc6c0ab2fde3907"
+      }
+    ],
+    "repay100": [
+      {
+        "hash": "0xf90668a05bcd47adced7dab2832ccb6ea43a1fc826fd6ff16e78261021d3e61d",
+        "url": "https://testnet.bscscan.com/tx/0xf90668a05bcd47adced7dab2832ccb6ea43a1fc826fd6ff16e78261021d3e61d"
+      },
+      {
+        "hash": "0xf44878662df5bd5df1c673cd98ac242acf366de9b811dee9b12ee3b3474f9311",
+        "url": "https://testnet.bscscan.com/tx/0xf44878662df5bd5df1c673cd98ac242acf366de9b811dee9b12ee3b3474f9311"
+      }
+    ]
+  },
+  "shownAfterBorrow": {
+    "debt": "$100",
+    "locked": "10",
+    "savings": "$0"
+  },
+  "afterDisconnectAndTryAsGuestAgain": {
+    "sameWallet": true,
+    "shown": {
+      "debt": "$100",
+      "locked": "10",
+      "savings": "$0"
+    },
+    "newGrantRequests": 0
+  },
+  "secondGrantForTheSameAddress": {
+    "status": 429,
+    "body": {
+      "ok": false,
+      "reason": "limit"
+    }
+  },
+  "shownAfterRepaying": {
+    "debt": "$0",
+    "locked": "10"
+  }
+}

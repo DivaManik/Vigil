@@ -5,7 +5,7 @@ import { bscTestnet } from "viem/chains";
 import { describe, expect, it } from "vitest";
 import { GUEST_PROBLEMS } from "../src/content/copy.ts";
 import { fundGuest, guestAccount, guestStore, guestWallets } from "../src/lib/guest/client.ts";
-import { limitStoreFromEnv, memoryStore, redisStore, type LimitStore } from "../src/lib/guest/limits.ts";
+import { limitStoreFromEnv, memoryStore, redisStore, type LimitStore, redisFromEnv } from "../src/lib/guest/limits.ts";
 import { clientIp, createGuestFaucet, dailyLimitsFromEnv, DEFAULT_LIMITS } from "../src/lib/guest/server.ts";
 import { GAS_GRANT, STOCK_GRANT, TSLAB, TSLAB_ABI } from "../src/lib/guest/shared.ts";
 import { POST } from "../src/app/api/guest/route.ts";
@@ -212,5 +212,14 @@ describe("guest wallet in the browser", () => {
     guestWallets.forgetAll();
     await fundGuest({ request: (async () => Promise.reject(new Error("offline"))) as typeof fetch });
     expect(guestStore.get()).toMatchObject({ state: "problem", reason: "rpc" });
+  });
+});
+
+describe("where the counters are", () => {
+  it("reads Upstash's names, or the ones Vercel's integration creates, and needs both halves", () => {
+    expect(redisFromEnv({ KV_REST_API_URL: "https://a", KV_REST_API_TOKEN: "t" })).toEqual({ url: "https://a", token: "t" });
+    expect(redisFromEnv({ UPSTASH_REDIS_REST_URL: "https://b", UPSTASH_REDIS_REST_TOKEN: "u", KV_REST_API_URL: "https://a", KV_REST_API_TOKEN: "t" })).toEqual({ url: "https://b", token: "u" });
+    expect(redisFromEnv({ KV_REST_API_URL: "https://a" })).toBeNull();
+    expect(limitStoreFromEnv({ KV_REST_API_URL: "https://a", KV_REST_API_TOKEN: "t" })).not.toBeNull();
   });
 });

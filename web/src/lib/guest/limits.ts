@@ -54,13 +54,19 @@ export function redisStore(url: string, token: string, request: typeof fetch = f
   };
 }
 
+/** The store's address and token: Upstash's own names, or those Vercel's Upstash integration creates. */
+export function redisFromEnv(env: Record<string, string | undefined>): { url: string; token: string } | null {
+  const url = env.UPSTASH_REDIS_REST_URL || env.KV_REST_API_URL;
+  const token = env.UPSTASH_REDIS_REST_TOKEN || env.KV_REST_API_TOKEN;
+  return url && token ? { url, token } : null;
+}
+
 /**
  * Redis when it is configured. Memory only when the operator says this is a single process, so that a
  * serverless deployment without a shared store refuses instead of running with limits that do not hold.
  */
 export function limitStoreFromEnv(env: Record<string, string | undefined>): LimitStore | null {
-  if (env.UPSTASH_REDIS_REST_URL && env.UPSTASH_REDIS_REST_TOKEN) {
-    return redisStore(env.UPSTASH_REDIS_REST_URL, env.UPSTASH_REDIS_REST_TOKEN);
-  }
+  const redis = redisFromEnv(env);
+  if (redis) return redisStore(redis.url, redis.token);
   return env.GUEST_LIMITS_IN_MEMORY === "1" ? memoryStore() : null;
 }

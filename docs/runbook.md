@@ -1,8 +1,8 @@
 # Runbook
 
-**Status, 2026-12-31.** The vault in use, `0xCA4B26ad908250B41BBE97e96d3ecaAFef58DA93`, was deployed to BSC
+**Status, 2027-01-02.** The vault in use, `0xCA4B26ad908250B41BBE97e96d3ecaAFef58DA93`, was deployed to BSC
 testnet (chain 97) on 2026-12-29. The keeper and the price writer run as services on a small Linux server. The
-source is verified on BscScan testnet and Sourcify; the website is not hosted. Sections dated 2026-12-27 or 2026-12-28 describe the **earlier vault**
+source is verified on BscScan testnet and Sourcify; the website is hosted at <https://vigil-testnet.vercel.app>. Sections dated 2026-12-27 or 2026-12-28 describe the **earlier vault**
 `0x71b973aFEBFD303A967649f917c0Ee0381258DEa`. Only commands whose script is in the repository are written out.
 Everything else is marked **TO DO**.
 
@@ -28,7 +28,7 @@ Everything else is marked **TO DO**.
 
 **Run on 2026-12-27, all passed** (`docs/gates.md`). `scripts/live-gates.ts` runs items 1 to 7 of "Check first on testnet"
 (`docs/gates.md`) on chain 97, with throwaway prototype contracts, never the vault. Item 8
-needs a hosted website and stays deferred.
+needs a hosted website; it was tried once, on 2027-01-02.
 
 ```
 npx hardhat build --no-tests

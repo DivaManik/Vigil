@@ -122,7 +122,7 @@ server starts. The SDK still checks them against the chain. A wait with nothing 
 
 On a serverless host the file is sent as a stream, because a response sent whole is capped (4.5 MB on Vercel, under the
 4.6 MB of the CRS). Where the disk is read-only nothing is kept on it, and each new server instance downloads the files
-again. No hosting has been tried.
+again. The site is hosted on Vercel at <https://vigil-testnet.vercel.app>; hiding values worked there on 2027-01-02.
 
 ### Price and market hours
 
@@ -140,6 +140,9 @@ store is set, `npm run price-history` copies the history from the price writer's
 only, with settings in the git-ignored `.env.history`; the route finds the file through `PRICE_HISTORY_FILE` in
 `.env.local`.
 
+The hosted site reads it from the store: the price writer sends the series there every 5 minutes (checked point by point
+against the writer's database on 2027-01-02).
+
 ### Against BSC testnet
 
 `node scripts/testnet-checklist.mjs <phase>` drives a built site (`npm run build`) in Edge against the deployed
@@ -152,11 +155,14 @@ emergency sale and a closed market (which that vault answered by refusing the lo
 On 2026-12-31 one new guest went through the current vault with the market closed (headless Chrome, production build
 on this computer): set-up, a loan within 30%, a quiet refusal, a robot check at a test price, History, a refused
 stranger, lending and taking back ([`record`](../docs/evidence/testnet-d38-site-visit.json)).
+On 2027-01-02 one guest on the hosted site set up a vault, borrowed, disconnected, came back and repaid
+([`record`](../docs/evidence/testnet-d38-hosted-visit.json)).
 
 ### Still not tested
 
 - A successful run with a real wallet extension. The stand-in signs in Node and never shows a prompt.
-- A hosted deployment: a shared limit store and a proxy's IP headers.
+- On the hosted site: the daily limits per network address and in total (only the limit per wallet
+  address was tried).
 - The site across a real market reopening, and the site in the last hour before a close (the 30% limit then was
   checked by script).
 - Two vaults with different caution, and the one-hour expiry of a demo switch, on testnet.

@@ -2,6 +2,7 @@
 // writer (docs/price-history.md). It comes from the store when its settings exist, else from the JSON file named
 // by PRICE_HISTORY_FILE, and otherwise the answer says there is no data yet.
 import { readFile } from "node:fs/promises";
+import { redisFromEnv } from "@/lib/guest/limits.ts";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -10,8 +11,9 @@ const LABEL = "Venus price on BNB Chain mainnet";
 const RANGES = ["24h", "7d", "all"];
 
 async function fromStore(stock: string, range: string): Promise<unknown> {
-  const { UPSTASH_REDIS_REST_URL: url, UPSTASH_REDIS_REST_TOKEN: token } = process.env;
-  if (!url || !token) return null;
+  const redis = redisFromEnv(process.env);
+  if (!redis) return null;
+  const { url, token } = redis;
   const response = await fetch(url, {
     method: "POST",
     headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },

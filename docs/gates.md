@@ -38,7 +38,7 @@ and observed value is in `docs/evidence/live-gates.json`.
 | 5 | TSLAB faucet, wrap, unwrap | PASS | 10 wrapped, 5 returned by `finalizeUnwrap` | [`0xd6a02ded`](https://testnet.bscscan.com/tx/0xd6a02dedfd9602726b36f85b8d673ff410a3a1d125c2246591c1c423ef5bd6d6) |
 | 5 | USDCMock mint, wrap, unwrap | PASS | 1,000 wrapped, 500 returned | [`0x449ee793`](https://testnet.bscscan.com/tx/0x449ee793aa69a950e8c4f8bba73bec7f3bcdb6e94b2d5841f908749bd68362bb) |
 | 7 | Venus price and `VenusPriceSource` | PASS | 400.00; 480.00 with the 120% override | [`0x0dcee63b`](https://testnet.bscscan.com/tx/0x0dcee63be051e1953a5f6483f9140b83d623c5fd9b4db8a8bc37289419c40879) |
-| 8 | Guest grant from the website | DEFERRED | no website is hosted | none |
+| 8 | Guest grant from the website | PASS | one grant from the hosted site on 2027-01-02, later than the run below | [`0x7a3e2a4b`](https://testnet.bscscan.com/tx/0x7a3e2a4b496e8a29367fc368ceba14c6ebc9e0782f586104b08fad038719e22a) |
 
 **Cost.** 69 transactions, 56,833,589 gas at 0.1 gwei, **0.005683 tBNB**. The wallet held
 0.150356 tBNB before and 0.144673 after.
@@ -98,7 +98,7 @@ not cover 5 minute moves (0.18), nor the ceiling at hourly moves (0.16).
 - The HCU each live transaction used. Success shows it was within the limits, no more.
 - Decryption of a tick's results: the prototype's outputs were not read back, so that the
   live coprocessor computes the tick correctly is not shown.
-- The website in a browser against the relayer, and the guest grant (item 8).
+- The website in a browser against the relayer, and the guest grant (item 8), in that run.
 
 ## Versions and template
 

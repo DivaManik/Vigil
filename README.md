@@ -10,10 +10,10 @@
 
 | Item | Where it stands |
 |---|---|
-| Live website | **TODO:** not hosted yet. [Run it locally](#9-how-to-run) |
+| Live website | <https://vigil-testnet.vercel.app> (BSC testnet) |
 | Demo video | **TODO:** not recorded yet |
 | X post | **TODO** |
-| Website | Runs on your own computer for now |
+| Website | Hosted on Vercel. Its price chart shows the history the price writer has stored since 2026-12-29 |
 | Keeper and price writer | Two services on a small Linux server |
 
 Vigil is a confidential vault for tokenised stock on BNB Smart Chain, built on the Zama Protocol. You pledge shares
@@ -45,10 +45,11 @@ Read more: [specification](docs/vault-spec.md) · [decisions](docs/decisions.md)
 
 ## 2. For judges
 
-**Try it with no install:** **TODO**, the website is not hosted. Until then [run it locally](#9-how-to-run).
+**Try it with no install:** <https://vigil-testnet.vercel.app>. To run your own copy, see [section 9](#9-how-to-run).
 Repository: <https://github.com/DivaManik/Vigil>.
 
-With the website running and the guest faucet set up, no browser extension is needed. Each step on the chain waits
+As a guest, no browser extension is needed. The hosted guest faucet holds a limited amount of test BNB and gives one grant per address a day;
+if it says it is empty, connect your own wallet. Each step on the chain waits
 for the network, usually under a minute. Amounts depend on the price of the day.
 
 | Step | Do | Expected |
@@ -65,6 +66,9 @@ for the network, usually under a minute. Amounts depend on the price of the day.
 These steps were followed once, on 2026-12-31, with the market closed, on a production build on one laptop (headless
 Chrome, a new guest, real clicks): [record](docs/evidence/testnet-d38-site-visit.json). A test switch counts for every
 visitor and ends after 1 hour.
+
+On 2027-01-02 one new guest did steps 1 to 4 on the hosted site (borrowing $100), disconnected, came back to the same
+loan and paid it back: [record](docs/evidence/testnet-d38-hosted-visit.json). Steps 5 to 8 were not repeated there.
 
 **Key addresses** (all 11 in [section 6](#6-addresses)):
 
@@ -429,7 +433,8 @@ difference comes from repaying early, which a careful borrower could also do by 
 
 **Tested in a browser:** on 2026-12-27, on the earlier vault, a pass in Edge with a stand-in wallet extension that
 signs in Node ([`web/README.md`](web/README.md)); on 2026-12-31, on the current vault, one guest visit in headless
-Chrome. **Not tested:** a real wallet extension, a hosted site, the site across a market reopening or in the last hour
+Chrome; on 2027-01-02, on the hosted site, one guest visit and a stand-in wallet that signs nothing (refusal and wrong
+network) ([record](docs/evidence/testnet-d38-hosted-visit.json) of the guest visit). **Not tested:** a real wallet extension, the site across a market reopening or in the last hour
 before a close, and the one-hour expiry of a switch on testnet.
 
 ## 9. How to run
